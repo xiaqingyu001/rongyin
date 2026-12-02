@@ -162,9 +162,18 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 }
 #fullPlayer{
  display:none;position:fixed;inset:0;z-index:60;
- background:var(--bg);padding:20px;overflow:auto
+ background:rgba(5,6,9,.62);backdrop-filter:blur(16px) saturate(125%);
+ -webkit-backdrop-filter:blur(16px) saturate(125%);
+ padding:18px;overflow:auto;align-items:center;justify-content:center
 }
-#fullPlayer.open{display:block}
+#fullPlayer.open{display:flex}
+.full-player-panel{
+ width:min(100%,520px);max-height:calc(100dvh - 36px);overflow:auto;
+ margin:auto;padding:20px;border:1px solid var(--line);border-radius:26px;
+ background:color-mix(in srgb,var(--panel) 88%,transparent);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ box-shadow:0 24px 90px #0009
+}
 .full-cover{
  width:min(65vw,270px);aspect-ratio:1;border-radius:25px;
  margin:12vh auto 25px;display:grid;place-items:center;
@@ -526,6 +535,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
 </div>
 
 <div id="fullPlayer">
+ <div class="full-player-panel">
  <div class="row between">
   <button class="btn secondary small" onclick="closeFullPlayer()">↓ 收起</button>
   <span class="muted">正在播放</span>
@@ -545,6 +555,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
   <button onclick="playNext()">⏭</button>
  </div>
  <div class="muted" style="text-align:center">绒音 · Music for your universe</div>
+ </div>
 </div>
 
 <script>

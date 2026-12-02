@@ -208,6 +208,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
  <div class="version">RONGYIN · V0.6.0</div>
 </header>
 
+<audio id="audio" preload="metadata" playsinline></audio>
 <main>
 <!-- 音乐 -->
 <section class="page active" id="music">
@@ -504,7 +505,7 @@ function openDatabase(){
   first.onsuccess=()=>{
    const old=first.result;
    const missing=STORES.filter(s=>!old.objectStoreNames.contains(s));
-   if(!missing.length){resolve(old);return}
+   if(!missing.length){old.onversionchange=()=>old.close();resolve(old);return}
    const version=old.version+1;
    old.close();
    const next=indexedDB.open(DB_NAME,version);
@@ -516,22 +517,28 @@ function openDatabase(){
      }
     });
    };
-   next.onsuccess=()=>resolve(next.result);
+   next.onsuccess=()=>{next.result.onversionchange=()=>next.result.close();resolve(next.result)};
    next.onerror=()=>reject(next.error);
   };
  });
 }
 function storeRequest(store,action,value){
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction(store,"readwrite");
-  const os=tx.objectStore(store);
-  let r;
-  if(action==="all")r=os.getAll();
-  else if(action==="get")r=os.get(value);
-  else if(action==="put")r=os.put(value);
-  else if(action==="delete")r=os.delete(value);
-  r.onsuccess=()=>resolve(r.result);
-  r.onerror=()=>reject(r.error);
+  let tx,r,result;
+  try{
+   tx=db.transaction(store,"readwrite");
+   const os=tx.objectStore(store);
+   if(action==="all")r=os.getAll();
+   else if(action==="get")r=os.get(value);
+   else if(action==="put")r=os.put(value);
+   else if(action==="delete")r=os.delete(value);
+   else throw new Error("未知数据库操作："+action);
+   r.onsuccess=()=>{result=r.result};
+   r.onerror=()=>reject(r.error||tx.error||new Error("数据库请求失败"));
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=()=>reject(tx.error||new Error("数据库事务失败"));
+   tx.onabort=()=>reject(tx.error||new Error("数据库事务已中止"));
+  }catch(error){reject(error)}
  });
 }
 async function loadData(){
@@ -567,19 +574,29 @@ function openSub(id){
 /* ---------- 音乐库 ---------- */
 $("musicFiles").addEventListener("change",async e=>{
  const files=[...e.target.files];
- let count=0;
+ let count=0,failed=0,skipped=0;
  $("importStatus").textContent="正在保存……";
  for(const file of files){
-  if(!file.type.startsWith("audio/")&&!/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name))continue;
-  await storeRequest("tracks","put",{
-   id:uid(),name:file.name,type:file.type,size:file.size,
-   createdAt:Date.now(),blob:file
-  });
-  count++;
+  if(!file.type.startsWith("audio/")&&!/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name)){skipped++;continue}
+  try{
+   await storeRequest("tracks","put",{
+    id:uid(),name:file.name,type:file.type,size:file.size,
+    createdAt:Date.now(),blob:file
+   });
+   count++;
+  }catch(error){
+   failed++;
+   console.error("音乐保存失败："+file.name,error);
+  }
  }
- tracks=await storeRequest("tracks","all");
- renderTracks();
- $("importStatus").textContent="保存成功，导入 "+count+" 首音乐。";
+ try{
+  tracks=await storeRequest("tracks","all");
+  renderTracks();
+  $("importStatus").textContent="导入完成：成功 "+count+" 首，失败 "+failed+" 首，跳过 "+skipped+" 个文件。";
+ }catch(error){
+  console.error(error);
+  $("importStatus").textContent="读取音乐库失败，请勿清除浏览器数据。";
+ }
  e.target.value="";
 });
 function trackBlob(t){return t.blob||t.audio||t.file||t.data||null}

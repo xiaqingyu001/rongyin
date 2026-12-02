@@ -197,6 +197,14 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 .setting-row:last-child{border:0}
 .switch{width:43px;height:24px;accent-color:var(--accent)}
 footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
+.avatar-preview{width:58px;height:58px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(140deg,#263c60,#55446f);font-size:27px;border:1px solid var(--line)}
+.avatar-preview img{width:100%;height:100%;object-fit:cover}
+.profile-tag{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);font-size:11px;color:var(--accent)}
+.friend-item{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}
+.friend-item:last-child{border:0}
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:90;background:rgba(3,5,12,.68);backdrop-filter:blur(9px);padding:18px;align-items:center;justify-content:center}
+.modal-backdrop.open{display:flex}
+.modal-panel{width:min(100%,520px);max-height:85dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 22px 80px #0008}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -359,6 +367,46 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
   </div>
 
   <div class="card">
+   <h3>个人资料与扩列</h3>
+   <div class="row" style="align-items:flex-start">
+    <div class="avatar-preview" id="avatarPreview">🐾</div>
+    <div class="grow">
+     <label class="muted" for="avatarFile">头像（选择手机相册图片）</label>
+     <input id="avatarFile" type="file" accept="image/*" style="margin-top:6px">
+     <div class="muted">图片会压缩后保存在本机；接入服务器后再同步到其他手机。</div>
+    </div>
+   </div>
+   <label class="muted" for="profileQQ" style="display:block;margin-top:13px">QQ 号（由你主动填写）</label>
+   <input id="profileQQ" inputmode="numeric" maxlength="12" placeholder="填写自己的 QQ 号">
+   <label class="muted" for="profileTitle" style="display:block;margin-top:12px">佩戴头衔</label>
+   <select id="profileTitle" style="margin-top:5px">
+    <option value="">暂不佩戴</option>
+    <option value="初来乍到">初来乍到</option>
+    <option value="社区伙伴">社区伙伴</option>
+    <option value="音乐探索者">音乐探索者</option>
+    <option value="资深创作者">资深创作者</option>
+    <option value="绒音测试员">绒音测试员</option>
+   </select>
+   <div class="muted" style="margin:9px 0">绒音 ID：<strong id="myRongyinId">注册后生成</strong></div>
+   <p class="muted">QQ 号默认仅在你主动公开时用于扩列；不要填写他人的私人号码。</p>
+  </div>
+
+  <div class="card">
+   <div class="row between"><h3>好友与扩列</h3><span class="profile-tag">本地演示</span></div>
+   <p class="muted">当前先把交互和页面搭好。好友、申请和测试账号暂存在本机，尚不能跨手机互通。</p>
+   <label class="muted" for="friendSearch">搜索绒音 ID 或 QQ 号</label>
+   <div class="row" style="margin-top:6px">
+    <input id="friendSearch" placeholder="输入 ID / QQ 号">
+    <button class="btn small" onclick="searchFriend()">搜索</button>
+   </div>
+   <div id="friendSearchResults" style="margin-top:8px"></div>
+   <div class="section"><h3>好友申请</h3><span class="muted" id="requestCount">0</span></div>
+   <div id="friendRequests"><div class="empty">暂时没有好友申请。</div></div>
+   <div class="section"><h3>我的好友</h3><span class="muted" id="friendCount">0</span></div>
+   <div id="friendList"><div class="empty">还没有好友，试试搜索测试账号。</div></div>
+  </div>
+
+  <div class="card">
    <div class="statgrid">
     <div class="stat"><strong id="points">0</strong><span>积分</span></div>
     <div class="stat"><strong id="level">Lv.1</strong><span>等级</span></div>
@@ -429,6 +477,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
    <div class="progress"><div id="levelProgress"></div></div>
    <p class="muted" id="levelNext"></p>
   </div>
+  <div class="card"><h3>全部等级</h3><p class="muted">共 20 级，每 100 积分提升一级。等级上限为 Lv.20。</p><div id="levelDirectory"></div></div>
   <div class="card"><h3>等级规则</h3><p class="muted">每累计 100 积分提升一级。每日首次签到获得 10 积分。</p></div>
  </div>
 
@@ -451,6 +500,13 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
  <button data-page="create"><b>✎</b>创作</button>
  <button data-page="me"><b>◉</b>我的</button>
 </nav>
+
+<div class="modal-backdrop" id="profileModal" onclick="if(event.target===this)closeProfileModal()">
+ <div class="modal-panel">
+  <div class="row between"><h2 id="modalProfileName">绒音用户</h2><button class="btn secondary small" onclick="closeProfileModal()">关闭</button></div>
+  <div id="modalProfileContent"></div>
+ </div>
+</div>
 
 <div id="fullPlayer">
  <div class="row between">
@@ -492,10 +548,11 @@ function formatSize(n){
 
 /* ---------- 数据库：保留旧 tracks ---------- */
 const DB_NAME="RongYinLocalDB";
-const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history"];
+const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history","users","friendRequests","friends"];
 let db;
 let tracks=[],posts=[],comments=[],checkins=[],follows=[],favorites=[],playlists=[],history=[];
-let profile={id:"main",name:"绒音用户",bio:""};
+let users=[],friendRequests=[],friends=[];
+let profile={id:"main",name:"绒音用户",bio:"",rongyinId:"RY-MAIN"};
 let currentIndex=-1,currentURL=null;
 let musicFilter="全部",communityFilter="推荐";
 
@@ -551,8 +608,19 @@ async function loadData(){
  favorites=await storeRequest("favorites","all");
  playlists=await storeRequest("playlists","all");
  history=await storeRequest("history","all");
+ users=await storeRequest("users","all");
+ friendRequests=await storeRequest("friendRequests","all");
+ friends=await storeRequest("friends","all");
  profile=await storeRequest("profile","get","main")||profile;
- renderTracks();renderPosts();renderPlaylists();renderProfile();
+ if(!profile.rongyinId)profile.rongyinId="RY-"+uid().slice(-8).toUpperCase();
+ // 仅用于前端联调的测试资料，不代表该 QQ 已登录绒音或已完成好友绑定。
+ if(!users.some(u=>u.qq==="2284473492")){
+  const testUser={id:"test-qq-2284473492",rongyinId:"RY-TEST-2284473492",name:"QQ 测试好友",bio:"经本人同意用于绒音扩列流程测试",qq:"2284473492",title:"绒音测试员",avatar:"",testAccount:true};
+  await storeRequest("users","put",testUser);
+  users=await storeRequest("users","all");
+ }
+ await storeRequest("profile","put",profile);
+ renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
 }
 
 /* ---------- 页面导航 ---------- */
@@ -562,7 +630,7 @@ function go(id){
  $(id).classList.add("active");
  document.querySelector('.nav button[data-page="'+id+'"]').classList.add("active");
  if(id==="community")renderPosts();
- if(id==="me"){openSub("profilePage");renderProfile()}
+ if(id==="me"){openSub("profilePage");renderProfile();renderFriendSystem()}
 }
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
 function openSub(id){
@@ -755,7 +823,7 @@ async function publishPost(){
  }
  const post={
   id:uid(),content,type:$("postType").value,
-  author:profile.name||"绒音用户",createdAt:Date.now(),
+  author:profile.name||"绒音用户",authorId:profile.rongyinId,authorTitle:profile.title||"",createdAt:Date.now(),
   likes:0,liked:false,imageBlob:file||null
  };
  await storeRequest("posts","put",post);
@@ -773,7 +841,7 @@ function renderPosts(){
   const isMine=p.author===(profile.name||"绒音用户");
   const followed=follows.some(f=>f.name===p.author);
   return `<article class="card">
-   <div class="row between"><strong>🐾 ${esc(p.author)}</strong><span class="muted">${esc(p.type)}</span></div>
+   <div class="row between"><strong>🐾 ${esc(p.author)} ${p.authorTitle?'<span class="profile-tag">'+esc(p.authorTitle)+'</span>':""}</strong><span class="muted">${esc(p.type)}</span></div>
    <div class="muted" style="margin-top:6px">${new Date(p.createdAt).toLocaleString()}</div>
    <div class="post">${esc(p.content)}</div>
    ${imageURL?`<img class="post-image" src="${imageURL}" alt="动态图片">`:""}
@@ -818,6 +886,68 @@ async function deletePost(id){
  if(!confirm("删除这条动态？"))return;
  await storeRequest("posts","delete",id);
  posts=await storeRequest("posts","all");renderPosts();
+}
+
+/* ---------- 好友与 QQ 扩列：本地演示版 ---------- */
+function renderFriendSystem(){
+ if(!$("friendList"))return;
+ $("friendCount").textContent=friends.length;
+ $("requestCount").textContent=friendRequests.filter(x=>x.status==="pending"&&x.direction==="incoming").length;
+ const incoming=friendRequests.filter(x=>x.status==="pending"&&x.direction==="incoming");
+ $("friendRequests").innerHTML=incoming.length?incoming.map(req=>{
+  const u=users.find(x=>x.id===req.fromId)||{};
+  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name||"绒音用户")+'</strong><div class="muted">'+esc(u.rongyinId||"")+'</div></div><button class="btn small" onclick="acceptFriendRequest(\''+req.id+'\')">同意</button><button class="btn secondary small" onclick="rejectFriendRequest(\''+req.id+'\')">拒绝</button></div>';
+ }).join(""):'<div class="empty">暂时没有好友申请。</div>';
+ $("friendList").innerHTML=friends.length?friends.map(f=>{
+  const u=users.find(x=>x.id===f.userId)||{};
+  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name||"绒音好友")+'</strong><div class="muted">'+esc(u.rongyinId||"")+'</div></div><button class="btn secondary small" onclick="viewFriend(\''+u.id+'\')">主页</button><button class="btn secondary small" onclick="removeFriend(\''+f.id+'\')">删除</button></div>';
+ }).join(""):'<div class="empty">还没有好友。</div>';
+}
+function searchFriend(){
+ const q=$("friendSearch").value.trim();
+ if(!q){$("friendSearchResults").innerHTML='<div class="muted">先输入绒音 ID 或 QQ 号。</div>';return}
+ const found=users.filter(u=>u.id!==profile.id&&(u.rongyinId===q||u.qq===q||u.name.toLowerCase().includes(q.toLowerCase())));
+ $("friendSearchResults").innerHTML=found.length?found.map(u=>{
+  const exists=friends.some(f=>f.userId===u.id);
+  const sent=friendRequests.some(r=>r.toId===u.id&&r.fromId===profile.id&&r.status==="pending");
+  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name)+'</strong><div class="muted">'+esc(u.rongyinId)+' · '+(u.qq?"已填写 QQ":"未填写 QQ")+'</div></div><button class="btn small" '+(exists||sent?"disabled":"")+' onclick="sendFriendRequest(\''+u.id+'\')">'+(exists?"已是好友":sent?"已发送":"加好友")+'</button><button class="btn secondary small" onclick="viewFriend(\''+u.id+'\')">主页</button></div>';
+ }).join(""):'<div class="empty">没有找到用户。当前仅内置一个测试资料，服务器接入后才会搜索其他手机用户。</div>';
+}
+async function sendFriendRequest(userId){
+ if(friendRequests.some(r=>r.fromId===profile.id&&r.toId===userId&&r.status==="pending"))return;
+ await storeRequest("friendRequests","put",{id:uid(),fromId:profile.id,toId:userId,direction:"outgoing",status:"pending",createdAt:Date.now()});
+ friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();searchFriend();
+ alert("好友申请已记录在本机演示数据中。跨手机发送需要接入服务器。");
+}
+async function acceptFriendRequest(id){
+ const req=friendRequests.find(x=>x.id===id);if(!req)return;
+ req.status="accepted";await storeRequest("friendRequests","put",req);
+ await storeRequest("friends","put",{id:uid(),userId:req.fromId,createdAt:Date.now()});
+ friends=await storeRequest("friends","all");friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();
+}
+async function rejectFriendRequest(id){
+ const req=friendRequests.find(x=>x.id===id);if(!req)return;
+ req.status="rejected";await storeRequest("friendRequests","put",req);
+ friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();
+}
+async function removeFriend(id){
+ if(!confirm("确定删除这位好友？"))return;
+ await storeRequest("friends","delete",id);friends=await storeRequest("friends","all");renderFriendSystem();
+}
+function viewFriend(userId){
+ const u=users.find(x=>x.id===userId);if(!u)return;
+ $("modalProfileName").textContent=u.name||"绒音用户";
+ $("modalProfileContent").innerHTML='<div class="row" style="margin:12px 0"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div><strong>Lv.'+(u.level||1)+'</strong><div class="muted">'+esc(u.title||"暂未佩戴头衔")+'</div></div></div><p>'+esc(u.bio||"这个用户还没有填写简介。")+'</p><p class="muted">绒音 ID：'+esc(u.rongyinId||"未设置")+'</p><p class="muted">QQ：'+(u.qq?"已提交":"未提交")+'</p>'+(u.qq?'<button class="btn" onclick="openQQ(\''+esc(u.qq)+'\')">扩列 · 打开 QQ</button>':'<div class="muted">对方尚未公开 QQ 号。</div>');
+ $("profileModal").classList.add("open");
+}
+function closeProfileModal(){$("profileModal").classList.remove("open")}
+function openQQ(qq){
+ if(!/^\d{5,12}$/.test(String(qq))){alert("QQ 号无效。");return}
+ // 通过 QQ 客户端资料卡协议尝试跳转；不同版本可能不支持，保留复制号码的备用方式。
+ const ok=confirm("即将尝试打开 QQ 资料卡。若未跳转，可复制 QQ 号后在 QQ 内搜索。");
+ if(!ok)return;
+ const a=document.createElement("a");a.href="mqqapi://card/show_pslcard?src_type=internal&version=1&uin="+encodeURIComponent(qq);a.click();
+ setTimeout(()=>{if(confirm("没有成功打开 QQ 吗？点击确定复制 QQ 号。")){navigator.clipboard?.writeText(qq).then(()=>alert("QQ 号已复制。")).catch(()=>alert("请手动复制 QQ 号："+qq))}},1200);
 }
 
 /* ---------- 鼓机 ---------- */
@@ -942,10 +1072,38 @@ $("sampleFile").addEventListener("change",e=>{
 
 /* ---------- 我的、等级、签到 ---------- */
 async function saveProfile(){
- profile={id:"main",name:$("profileName").value.trim()||"绒音用户",bio:$("profileBio").value.trim()};
+ const qq=$("profileQQ").value.trim();
+ if(qq&&!/^\d{5,12}$/.test(qq)){alert("QQ 号格式不正确，请检查后再保存。");return}
+ profile={...profile,id:"main",name:$("profileName").value.trim()||"绒音用户",bio:$("profileBio").value.trim(),
+  qq, title:$("profileTitle").value, rongyinId:profile.rongyinId||("RY-"+uid().slice(-8).toUpperCase())};
  await storeRequest("profile","put",profile);
- renderPosts();alert("资料已保存。");
+ renderPosts();renderProfile();renderFriendSystem();alert("资料已保存。");
 }
+function showAvatar(){
+ const box=$("avatarPreview");
+ box.innerHTML=profile.avatar?'<img src="'+profile.avatar+'" alt="个人头像">':"🐾";
+}
+$("avatarFile").addEventListener("change",e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("请选择图片文件。");return}
+ if(file.size>8*1024*1024){alert("图片请控制在 8MB 以内。");e.target.value="";return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=320;
+   canvas.width=size;canvas.height=size;
+   const scale=Math.max(size/img.width,size/img.height),w=img.width*scale,h=img.height*scale;
+   canvas.getContext("2d").drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   profile.avatar=canvas.toDataURL("image/jpeg",.82);
+   showAvatar();
+   alert("头像预览已更新，点击「保存资料」即可保存。");
+  };
+  img.onerror=()=>alert("图片读取失败，请换一张图片。");
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+});
 function pointsTotal(){return checkins.reduce((s,c)=>s+(c.points||10),0)}
 function streakCount(){
  const set=new Set(checkins.map(c=>c.id));
@@ -962,6 +1120,10 @@ async function checkIn(){
 function renderProfile(){
  $("profileName").value=profile.name||"绒音用户";
  $("profileBio").value=profile.bio||"";
+ $("profileQQ").value=profile.qq||"";
+ $("profileTitle").value=profile.title||"";
+ $("myRongyinId").textContent=profile.rongyinId||"待生成";
+ showAvatar();
  const pts=pointsTotal();
  $("points").textContent=pts;
  $("level").textContent="Lv."+(Math.floor(pts/100)+1);
@@ -970,12 +1132,18 @@ function renderProfile(){
  $("checkBtn").disabled=done;$("checkBtn").textContent=done?"已签到":"签到 +10";
  renderCalendar();
 }
+const LEVEL_NAMES=["初来乍到","初识绒音","社区新芽","社区伙伴","旋律旅人","音乐探索者","节奏学徒","节奏达人","创作新星","资深创作者","灵感收藏家","星空漫游者","旋律匠人","社区之星","节奏大师","创作达人","星海领航员","绒音守望者","传奇创作者","绒音传说"];
+function currentLevel(){return Math.min(20,Math.floor(pointsTotal()/100)+1)}
 function renderLevel(){
- const pts=pointsTotal(),lv=Math.floor(pts/100)+1,progress=pts%100;
- $("levelTitle").textContent="Lv."+lv+" "+(lv>=10?"资深创作者":lv>=5?"音乐探索者":lv>=3?"社区伙伴":"初来乍到");
+ const pts=pointsTotal(),lv=currentLevel(),progress=lv===20?100:pts%100;
+ $("levelTitle").textContent="Lv."+lv+" "+LEVEL_NAMES[lv-1];
  $("levelPoints").textContent=pts+" 积分";
  $("levelProgress").style.width=progress+"%";
- $("levelNext").textContent="当前进度 "+progress+"/100，距离下一级还差 "+(100-progress)+" 积分";
+ $("levelNext").textContent=lv===20?"已达到当前最高等级！":"当前进度 "+progress+"/100，距离下一级还差 "+(100-progress)+" 积分";
+ $("levelDirectory").innerHTML=LEVEL_NAMES.map((name,i)=>{
+  const need=i*100,unlocked=lv>=i+1;
+  return '<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><strong>Lv.'+(i+1)+' '+name+'</strong><div class="muted">'+need+' 积分</div></div><span class="profile-tag">'+(unlocked?"已解锁":"未解锁")+'</span></div>';
+ }).join("");
 }
 function renderCalendar(){
  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();

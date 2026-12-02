@@ -470,7 +470,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
    </div>
    <div class="setting-row">
     <div><strong>重力感应</strong><div class="muted">手机倾斜时移动星空</div></div>
-    <button class="btn secondary small" onclick="enableMotion()">开启</button>
+    <button class="btn secondary small" id="motionToggleBtn" onclick="toggleMotion()">开启</button>
    </div>
    <p class="muted" id="motionStatus">重力感应尚未启用。</p>
    <div class="setting-row">
@@ -1286,7 +1286,21 @@ $("reduceMotion").addEventListener("change",()=>{
 });
 
 /* ---------- 设备方向传感器与星空视差 ---------- */
-let motionListenerAdded=false,motionHasData=false,motionEnableToken=0;
+let motionListenerAdded=false,motionHasData=false,motionEnableToken=0,motionEnabled=false;
+const MOTION_STORAGE_KEY="rongyin-motion-enabled";
+function saveMotionPreference(enabled){
+ try{localStorage.setItem(MOTION_STORAGE_KEY,enabled?"1":"0")}catch(e){}
+}
+function updateMotionButton(){
+ const btn=$("motionToggleBtn");
+ if(btn)btn.textContent=motionEnabled?"关闭":"开启";
+}
+function attachMotionListener(){
+ if(!motionListenerAdded){
+  window.addEventListener("deviceorientation",handleDeviceOrientation,{passive:true});
+  motionListenerAdded=true;
+ }
+}
 function handleDeviceOrientation(e){
  const gamma=e.gamma,beta=e.beta;
  if(!Number.isFinite(gamma)||!Number.isFinite(beta))return;
@@ -1307,16 +1321,15 @@ async function enableMotion(){
   if(typeof DeviceOrientationEvent.requestPermission==="function"){
    const permission=await DeviceOrientationEvent.requestPermission();
    if(permission!=="granted"){
+    motionEnabled=false;saveMotionPreference(false);updateMotionButton();
     $("motionStatus").textContent="传感器权限未获批准，请在浏览器设置中允许。";
     return;
    }
   }
-  if(!motionListenerAdded){
-   window.addEventListener("deviceorientation",handleDeviceOrientation,{passive:true});
-   motionListenerAdded=true;
-  }
+  attachMotionListener();
+  motionEnabled=true;saveMotionPreference(true);updateMotionButton();
   motionHasData=false;
-  $("motionStatus").textContent="权限已允许，正在等待传感器数据……";
+  $("motionStatus").textContent="已开启并记住设置，正在等待传感器数据……";
   setTimeout(()=>{
    if(token!==motionEnableToken||motionHasData)return;
    $("motionStatus").textContent="浏览器没有返回倾斜数据。请确认系统传感器可用，并使用 HTTPS 页面在支持传感器的浏览器中打开。";
@@ -1325,11 +1338,46 @@ async function enableMotion(){
   $("motionStatus").textContent="开启失败："+(e&&e.message?e.message:"浏览器拒绝访问传感器");
  }
 }
+function disableMotion(){
+ motionEnableToken++;
+ motionEnabled=false;
+ saveMotionPreference(false);
+ if(motionListenerAdded){
+  window.removeEventListener("deviceorientation",handleDeviceOrientation);
+  motionListenerAdded=false;
+ }
+ motionX=0;motionY=0;motionHasData=false;
+ $("motionStatus").textContent="重力感应已关闭，设置已保存。";
+ updateMotionButton();
+}
+function toggleMotion(){
+ if(motionEnabled){disableMotion();return}
+ enableMotion();
+}
+function restoreMotionPreference(){
+ let saved=false;
+ try{saved=localStorage.getItem(MOTION_STORAGE_KEY)==="1"}catch(e){}
+ if(!saved){motionEnabled=false;updateMotionButton();return}
+ if(!("DeviceOrientationEvent" in window)){
+  motionEnabled=false;updateMotionButton();
+  $("motionStatus").textContent="上次已开启，但当前浏览器不支持设备方向传感器。";
+  return;
+ }
+ if(typeof DeviceOrientationEvent.requestPermission==="function"){
+  motionEnabled=false;updateMotionButton();
+  $("motionStatus").textContent="已记住上次开启状态。当前浏览器要求手动恢复传感器权限，请点「开启」。";
+  return;
+ }
+ attachMotionListener();
+ motionEnabled=true;updateMotionButton();
+ $("motionStatus").textContent="已恢复上次的重力感应设置，正在连接传感器……";
+}
 
 /* ---------- 设置初始化 ---------- */
 $("meteorToggle").checked=true;
 $("parallaxToggle").checked=true;
 $("reduceMotion").checked=false;
+restoreMotionPreference();
 resetBeat();renderSequencer();renderPiano();renderMixer();
 
 async function init(){

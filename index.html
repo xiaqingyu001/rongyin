@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#050609">
-<title>绒音 RongYin v0.7.1</title>
+<title>绒音 RongYin v0.7.2</title>
 <style>
 :root{
  --bg:#050609;--panel:#10131c;--panel2:#171d2b;
@@ -240,6 +240,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
  animation:maskFade .2s ease both
 }
 .modal-backdrop.open,.window-mask.open{display:flex}
+.app-dialog-backdrop{display:none;position:fixed;inset:0;z-index:200;padding:20px;align-items:center;justify-content:center;background:rgba(3,5,12,.56);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+.app-dialog-backdrop.open{display:flex;animation:maskFade .18s ease both}
+.app-dialog-panel{width:min(100%,440px);max-height:82dvh;overflow:auto;padding:20px;border:1px solid color-mix(in srgb,var(--line) 65%,#fff 30%);border-radius:23px;background:color-mix(in srgb,var(--panel) 78%,transparent);-webkit-backdrop-filter:blur(28px) saturate(145%);backdrop-filter:blur(28px) saturate(145%);box-shadow:0 26px 100px #000b,inset 0 1px #ffffff20;animation:panelRise .2s ease both}
+.app-dialog-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:14px;margin:12px 0 16px}
+.app-dialog-input{display:block;margin:12px 0 16px}
+.app-dialog-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 .modal-panel,.window-panel{
  width:min(100%,520px);max-height:85dvh;overflow:auto;
  background:color-mix(in srgb,var(--panel) 82%,transparent);
@@ -291,7 +297,7 @@ dialog::backdrop{
 
 <header class="app-header">
  <div class="brand"><div class="brand-logo">🐾♪</div>绒音</div>
- <div class="version">RONGYIN · V0.7.1</div>
+ <div class="version">RONGYIN · V0.7.2</div>
 </header>
 
 <audio id="audio" preload="metadata" playsinline></audio>
@@ -574,7 +580,7 @@ dialog::backdrop{
  </div>
 </section>
 
-<footer>绒音 RongYin · MUSIC × FURRY · 0.7.1</footer>
+<footer>绒音 RongYin · MUSIC × FURRY · 0.7.2</footer>
 </main>
 
 <nav class="nav">
@@ -583,6 +589,8 @@ dialog::backdrop{
  <button data-page="create"><b>✎</b>创作</button>
  <button data-page="me"><b>◉</b>我的</button>
 </nav>
+
+<div class="app-dialog-backdrop" id="appDialog" aria-hidden="true"><div class="app-dialog-panel" role="dialog" aria-modal="true"><h3 id="appDialogTitle">绒音提示</h3><div class="app-dialog-message" id="appDialogMessage"></div><input class="app-dialog-input" id="appDialogInput" hidden><div class="app-dialog-actions" id="appDialogActions"></div></div></div>
 
 <div class="modal-backdrop" id="profileModal" onclick="if(event.target===this)closeProfileModal()">
  <div class="modal-panel">
@@ -623,6 +631,21 @@ const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showAppDialog(type,message){
+ return new Promise(resolve=>{
+  const root=$("appDialog"),title=$("appDialogTitle"),body=$("appDialogMessage"),input=$("appDialogInput"),actions=$("appDialogActions");
+  title.textContent=type==="confirm"?"请确认":type==="prompt"?"请输入":"绒音提示";
+  body.textContent=String(message??"");input.hidden=type!=="prompt";input.value="";actions.innerHTML="";
+  const finish=value=>{root.classList.remove("open");root.setAttribute("aria-hidden","true");resolve(value)};
+  if(type!=="alert"){const cancel=document.createElement("button");cancel.className="btn secondary";cancel.textContent="取消";cancel.onclick=()=>finish(type==="confirm"?false:null);actions.append(cancel)}
+  const ok=document.createElement("button");ok.className="btn";ok.textContent=type==="alert"?"知道了":"确定";ok.onclick=()=>finish(type==="prompt"?input.value:type==="confirm"?true:undefined);actions.append(ok);
+  root.onclick=e=>{if(e.target===root&&type!=="prompt")finish(type==="confirm"?false:undefined)};
+  input.onkeydown=e=>{if(e.key==="Enter")finish(input.value)};
+  root.classList.add("open");root.setAttribute("aria-hidden","false");if(type==="prompt")setTimeout(()=>input.focus(),30);else ok.focus();
+ });
+}
+window.alert=message=>{void showAppDialog("alert",message)};
+
 function formatTime(v){
  if(!Number.isFinite(v))return "0:00";
  return Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");
@@ -818,7 +841,7 @@ function togglePlay(){
 }
 async function deleteTrack(i){
  const t=tracks[i];if(!t)return;
- if(!confirm("确定删除这首本地歌曲？"))return;
+ if(!await showAppDialog("confirm","确定删除这首本地歌曲？"))return;
  await storeRequest("tracks","delete",t.id);
  if(currentIndex===i){
   $("audio").pause();$("audio").removeAttribute("src");
@@ -869,7 +892,7 @@ function setupMediaSession(t){
 
 /* ---------- 歌单 ---------- */
 async function createPlaylist(){
- const name=prompt("给歌单起个名字：");
+ const name=await showAppDialog("prompt","给歌单起个名字：");
  if(!name||!name.trim())return;
  await storeRequest("playlists","put",{id:uid(),name:name.trim(),trackIds:[],createdAt:Date.now()});
  playlists=await storeRequest("playlists","all");renderPlaylists();
@@ -887,7 +910,7 @@ async function addToPlaylist(id){
  if(!tracks.length){alert("请先导入音乐。");return}
  const p=playlists.find(x=>x.id===id);
  const names=tracks.map((t,i)=>i+". "+t.name).join("\n");
- const n=prompt("输入歌曲序号：\n"+names);
+ const n=await showAppDialog("prompt","输入歌曲序号：\n"+names);
  if(n===null)return;
  const t=tracks[Number(n)];
  if(!t){alert("序号无效。");return}
@@ -897,7 +920,7 @@ async function addToPlaylist(id){
  playlists=await storeRequest("playlists","all");renderPlaylists();
 }
 async function deletePlaylist(id){
- if(!confirm("删除这个歌单？不会删除歌曲。"))return;
+ if(!await showAppDialog("confirm","删除这个歌单？不会删除歌曲。"))return;
  await storeRequest("playlists","delete",id);
  playlists=await storeRequest("playlists","all");renderPlaylists();
 }
@@ -976,7 +999,7 @@ async function toggleFollow(name){
 async function deletePost(id){
  const p=posts.find(x=>x.id===id);
  if(!p||p.author!==(profile.name||"绒音用户"))return;
- if(!confirm("删除这条动态？"))return;
+ if(!await showAppDialog("confirm","删除这条动态？"))return;
  await storeRequest("posts","delete",id);
  posts=await storeRequest("posts","all");renderPosts();
 }
@@ -1036,7 +1059,7 @@ async function rejectFriendRequest(id){
  friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();
 }
 async function removeFriend(id){
- if(!confirm("确定删除这位好友？"))return;
+ if(!await showAppDialog("confirm","确定删除这位好友？"))return;
  await storeRequest("friends","delete",id);friends=await storeRequest("friends","all");renderFriendSystem();
 }
 function viewFriend(userId){
@@ -1046,13 +1069,13 @@ function viewFriend(userId){
  $("profileModal").classList.add("open");
 }
 function closeProfileModal(){$("profileModal").classList.remove("open")}
-function openQQ(qq){
+async function openQQ(qq){
  if(!/^\d{5,12}$/.test(String(qq))){alert("QQ 号无效。");return}
  // 通过 QQ 客户端资料卡协议尝试跳转；不同版本可能不支持，保留复制号码的备用方式。
- const ok=confirm("即将尝试打开 QQ 资料卡。若未跳转，可复制 QQ 号后在 QQ 内搜索。");
+ const ok=await showAppDialog("confirm","即将尝试打开 QQ 资料卡。若未跳转，可复制 QQ 号后在 QQ 内搜索。");
  if(!ok)return;
  const a=document.createElement("a");a.href="mqqapi://card/show_pslcard?src_type=internal&version=1&uin="+encodeURIComponent(qq);a.click();
- setTimeout(()=>{if(confirm("没有成功打开 QQ 吗？点击确定复制 QQ 号。")){navigator.clipboard?.writeText(qq).then(()=>alert("QQ 号已复制。")).catch(()=>alert("请手动复制 QQ 号："+qq))}},1200);
+ setTimeout(async()=>{if(await showAppDialog("confirm","没有成功打开 QQ 吗？点击确定复制 QQ 号。")){navigator.clipboard?.writeText(qq).then(()=>alert("QQ 号已复制。")).catch(()=>alert("请手动复制 QQ 号："+qq))}},1200);
 }
 
 /* ---------- 鼓机 ---------- */
@@ -1357,12 +1380,10 @@ $("reduceMotion").addEventListener("change",()=>{
 let motionListenerAdded=false,motionHasData=false,motionEnableToken=0,motionEnabled=false;
 const MOTION_STORAGE_KEY="rongyin-motion-enabled";
 async function saveMotionPreference(enabled){
- const value=enabled?"1":"0";
- let localSaved=false;
- try{localStorage.setItem(MOTION_STORAGE_KEY,value);localSaved=localStorage.getItem(MOTION_STORAGE_KEY)===value}catch(e){}
- // IndexedDB 作为持久化主备份，避免浏览器限制 localStorage 时设置丢失
- try{if(db)await storeRequest("profile","put",{id:"app-settings",motionEnabled:!!enabled,updatedAt:Date.now()})}catch(e){console.warn("重力感应设置备份失败",e)}
- return localSaved;
+ const value=enabled?"1":"0";let localSaved=false,dbSaved=false,errors=[];
+ try{localStorage.setItem(MOTION_STORAGE_KEY,value);localSaved=localStorage.getItem(MOTION_STORAGE_KEY)===value;if(!localSaved)errors.push("本机存储读回不一致")}catch(e){errors.push("本机存储："+(e.message||e))}
+ try{if(!db)throw new Error("本地数据库尚未就绪");await storeRequest("profile","put",{id:"app-settings",motionEnabled:!!enabled,updatedAt:Date.now()});const check=await storeRequest("profile","get","app-settings");dbSaved=!!check&&check.motionEnabled===!!enabled;if(!dbSaved)errors.push("数据库读回不一致")}catch(e){errors.push("数据库："+(e.message||e))}
+ return {localSaved,dbSaved,error:errors.join("；")};
 }
 function updateMotionButton(){
  const btn=$("motionToggleBtn");
@@ -1394,15 +1415,15 @@ async function enableMotion(){
   if(typeof DeviceOrientationEvent.requestPermission==="function"){
    const permission=await DeviceOrientationEvent.requestPermission();
    if(permission!=="granted"){
-    motionEnabled=false;saveMotionPreference(false);updateMotionButton();
+    motionEnabled=false;void saveMotionPreference(false);updateMotionButton();
     $("motionStatus").textContent="传感器权限未获批准，请在浏览器设置中允许。";
     return;
    }
   }
   attachMotionListener();
-  motionEnabled=true;saveMotionPreference(true);updateMotionButton();
+  motionEnabled=true;const saved=await saveMotionPreference(true);updateMotionButton();
   motionHasData=false;
-  $("motionStatus").textContent="已开启并记住设置，正在等待传感器数据……";
+  $("motionStatus").textContent=saved.localSaved||saved.dbSaved?"已开启并保存设置，正在等待传感器数据……":("已开启，但保存失败："+(saved.error||"未知原因"));
   setTimeout(()=>{
    if(token!==motionEnableToken||motionHasData)return;
    $("motionStatus").textContent="浏览器没有返回倾斜数据。请确认系统传感器可用，并使用 HTTPS 页面在支持传感器的浏览器中打开。";
@@ -1414,7 +1435,7 @@ async function enableMotion(){
 function disableMotion(){
  motionEnableToken++;
  motionEnabled=false;
- saveMotionPreference(false);
+ void saveMotionPreference(false);
  if(motionListenerAdded){
   window.removeEventListener("deviceorientation",handleDeviceOrientation);
   motionListenerAdded=false;
@@ -1428,26 +1449,15 @@ function toggleMotion(){
  enableMotion();
 }
 async function restoreMotionPreference(){
- let saved=false;
- try{
-  const stored=await storeRequest("profile","get","app-settings");
-  if(stored&&typeof stored.motionEnabled==="boolean")saved=stored.motionEnabled;
- }catch(e){}
- if(!saved){try{saved=localStorage.getItem(MOTION_STORAGE_KEY)==="1"}catch(e){}}
- if(!saved){motionEnabled=false;updateMotionButton();$("motionStatus").textContent="重力感应尚未启用。";return}
- if(!("DeviceOrientationEvent" in window)){
-  motionEnabled=false;updateMotionButton();
-  $("motionStatus").textContent="已保存上次开启设置，但当前浏览器不支持设备方向传感器。";
-  return;
- }
- if(typeof DeviceOrientationEvent.requestPermission==="function"){
-  motionEnabled=false;updateMotionButton();
-  $("motionStatus").textContent="上次开启设置已保存。浏览器要求用户手势恢复权限，请点击「开启」重新授权。";
-  return;
- }
- attachMotionListener();
- motionEnabled=true;updateMotionButton();
- $("motionStatus").textContent="已从本机数据库恢复重力感应设置，正在连接传感器……";
+ let localValue=null,dbValue=null,dbError="";
+ try{localValue=localStorage.getItem(MOTION_STORAGE_KEY)}catch(e){}
+ try{dbValue=await storeRequest("profile","get","app-settings")}catch(e){dbError=e.message||String(e)}
+ // 本机存储中的显式开关优先；仅在它不存在时才读取数据库备份
+ const saved=localValue!==null?localValue==="1":!!(dbValue&&dbValue.motionEnabled===true);
+ if(!saved){motionEnabled=false;updateMotionButton();$("motionStatus").textContent=dbError?"未能读取设置："+dbError:"重力感应尚未启用。";return}
+ if(!("DeviceOrientationEvent" in window)){motionEnabled=false;updateMotionButton();$("motionStatus").textContent="已保存上次开启设置，但当前浏览器不支持设备方向传感器。";return}
+ if(typeof DeviceOrientationEvent.requestPermission==="function"){motionEnabled=false;updateMotionButton();$("motionStatus").textContent="已记住上次开启设置；此浏览器要求重新授权，请点「开启」恢复传感器权限。";return}
+ attachMotionListener();motionEnabled=true;updateMotionButton();$("motionStatus").textContent="已恢复上次的重力感应设置，正在连接传感器……";
 }
 
 /* ---------- 设置初始化 ---------- */

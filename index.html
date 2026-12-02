@@ -620,6 +620,8 @@ async function loadData(){
   users=await storeRequest("users","all");
  }
  await storeRequest("profile","put",profile);
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq||"",title:profile.title||"",avatar:profile.avatar||"",level:currentLevel()});
+ users=await storeRequest("users","all");
  renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
 }
 
@@ -892,11 +894,16 @@ async function deletePost(id){
 function renderFriendSystem(){
  if(!$("friendList"))return;
  $("friendCount").textContent=friends.length;
- $("requestCount").textContent=friendRequests.filter(x=>x.status==="pending"&&x.direction==="incoming").length;
  const incoming=friendRequests.filter(x=>x.status==="pending"&&x.direction==="incoming");
- $("friendRequests").innerHTML=incoming.length?incoming.map(req=>{
-  const u=users.find(x=>x.id===req.fromId)||{};
-  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name||"绒音用户")+'</strong><div class="muted">'+esc(u.rongyinId||"")+'</div></div><button class="btn small" onclick="acceptFriendRequest(\''+req.id+'\')">同意</button><button class="btn secondary small" onclick="rejectFriendRequest(\''+req.id+'\')">拒绝</button></div>';
+ const outgoing=friendRequests.filter(x=>x.status==="pending"&&x.direction==="outgoing");
+ const pending=[...incoming,...outgoing];
+ $("requestCount").textContent=pending.length;
+ $("friendRequests").innerHTML=pending.length?pending.map(req=>{
+  const u=users.find(x=>x.id===(req.direction==="incoming"?req.fromId:req.toId))||{};
+  const actions=req.direction==="incoming"
+   ?'<button class="btn small" onclick="acceptFriendRequest(\''+req.id+'\')">同意</button><button class="btn secondary small" onclick="rejectFriendRequest(\''+req.id+'\')">拒绝</button>'
+   :'<button class="btn small" onclick="simulateFriendAccept(\''+req.id+'\')">模拟对方同意</button>';
+  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name||"绒音用户")+'</strong><div class="muted">'+esc(u.rongyinId||"")+' · '+(req.direction==="incoming"?"申请添加你":"等待对方回应")+'</div></div>'+actions+'</div>';
  }).join(""):'<div class="empty">暂时没有好友申请。</div>';
  $("friendList").innerHTML=friends.length?friends.map(f=>{
   const u=users.find(x=>x.id===f.userId)||{};
@@ -918,6 +925,13 @@ async function sendFriendRequest(userId){
  await storeRequest("friendRequests","put",{id:uid(),fromId:profile.id,toId:userId,direction:"outgoing",status:"pending",createdAt:Date.now()});
  friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();searchFriend();
  alert("好友申请已记录在本机演示数据中。跨手机发送需要接入服务器。");
+}
+async function simulateFriendAccept(id){
+ const req=friendRequests.find(x=>x.id===id);if(!req||req.direction!=="outgoing")return;
+ req.status="accepted";await storeRequest("friendRequests","put",req);
+ if(!friends.some(f=>f.userId===req.toId))await storeRequest("friends","put",{id:uid(),userId:req.toId,createdAt:Date.now()});
+ friends=await storeRequest("friends","all");friendRequests=await storeRequest("friendRequests","all");renderFriendSystem();
+ alert("已在本机演示中模拟对方同意。真实好友确认需要另一账号在线操作。");
 }
 async function acceptFriendRequest(id){
  const req=friendRequests.find(x=>x.id===id);if(!req)return;
@@ -1077,6 +1091,8 @@ async function saveProfile(){
  profile={...profile,id:"main",name:$("profileName").value.trim()||"绒音用户",bio:$("profileBio").value.trim(),
   qq, title:$("profileTitle").value, rongyinId:profile.rongyinId||("RY-"+uid().slice(-8).toUpperCase())};
  await storeRequest("profile","put",profile);
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq,title:profile.title,avatar:profile.avatar||"",level:currentLevel()});
+ users=await storeRequest("users","all");
  renderPosts();renderProfile();renderFriendSystem();alert("资料已保存。");
 }
 function showAvatar(){
@@ -1126,7 +1142,7 @@ function renderProfile(){
  showAvatar();
  const pts=pointsTotal();
  $("points").textContent=pts;
- $("level").textContent="Lv."+(Math.floor(pts/100)+1);
+ $("level").textContent="Lv."+currentLevel();
  $("streak").textContent=streakCount();
  const done=checkins.some(c=>c.id===today());
  $("checkBtn").disabled=done;$("checkBtn").textContent=done?"已签到":"签到 +10";

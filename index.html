@@ -30,9 +30,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
  outline:2px solid var(--accent);outline-offset:2px
 }
 #sky{
- position:fixed;inset:0;width:100%;height:100%;
- z-index:-1;pointer-events:none;opacity:.9
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:0;pointer-events:none;opacity:.9
 }
+main{position:relative;z-index:1}
 .app-header{
  position:sticky;top:0;z-index:20;
  display:flex;align-items:center;justify-content:space-between;
@@ -1037,8 +1038,9 @@ function drawSky(){
  if($("reduceMotion")?.checked)return;
  const enabled=$("meteorToggle")?.checked!==false;
  const parallax=$("parallaxToggle")?.checked!==false;
- const dx=parallax?motionX*devicePixelRatio*.12:0;
- const dy=parallax?motionY*devicePixelRatio*.12:0;
+ /* 放大位移，让手机轻微倾斜时也能看见星空视差 */
+  const dx=parallax?motionX*devicePixelRatio*.75:0;
+  const dy=parallax?motionY*devicePixelRatio*.75:0;
  for(const s of stars){
   ctx.beginPath();ctx.fillStyle="rgba(170,198,255,"+s.a+")";
   ctx.arc(s.x+dx,s.y+dy,s.r*devicePixelRatio,0,Math.PI*2);ctx.fill();
@@ -1068,23 +1070,44 @@ $("reduceMotion").addEventListener("change",()=>{
  }else if(!animationEnabled){animationEnabled=true;drawSky()}
 });
 
-/* ---------- Android 重力感应 ---------- */
+/* ---------- 设备方向传感器与星空视差 ---------- */
+let motionListenerAdded=false,motionHasData=false,motionEnableToken=0;
+function handleDeviceOrientation(e){
+ const gamma=e.gamma,beta=e.beta;
+ if(!Number.isFinite(gamma)||!Number.isFinite(beta))return;
+ motionX=Math.max(-35,Math.min(35,gamma));
+ motionY=Math.max(-35,Math.min(35,beta));
+ if(!motionHasData){
+  motionHasData=true;
+  $("motionStatus").textContent="传感器已连接：正在读取手机倾斜数据。";
+ }
+}
 async function enableMotion(){
+ const token=++motionEnableToken;
  try{
-  if(typeof DeviceOrientationEvent==="undefined"){
-   $("motionStatus").textContent="此浏览器不支持设备方向传感器。";return;
+  if(!("DeviceOrientationEvent" in window)){
+   $("motionStatus").textContent="当前浏览器没有提供设备方向传感器接口。";
+   return;
   }
   if(typeof DeviceOrientationEvent.requestPermission==="function"){
    const permission=await DeviceOrientationEvent.requestPermission();
-   if(permission!=="granted"){ $("motionStatus").textContent="未获得传感器权限。";return}
+   if(permission!=="granted"){
+    $("motionStatus").textContent="传感器权限未获批准，请在浏览器设置中允许。";
+    return;
+   }
   }
-  addEventListener("deviceorientation",e=>{
-   motionX=Math.max(-35,Math.min(35,e.gamma||0));
-   motionY=Math.max(-35,Math.min(35,e.beta||0));
-  });
-  $("motionStatus").textContent="重力感应已开启。轻轻倾斜手机即可体验。";
+  if(!motionListenerAdded){
+   window.addEventListener("deviceorientation",handleDeviceOrientation,{passive:true});
+   motionListenerAdded=true;
+  }
+  motionHasData=false;
+  $("motionStatus").textContent="权限已允许，正在等待传感器数据……";
+  setTimeout(()=>{
+   if(token!==motionEnableToken||motionHasData)return;
+   $("motionStatus").textContent="浏览器没有返回倾斜数据。请确认系统传感器可用，并使用 HTTPS 页面在支持传感器的浏览器中打开。";
+  },2500);
  }catch(e){
-  $("motionStatus").textContent="无法开启传感器，请检查浏览器权限。";
+  $("motionStatus").textContent="开启失败："+(e&&e.message?e.message:"浏览器拒绝访问传感器");
  }
 }
 

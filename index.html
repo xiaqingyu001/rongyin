@@ -1,0 +1,519 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#171525">
+<meta name="description" content="绒音 RongYin - 专注于 Furry 文化的开源音乐平台与创作工作站">
+<title>绒音 RongYin</title>
+
+<style>
+:root{
+  --bg:#171525;
+  --panel:#252238;
+  --panel2:#302a43;
+  --text:#f7f3ff;
+  --muted:#aaa4bb;
+  --accent:#c5a8ff;
+  --border:#39334d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,sans-serif;
+  padding-bottom:155px;
+}
+button{font:inherit;cursor:pointer}
+header{
+  padding:24px 19px 15px;
+  position:sticky;
+  top:0;
+  z-index:3;
+  background:rgba(23,21,37,.96);
+  backdrop-filter:blur(15px);
+}
+.logo{font-size:27px;font-weight:850;letter-spacing:1px}
+.logo span{color:var(--accent)}
+.subtitle{font-size:12px;color:var(--muted);margin-top:5px}
+main{padding:12px 17px}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:19px;margin:23px 0 13px}
+.hero{
+  padding:25px 21px;
+  border-radius:23px;
+  background:linear-gradient(135deg,#514078,#9873b9);
+  box-shadow:0 10px 30px #0003;
+}
+.hero h2{font-size:25px;margin:0 0 9px}
+.hero p{font-size:13px;color:#eee;margin:0 0 20px}
+.primary{
+  background:var(--accent);
+  color:#251b39;
+  border:0;
+  border-radius:13px;
+  padding:11px 17px;
+  font-weight:750;
+}
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:17px;
+  padding:15px;
+  margin-bottom:12px;
+}
+.song{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.cover{
+  width:49px;height:49px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  background:linear-gradient(135deg,#8062b4,#d6a6c9);
+  font-size:23px;
+}
+.song-info{flex:1;min-width:0}
+.song-info strong{
+  display:block;
+  font-size:14px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.song-info small{color:var(--muted);font-size:12px}
+.song button{
+  background:var(--panel2);
+  color:var(--accent);
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:9px 12px;
+}
+.hint{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.8;
+}
+.feature{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.feature-icon{font-size:27px}
+.feature-info{flex:1}
+.feature-info strong{font-size:14px}
+.feature-info small{
+  display:block;
+  color:var(--muted);
+  margin-top:4px;
+  font-size:12px;
+}
+.page-title{font-size:23px;font-weight:750}
+input[type=file]{display:none}
+.empty{
+  text-align:center;
+  color:var(--muted);
+  padding:30px 10px;
+  font-size:13px;
+}
+.player{
+  position:fixed;
+  bottom:69px;
+  left:10px;right:10px;
+  z-index:5;
+  background:#39304e;
+  border:1px solid #514567;
+  border-radius:17px;
+  padding:11px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  box-shadow:0 5px 20px #0005;
+}
+.player-info{flex:1;min-width:0}
+.player-info strong{
+  display:block;font-size:13px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.player-info small{color:#c4b9d4;font-size:11px}
+.player button{
+  border:0;border-radius:12px;
+  padding:10px 14px;
+  background:var(--accent);
+  color:#251b39;
+  font-weight:bold;
+}
+.nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  z-index:6;
+  display:flex;
+  justify-content:space-around;
+  background:#211e32;
+  border-top:1px solid var(--border);
+  padding:9px 3px calc(9px + env(safe-area-inset-bottom));
+}
+.nav button{
+  background:none;
+  border:0;
+  color:var(--muted);
+  font-size:11px;
+  padding:6px 10px;
+  min-width:53px;
+}
+.nav button.active{color:var(--accent)}
+.nav .symbol{font-size:20px;display:block;margin-bottom:3px}
+.progress{
+  width:100%;
+  accent-color:var(--accent);
+  margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🎵 绒音 <span>RongYin</span></div>
+  <div class="subtitle">让音乐被听见，让创意被创造。</div>
+</header>
+
+<main>
+
+<!-- 首页 -->
+<section class="page active" id="home">
+  <div class="hero">
+    <h2>欢迎来到绒音</h2>
+    <p>发现音乐，享受音乐，创造属于你的声音。</p>
+    <button class="primary" onclick="showPage('library')">
+      进入我的音乐
+    </button>
+  </div>
+
+  <h2>🎧 音乐空间</h2>
+  <div class="card feature">
+    <div class="cover">♫</div>
+    <div class="feature-info">
+      <strong>我的音乐库</strong>
+      <small>管理和播放你的本地音乐</small>
+    </div>
+    <button class="primary" onclick="showPage('library')">打开</button>
+  </div>
+
+  <h2>🎹 创作工作站</h2>
+  <div class="card feature">
+    <div class="cover">🎛️</div>
+    <div class="feature-info">
+      <strong>音乐创作</strong>
+      <small>Beat 制作与音乐编辑</small>
+    </div>
+    <button class="primary" onclick="showPage('studio')">进入</button>
+  </div>
+
+  <h2>✨ 关于绒音</h2>
+  <div class="card">
+    <p class="hint">
+      绒音是一个面向 Furry 音乐爱好者与创作者的开源音乐项目。
+      我们希望把音乐欣赏和音乐创作结合起来。
+    </p>
+  </div>
+</section>
+
+<!-- 发现 -->
+<section class="page" id="discover">
+  <div class="page-title">发现音乐</div>
+  <p class="hint">探索属于你的音乐世界。</p>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🌌</div>
+      <div class="feature-info">
+        <strong>音乐推荐</strong>
+        <small>未来加入个性化推荐</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🔥</div>
+      <div class="feature-info">
+        <strong>原创音乐</strong>
+        <small>发现更多创作者的作品</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🎼</div>
+      <div class="feature-info">
+        <strong>音乐分类</strong>
+        <small>未来支持风格与分类浏览</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 音乐库 -->
+<section class="page" id="library">
+  <div class="page-title">我的音乐</div>
+  <p class="hint">这里可以导入手机中的音频文件。</p>
+
+  <div class="card">
+    <strong>📁 本地音乐导入</strong>
+    <p class="hint">支持浏览并选择手机中的音频文件。</p>
+    <label for="musicFile">
+      <button class="primary">＋ 导入音乐</button>
+    </label>
+    <input id="musicFile" type="file" accept="audio/*" multiple>
+  </div>
+
+  <h2>我的曲目</h2>
+  <div id="songList">
+    <div class="empty">还没有音乐，先导入一首吧 🎵</div>
+  </div>
+</section>
+
+<!-- 创作 -->
+<section class="page" id="studio">
+  <div class="page-title">创作工作站</div>
+  <p class="hint">把你的灵感变成音乐。</p>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🥁</div>
+      <div class="feature-info">
+        <strong>Beat 制作</strong>
+        <small>节奏与鼓点编辑</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🎹</div>
+      <div class="feature-info">
+        <strong>Piano Roll</strong>
+        <small>钢琴卷帘与音符编辑</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🎛️</div>
+      <div class="feature-info">
+        <strong>Sampler & Mixer</strong>
+        <small>采样器与混音工作台</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="hint">
+      以上创作模块目前是功能规划，后续将逐步开发。
+    </p>
+  </div>
+</section>
+
+<!-- 我的 -->
+<section class="page" id="profile">
+  <div class="page-title">我的</div>
+
+  <div class="card">
+    <div class="feature">
+      <div class="cover">🐾</div>
+      <div class="feature-info">
+        <strong>绒音 RongYin</strong>
+        <small>开源音乐平台与创作工作站</small>
+      </div>
+    </div>
+    <p class="hint">版本：0.1.0 · 开发中</p>
+  </div>
+
+  <div class="card">
+    <strong>开源项目</strong>
+    <p class="hint">欢迎关注、使用和参与项目开发。</p>
+    <a href="https://github.com/xiaqingyu001/rongyin"
+       style="color:var(--accent)">
+       GitHub 项目仓库 →
+    </a>
+  </div>
+</section>
+
+</main>
+
+<!-- 底部播放器 -->
+<div class="player">
+  <div class="cover">♫</div>
+  <div class="player-info">
+    <strong id="currentName">尚未播放音乐</strong>
+    <small id="playerStatus">欢迎使用绒音</small>
+    <input class="progress" id="progress" type="range"
+      min="0" max="100" value="0">
+  </div>
+  <button id="playButton" onclick="togglePlay()">▶</button>
+</div>
+
+<!-- 底部导航 -->
+<nav class="nav">
+  <button class="active" data-page="home" onclick="showPage('home')">
+    <span class="symbol">⌂</span>首页
+  </button>
+  <button data-page="discover" onclick="showPage('discover')">
+    <span class="symbol">◈</span>发现
+  </button>
+  <button data-page="library" onclick="showPage('library')">
+    <span class="symbol">♫</span>音乐
+  </button>
+  <button data-page="studio" onclick="showPage('studio')">
+    <span class="symbol">🎹</span>创作
+  </button>
+  <button data-page="profile" onclick="showPage('profile')">
+    <span class="symbol">◎</span>我的
+  </button>
+</nav>
+
+<audio id="audio"></audio>
+
+<script>
+const audio=document.getElementById('audio');
+const fileInput=document.getElementById('musicFile');
+const songList=document.getElementById('songList');
+const progress=document.getElementById('progress');
+
+let songs=[];
+let current=-1;
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(page=>{
+    page.classList.toggle('active',page.id===id);
+  });
+
+  document.querySelectorAll('.nav button').forEach(button=>{
+    button.classList.toggle('active',button.dataset.page===id);
+  });
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function playSong(index){
+  if(index<0||index>=songs.length)return;
+
+  current=index;
+  audio.src=songs[index].url;
+  audio.play().catch(()=>{
+    document.getElementById('playerStatus').textContent='请点击播放';
+  });
+  updatePlayer();
+}
+
+function togglePlay(){
+  if(current<0){
+    showPage('library');
+    return;
+  }
+
+  if(audio.paused){
+    audio.play().catch(()=>{});
+  }else{
+    audio.pause();
+  }
+  updatePlayer();
+}
+
+function updatePlayer(){
+  document.getElementById('currentName').textContent=
+    current>=0?songs[current].name:'尚未播放音乐';
+
+  document.getElementById('playerStatus').textContent=
+    current<0?'欢迎使用绒音':
+    audio.paused?'已暂停':'正在播放';
+
+  document.getElementById('playButton').textContent=
+    audio.paused?'▶':'Ⅱ';
+}
+
+fileInput.addEventListener('change',()=>{
+  [...fileInput.files].forEach(file=>{
+    if(!file.type.startsWith('audio/'))return;
+
+    songs.push({
+      name:file.name,
+      url:URL.createObjectURL(file)
+    });
+  });
+
+  renderSongs();
+  fileInput.value='';
+});
+
+function renderSongs(){
+  songList.innerHTML='';
+
+  if(songs.length===0){
+    songList.innerHTML='<div class="empty">还没有音乐，先导入一首吧 🎵</div>';
+    return;
+  }
+
+  songs.forEach((song,index)=>{
+    const item=document.createElement('div');
+    item.className='card song';
+
+    const cover=document.createElement('div');
+    cover.className='cover';
+    cover.textContent='♫';
+
+    const info=document.createElement('div');
+    info.className='song-info';
+
+    const name=document.createElement('strong');
+    name.textContent=song.name;
+
+    const sub=document.createElement('small');
+    sub.textContent='本地音乐';
+
+    info.append(name,sub);
+
+    const button=document.createElement('button');
+    button.textContent='播放';
+    button.onclick=()=>playSong(index);
+
+    item.append(cover,info,button);
+    songList.append(item);
+  });
+}
+
+audio.addEventListener('play',updatePlayer);
+audio.addEventListener('pause',updatePlayer);
+
+audio.addEventListener('timeupdate',()=>{
+  if(audio.duration){
+    progress.value=(audio.currentTime/audio.duration)*100;
+  }
+});
+
+progress.addEventListener('change',()=>{
+  if(audio.duration){
+    audio.currentTime=(progress.value/100)*audio.duration;
+  }
+});
+
+audio.addEventListener('ended',()=>{
+  if(current+1<songs.length){
+    playSong(current+1);
+  }else{
+    updatePlayer();
+  }
+});
+</script>
+
+</body>
+</html>

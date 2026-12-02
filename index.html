@@ -3,9 +3,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#171525">
-<meta name="description" content="绒音 RongYin - 专注于 Furry 文化的开源音乐平台与创作工作站">
+<meta name="description" content="绒音 RongYin - 开源音乐平台与创作工作站">
 <title>绒音 RongYin</title>
 
 <style>
@@ -28,14 +28,13 @@ body{
 }
 button{font:inherit;cursor:pointer}
 header{
-  padding:24px 19px 15px;
+  padding:23px 19px 15px;
   position:sticky;
   top:0;
   z-index:3;
-  background:rgba(23,21,37,.96);
-  backdrop-filter:blur(15px);
+  background:rgba(23,21,37,.97);
 }
-.logo{font-size:27px;font-weight:850;letter-spacing:1px}
+.logo{font-size:27px;font-weight:850}
 .logo span{color:var(--accent)}
 .subtitle{font-size:12px;color:var(--muted);margin-top:5px}
 main{padding:12px 17px}
@@ -46,7 +45,6 @@ h2{font-size:19px;margin:23px 0 13px}
   padding:25px 21px;
   border-radius:23px;
   background:linear-gradient(135deg,#514078,#9873b9);
-  box-shadow:0 10px 30px #0003;
 }
 .hero h2{font-size:25px;margin:0 0 9px}
 .hero p{font-size:13px;color:#eee;margin:0 0 20px}
@@ -65,13 +63,14 @@ h2{font-size:19px;margin:23px 0 13px}
   padding:15px;
   margin-bottom:12px;
 }
-.song{
+.feature,.song{
   display:flex;
   align-items:center;
   gap:12px;
 }
 .cover{
-  width:49px;height:49px;
+  width:49px;
+  height:49px;
   border-radius:14px;
   display:grid;
   place-items:center;
@@ -79,15 +78,18 @@ h2{font-size:19px;margin:23px 0 13px}
   background:linear-gradient(135deg,#8062b4,#d6a6c9);
   font-size:23px;
 }
-.song-info{flex:1;min-width:0}
-.song-info strong{
+.song-info,.feature-info{flex:1;min-width:0}
+.song-info strong,.feature-info strong{
   display:block;
   font-size:14px;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.song-info small{color:var(--muted);font-size:12px}
+.song-info small,.feature-info small{
+  color:var(--muted);
+  font-size:12px;
+}
 .song button{
   background:var(--panel2);
   color:var(--accent);
@@ -100,32 +102,29 @@ h2{font-size:19px;margin:23px 0 13px}
   font-size:12px;
   line-height:1.8;
 }
-.feature{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-.feature-icon{font-size:27px}
-.feature-info{flex:1}
-.feature-info strong{font-size:14px}
-.feature-info small{
-  display:block;
-  color:var(--muted);
-  margin-top:4px;
-  font-size:12px;
-}
 .page-title{font-size:23px;font-weight:750}
-input[type=file]{display:none}
 .empty{
   text-align:center;
   color:var(--muted);
-  padding:30px 10px;
+  padding:28px 10px;
+  font-size:13px;
+}
+.file-picker{
+  display:block;
+  width:100%;
+  margin-top:15px;
+  padding:13px;
+  color:var(--text);
+  background:#302a43;
+  border:1px solid #514567;
+  border-radius:12px;
   font-size:13px;
 }
 .player{
   position:fixed;
   bottom:69px;
-  left:10px;right:10px;
+  left:10px;
+  right:10px;
   z-index:5;
   background:#39304e;
   border:1px solid #514567;
@@ -133,25 +132,35 @@ input[type=file]{display:none}
   padding:11px;
   display:flex;
   align-items:center;
-  gap:11px;
-  box-shadow:0 5px 20px #0005;
+  gap:10px;
 }
 .player-info{flex:1;min-width:0}
 .player-info strong{
-  display:block;font-size:13px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  display:block;
+  font-size:13px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
 }
 .player-info small{color:#c4b9d4;font-size:11px}
 .player button{
-  border:0;border-radius:12px;
-  padding:10px 14px;
+  border:0;
+  border-radius:12px;
+  padding:10px 12px;
   background:var(--accent);
   color:#251b39;
   font-weight:bold;
 }
+.progress{
+  width:100%;
+  accent-color:var(--accent);
+  margin-top:7px;
+}
 .nav{
   position:fixed;
-  bottom:0;left:0;right:0;
+  bottom:0;
+  left:0;
+  right:0;
   z-index:6;
   display:flex;
   justify-content:space-around;
@@ -164,15 +173,14 @@ input[type=file]{display:none}
   border:0;
   color:var(--muted);
   font-size:11px;
-  padding:6px 10px;
+  padding:6px 8px;
   min-width:53px;
 }
 .nav button.active{color:var(--accent)}
-.nav .symbol{font-size:20px;display:block;margin-bottom:3px}
-.progress{
-  width:100%;
-  accent-color:var(--accent);
-  margin-top:8px;
+.nav .symbol{
+  font-size:20px;
+  display:block;
+  margin-bottom:3px;
 }
 </style>
 </head>
@@ -186,7 +194,6 @@ input[type=file]{display:none}
 
 <main>
 
-<!-- 首页 -->
 <section class="page active" id="home">
   <div class="hero">
     <h2>欢迎来到绒音</h2>
@@ -219,60 +226,62 @@ input[type=file]{display:none}
   <h2>✨ 关于绒音</h2>
   <div class="card">
     <p class="hint">
-      绒音是一个面向 Furry 音乐爱好者与创作者的开源音乐项目。
-      我们希望把音乐欣赏和音乐创作结合起来。
+      绒音是面向 Furry 音乐爱好者与创作者的开源音乐项目。
+      我们希望将音乐欣赏和音乐创作结合起来。
     </p>
   </div>
 </section>
 
-<!-- 发现 -->
 <section class="page" id="discover">
   <div class="page-title">发现音乐</div>
   <p class="hint">探索属于你的音乐世界。</p>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🌌</div>
-      <div class="feature-info">
-        <strong>音乐推荐</strong>
-        <small>未来加入个性化推荐</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🌌</div>
+    <div class="feature-info">
+      <strong>音乐推荐</strong>
+      <small>未来加入个性化推荐</small>
     </div>
   </div>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🔥</div>
-      <div class="feature-info">
-        <strong>原创音乐</strong>
-        <small>发现更多创作者的作品</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🔥</div>
+    <div class="feature-info">
+      <strong>原创音乐</strong>
+      <small>发现更多创作者的作品</small>
     </div>
   </div>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🎼</div>
-      <div class="feature-info">
-        <strong>音乐分类</strong>
-        <small>未来支持风格与分类浏览</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🎼</div>
+    <div class="feature-info">
+      <strong>音乐分类</strong>
+      <small>未来支持风格与分类浏览</small>
     </div>
   </div>
 </section>
 
-<!-- 音乐库 -->
 <section class="page" id="library">
   <div class="page-title">我的音乐</div>
-  <p class="hint">这里可以导入手机中的音频文件。</p>
+  <p class="hint">导入手机中的音乐，在绒音中播放。</p>
 
   <div class="card">
     <strong>📁 本地音乐导入</strong>
-    <p class="hint">支持浏览并选择手机中的音频文件。</p>
-    <label for="musicFile">
-      <button class="primary">＋ 导入音乐</button>
-    </label>
-    <input id="musicFile" type="file" accept="audio/*" multiple>
+    <p class="hint">
+      使用下方系统文件选择控件选择音乐。
+      支持多选。
+    </p>
+
+    <!-- 直接显示原生文件选择控件 -->
+    <input
+      id="musicFile"
+      class="file-picker"
+      type="file"
+      accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
+      multiple
+    >
+
+    <p class="hint" id="importStatus">等待导入音乐。</p>
   </div>
 
   <h2>我的曲目</h2>
@@ -281,66 +290,60 @@ input[type=file]{display:none}
   </div>
 </section>
 
-<!-- 创作 -->
 <section class="page" id="studio">
   <div class="page-title">创作工作站</div>
   <p class="hint">把你的灵感变成音乐。</p>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🥁</div>
-      <div class="feature-info">
-        <strong>Beat 制作</strong>
-        <small>节奏与鼓点编辑</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🥁</div>
+    <div class="feature-info">
+      <strong>Beat 制作</strong>
+      <small>节奏与鼓点编辑</small>
     </div>
   </div>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🎹</div>
-      <div class="feature-info">
-        <strong>Piano Roll</strong>
-        <small>钢琴卷帘与音符编辑</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🎹</div>
+    <div class="feature-info">
+      <strong>Piano Roll</strong>
+      <small>钢琴卷帘与音符编辑</small>
     </div>
   </div>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🎛️</div>
-      <div class="feature-info">
-        <strong>Sampler & Mixer</strong>
-        <small>采样器与混音工作台</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🎛️</div>
+    <div class="feature-info">
+      <strong>Sampler & Mixer</strong>
+      <small>采样器与混音工作台</small>
     </div>
   </div>
 
   <div class="card">
     <p class="hint">
-      以上创作模块目前是功能规划，后续将逐步开发。
+      创作模块正在开发中，后续将逐步实现可操作功能。
     </p>
   </div>
 </section>
 
-<!-- 我的 -->
 <section class="page" id="profile">
   <div class="page-title">我的</div>
 
-  <div class="card">
-    <div class="feature">
-      <div class="cover">🐾</div>
-      <div class="feature-info">
-        <strong>绒音 RongYin</strong>
-        <small>开源音乐平台与创作工作站</small>
-      </div>
+  <div class="card feature">
+    <div class="cover">🐾</div>
+    <div class="feature-info">
+      <strong>绒音 RongYin</strong>
+      <small>开源音乐平台与创作工作站</small>
     </div>
-    <p class="hint">版本：0.1.0 · 开发中</p>
+  </div>
+
+  <div class="card">
+    <strong>版本信息</strong>
+    <p class="hint">版本：0.2.0 · 开发中</p>
   </div>
 
   <div class="card">
     <strong>开源项目</strong>
-    <p class="hint">欢迎关注、使用和参与项目开发。</p>
+    <p class="hint">欢迎关注和参与项目开发。</p>
     <a href="https://github.com/xiaqingyu001/rongyin"
        style="color:var(--accent)">
        GitHub 项目仓库 →
@@ -350,19 +353,19 @@ input[type=file]{display:none}
 
 </main>
 
-<!-- 底部播放器 -->
 <div class="player">
   <div class="cover">♫</div>
   <div class="player-info">
     <strong id="currentName">尚未播放音乐</strong>
     <small id="playerStatus">欢迎使用绒音</small>
-    <input class="progress" id="progress" type="range"
-      min="0" max="100" value="0">
+    <input class="progress" id="progress"
+      type="range" min="0" max="100" value="0">
   </div>
+  <button onclick="previousSong()">|◀</button>
   <button id="playButton" onclick="togglePlay()">▶</button>
+  <button onclick="nextSong()">▶|</button>
 </div>
 
-<!-- 底部导航 -->
 <nav class="nav">
   <button class="active" data-page="home" onclick="showPage('home')">
     <span class="symbol">⌂</span>首页
@@ -388,6 +391,7 @@ const audio=document.getElementById('audio');
 const fileInput=document.getElementById('musicFile');
 const songList=document.getElementById('songList');
 const progress=document.getElementById('progress');
+const importStatus=document.getElementById('importStatus');
 
 let songs=[];
 let current=-1;
@@ -409,9 +413,13 @@ function playSong(index){
 
   current=index;
   audio.src=songs[index].url;
-  audio.play().catch(()=>{
-    document.getElementById('playerStatus').textContent='请点击播放';
+
+  audio.play().then(()=>{
+    updatePlayer();
+  }).catch(()=>{
+    document.getElementById('playerStatus').textContent='播放失败，请重试';
   });
+
   updatePlayer();
 }
 
@@ -426,7 +434,18 @@ function togglePlay(){
   }else{
     audio.pause();
   }
+
   updatePlayer();
+}
+
+function previousSong(){
+  if(!songs.length)return;
+  playSong(current<=0?songs.length-1:current-1);
+}
+
+function nextSong(){
+  if(!songs.length)return;
+  playSong(current>=songs.length-1?0:current+1);
 }
 
 function updatePlayer(){
@@ -442,24 +461,37 @@ function updatePlayer(){
 }
 
 fileInput.addEventListener('change',()=>{
-  [...fileInput.files].forEach(file=>{
-    if(!file.type.startsWith('audio/'))return;
+  const files=[...fileInput.files];
+  let added=0;
+
+  files.forEach(file=>{
+    if(!file.type.startsWith('audio/') &&
+       !/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.name)){
+      return;
+    }
 
     songs.push({
       name:file.name,
       url:URL.createObjectURL(file)
     });
+
+    added++;
   });
 
   renderSongs();
+
+  importStatus.textContent=
+    added>0?'成功导入 '+added+' 首音乐。':'没有导入可识别的音频文件。';
+
   fileInput.value='';
 });
 
 function renderSongs(){
   songList.innerHTML='';
 
-  if(songs.length===0){
-    songList.innerHTML='<div class="empty">还没有音乐，先导入一首吧 🎵</div>';
+  if(!songs.length){
+    songList.innerHTML=
+      '<div class="empty">还没有音乐，先导入一首吧 🎵</div>';
     return;
   }
 
@@ -478,7 +510,7 @@ function renderSongs(){
     name.textContent=song.name;
 
     const sub=document.createElement('small');
-    sub.textContent='本地音乐';
+    sub.textContent=index===current?'当前曲目':'本地音乐';
 
     info.append(name,sub);
 
@@ -500,19 +532,13 @@ audio.addEventListener('timeupdate',()=>{
   }
 });
 
-progress.addEventListener('change',()=>{
+progress.addEventListener('input',()=>{
   if(audio.duration){
     audio.currentTime=(progress.value/100)*audio.duration;
   }
 });
 
-audio.addEventListener('ended',()=>{
-  if(current+1<songs.length){
-    playSong(current+1);
-  }else{
-    updatePlayer();
-  }
-});
+audio.addEventListener('ended',nextSong);
 </script>
 
 </body>

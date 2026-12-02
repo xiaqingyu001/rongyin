@@ -61,6 +61,17 @@ p{line-height:1.65}
  background:var(--panel);border:1px solid var(--line);
  border-radius:18px;padding:15px;margin:12px 0
 }
+.verification-list{display:grid;gap:9px;margin-top:10px}
+.verification-item{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}
+.verification-v{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:25px;font-weight:900}
+.verification-v.personal{background:#2563eb}
+.verification-v.team{background:#f28c28}
+.verification-v.official{background:#dc2626}
+.verification-number{display:inline-block;font-size:21px;font-weight:900;line-height:1}
+.verification-number.team{transform:skewX(-13deg)}
+.verification-number.official{transform:skewX(13deg)}
+.verification-code{font-size:11px;color:var(--muted);letter-spacing:.5px}
+.verification-state{font-size:10px;color:#e9a23b;border:1px solid #e9a23b66;border-radius:20px;padding:3px 7px;white-space:nowrap}
 .hero{
  min-height:170px;position:relative;overflow:hidden;
  border:1px solid var(--line);border-radius:23px;padding:23px;
@@ -367,6 +378,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
   </div>
 
   <div class="card">
+   <div class="row between"><h3>认证展示</h3><span class="verification-state">模拟测试 · 未核验</span></div>
+   <div id="myVerificationBadges" class="verification-list"></div>
+   <p class="muted" style="margin-bottom:0">此处为本地测试展示，不代表已完成真实身份审核或获得官方授权。正式认证上线后将由服务器核验并签发编号。</p>
+  </div>
+
+  <div class="card">
    <h3>个人资料与扩列</h3>
    <div class="row" style="align-items:flex-start">
     <div class="avatar-preview" id="avatarPreview">🐾</div>
@@ -553,6 +570,11 @@ let db;
 let tracks=[],posts=[],comments=[],checkins=[],follows=[],favorites=[],playlists=[],history=[];
 let users=[],friendRequests=[],friends=[];
 let profile={id:"main",name:"绒音用户",bio:"",rongyinId:"RY-MAIN"};
+const DEMO_VERIFICATIONS=[
+ {type:"personal",label:"蓝V · 个人音乐创作者",code:"RY-P-1",number:"1"},
+ {type:"team",label:"橙V · 星夜蔚蓝传媒工作室 · 音乐总监",code:"RY-T-1",number:"1"},
+ {type:"official",label:"红V · 绒音官方",code:"RY-O-1",number:"1"}
+];
 let currentIndex=-1,currentURL=null;
 let musicFilter="全部",communityFilter="推荐";
 
@@ -613,6 +635,7 @@ async function loadData(){
  friends=await storeRequest("friends","all");
  profile=await storeRequest("profile","get","main")||profile;
  if(!profile.rongyinId)profile.rongyinId="RY-"+uid().slice(-8).toUpperCase();
+ if(!Array.isArray(profile.verifications))profile.verifications=DEMO_VERIFICATIONS.map(v=>({...v}));
  // 仅用于前端联调的测试资料，不代表该 QQ 已登录绒音或已完成好友绑定。
  if(!users.some(u=>u.qq==="2284473492")){
   const testUser={id:"test-qq-2284473492",rongyinId:"RY-TEST-2284473492",name:"QQ 测试好友",bio:"经本人同意用于绒音扩列流程测试",qq:"2284473492",title:"绒音测试员",avatar:"",testAccount:true};
@@ -620,7 +643,7 @@ async function loadData(){
   users=await storeRequest("users","all");
  }
  await storeRequest("profile","put",profile);
- await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq||"",title:profile.title||"",avatar:profile.avatar||"",level:currentLevel()});
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq||"",title:profile.title||"",avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
  renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
 }
@@ -1091,13 +1114,20 @@ async function saveProfile(){
  profile={...profile,id:"main",name:$("profileName").value.trim()||"绒音用户",bio:$("profileBio").value.trim(),
   qq, title:$("profileTitle").value, rongyinId:profile.rongyinId||("RY-"+uid().slice(-8).toUpperCase())};
  await storeRequest("profile","put",profile);
- await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq,title:profile.title,avatar:profile.avatar||"",level:currentLevel()});
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq,title:profile.title,avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
  renderPosts();renderProfile();renderFriendSystem();alert("资料已保存。");
 }
 function showAvatar(){
  const box=$("avatarPreview");
  box.innerHTML=profile.avatar?'<img src="'+profile.avatar+'" alt="个人头像">':"🐾";
+}
+function renderVerificationBadges(){
+ const items=Array.isArray(profile.verifications)?profile.verifications:[];
+ $("myVerificationBadges").innerHTML=items.map(v=>{
+  const type=["personal","team","official"].includes(v.type)?v.type:"personal";
+  return '<div class="verification-item"><div class="verification-v '+type+'"><span class="verification-number '+type+'">'+esc(v.number||"1")+'</span></div><div class="grow"><strong>'+esc(v.label||"模拟认证")+'</strong><div class="verification-code">'+esc(v.code||"RY-DEMO")+'</div></div><span class="verification-state">模拟</span></div>';
+ }).join("")||'<div class="muted">暂无认证展示。</div>';
 }
 $("avatarFile").addEventListener("change",e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
@@ -1140,6 +1170,7 @@ function renderProfile(){
  $("profileTitle").value=profile.title||"";
  $("myRongyinId").textContent=profile.rongyinId||"待生成";
  showAvatar();
+ renderVerificationBadges();
  const pts=pointsTotal();
  $("points").textContent=pts;
  $("level").textContent="Lv."+currentLevel();

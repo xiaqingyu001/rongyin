@@ -4,651 +4,900 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101426">
-<title>绒音 RongYin</title>
+<meta name="theme-color" content="#101729">
+<title>绒音 RongYin v0.5.0</title>
 <style>
 :root{
-  --bg:#0d1120;--panel:#171d31;--panel2:#202943;
-  --text:#eef2ff;--muted:#929dbb;--blue:#82baff;
-  --purple:#a99aff;--line:#2a3552;--pink:#d4b5ff;
+ --bg:#101525;--panel:#192239;--panel2:#222e49;
+ --text:#eef3ff;--muted:#929fba;--blue:#8fc5ff;
+ --purple:#b5a5ff;--line:#303d5b;--accent:#83baff;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
-  padding-bottom:88px;
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+ padding-bottom:82px;
 }
-button,input,textarea{font:inherit}
+button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 header{
-  position:sticky;top:0;z-index:10;
-  padding:15px 18px;background:#101629ed;
-  backdrop-filter:blur(15px);border-bottom:1px solid var(--line);
-  display:flex;align-items:center;justify-content:space-between;
+ position:sticky;top:0;z-index:20;
+ background:#111a2bed;backdrop-filter:blur(16px);
+ border-bottom:1px solid var(--line);
+ padding:12px 17px;display:flex;
+ justify-content:space-between;align-items:center;
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800}
 .logo{
-  width:38px;height:38px;border-radius:13px;
-  display:grid;place-items:center;
-  color:#fff;font-size:22px;
-  background:linear-gradient(145deg,#273e70,#57449a);
-  border:1px solid #7288d5;
+ width:39px;height:39px;border-radius:13px;
+ display:grid;place-items:center;font-size:21px;
+ background:linear-gradient(140deg,#253e69,#51477d);
+ border:1px solid #667da9;
 }
 .version{font-size:11px;color:var(--muted)}
-main{max-width:760px;margin:auto;padding:18px}
+main{max-width:760px;margin:auto;padding:17px}
 .page{display:none}
 .page.active{display:block}
-h1{font-size:25px;margin:8px 0}
+h1{font-size:25px;margin:7px 0}
 h2{font-size:19px;margin:0 0 12px}
 h3{font-size:16px;margin:0 0 8px}
-p{line-height:1.65}
+p{line-height:1.6}
 .muted{color:var(--muted);font-size:13px}
-.hero{
-  border:1px solid #38466b;border-radius:22px;padding:22px;
-  background:linear-gradient(135deg,#1b2b4b,#292344 70%,#19213a);
-  margin-bottom:18px;
-}
-.hero .paw{font-size:34px}
-.hero h1{margin:12px 0 5px}
-.hero p{color:#c0cbe7;margin:0}
 .card{
-  background:var(--panel);border:1px solid var(--line);
-  border-radius:17px;padding:16px;margin:12px 0;
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:17px;padding:15px;margin:12px 0;
 }
-.row{display:flex;align-items:center;gap:12px}
+.hero{
+ border:1px solid #3c4c70;border-radius:21px;padding:21px;
+ background:linear-gradient(135deg,#1d3152,#282442);
+ margin-bottom:18px;
+}
+.hero-icon{font-size:33px}
+.hero p{color:#c2d0eb;margin:5px 0}
+.row{display:flex;align-items:center;gap:10px}
 .between{justify-content:space-between}
 .grow{flex:1;min-width:0}
 .btn{
-  border:0;border-radius:12px;padding:11px 15px;
-  color:#101629;background:linear-gradient(120deg,#9ccaff,#c4b4ff);
-  font-weight:700;
+ border:0;border-radius:11px;padding:10px 14px;
+ color:#101729;background:linear-gradient(120deg,#9dcaff,#c3b5ff);
+ font-weight:700;
 }
 .btn.secondary{
-  color:var(--text);background:var(--panel2);
-  border:1px solid var(--line);
+ background:var(--panel2);border:1px solid var(--line);
+ color:var(--text);
 }
-.btn.small{padding:7px 11px;font-size:13px}
-.btn.danger{background:#492b43;color:#ffd9e9}
-input,textarea{
-  width:100%;background:#101729;color:var(--text);
-  border:1px solid var(--line);border-radius:12px;
-  padding:12px;outline:none;
+.btn.small{padding:7px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{
+ background:#111a2b;color:var(--text);
+ border:1px solid var(--line);border-radius:11px;
+ padding:11px;width:100%;outline:none;
 }
 textarea{resize:vertical;min-height:75px}
-input:focus,textarea:focus{border-color:var(--blue)}
-.section-title{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px}
+.section{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px}
 .nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:20;
-  background:#11182bed;backdrop-filter:blur(16px);
-  border-top:1px solid var(--line);
-  display:flex;justify-content:space-around;
-  padding:9px 4px max(9px,env(safe-area-inset-bottom));
+ position:fixed;bottom:0;left:0;right:0;z-index:30;
+ display:flex;justify-content:space-around;
+ background:#111a2bed;backdrop-filter:blur(15px);
+ border-top:1px solid var(--line);
+ padding:8px 3px max(8px,env(safe-area-inset-bottom));
 }
 .nav button{
-  background:none;border:0;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;
-  gap:4px;font-size:11px;min-width:55px;
+ border:0;background:none;color:var(--muted);
+ display:flex;flex-direction:column;align-items:center;
+ gap:3px;font-size:11px;min-width:58px;
 }
 .nav button b{font-size:21px;font-weight:400}
 .nav button.active{color:var(--blue)}
-.tabs{display:flex;gap:8px;overflow:auto;margin:14px 0}
+.tabs{display:flex;gap:8px;overflow:auto;margin:13px 0}
 .tab{
-  white-space:nowrap;border:1px solid var(--line);
-  background:var(--panel);color:var(--muted);
-  border-radius:20px;padding:8px 14px;
+ white-space:nowrap;border:1px solid var(--line);
+ background:var(--panel);color:var(--muted);
+ border-radius:20px;padding:8px 14px;
 }
-.tab.active{color:#fff;background:#35466d;border-color:#718bc5}
+.tab.active{background:#35476c;color:white;border-color:#718bbd}
 .track{
-  display:flex;align-items:center;gap:12px;
-  padding:12px 0;border-bottom:1px solid var(--line);
+ display:flex;align-items:center;gap:11px;
+ padding:11px 0;border-bottom:1px solid var(--line);
 }
 .track:last-child{border:0}
 .cover{
-  width:45px;height:45px;border-radius:12px;
-  display:grid;place-items:center;font-size:21px;
-  background:linear-gradient(135deg,#263c67,#604c92);
+ width:46px;height:46px;flex-shrink:0;border-radius:12px;
+ display:grid;place-items:center;font-size:21px;
+ background:linear-gradient(140deg,#29466e,#5b4a83);
 }
 .track-name{font-weight:650;overflow-wrap:anywhere}
 .track-meta{font-size:12px;color:var(--muted);margin-top:3px}
-.track-actions{display:flex;gap:6px}
 .player{
-  position:sticky;bottom:76px;z-index:5;
-  background:#202943;border:1px solid #52648c;
-  border-radius:16px;padding:12px;margin-top:16px;
+ position:sticky;bottom:76px;z-index:10;
+ background:#202d49;border:1px solid #4a6086;
+ border-radius:16px;padding:12px;margin-top:14px;
 }
 .player audio{width:100%;height:34px}
-.progress{width:100%;accent-color:#a9caff}
-.post{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
-.post-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.stat{
-  background:var(--panel2);border-radius:13px;
-  padding:13px 7px;text-align:center;
-}
+.player-actions{display:flex;justify-content:space-around;gap:7px}
+.empty{text-align:center;padding:27px 12px;color:var(--muted)}
+.empty b{display:block;font-size:28px;margin-bottom:8px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border-radius:13px;padding:13px 5px;text-align:center}
 .stat strong{display:block;font-size:20px}
 .stat span{font-size:11px;color:var(--muted)}
+.progress{height:9px;background:#303d5b;border-radius:9px;overflow:hidden}
+.progress div{height:100%;background:linear-gradient(90deg,#8bc6ff,#b9a4ff);width:0}
 .badges{display:flex;flex-wrap:wrap;gap:8px}
-.badge{
-  background:#293653;border:1px solid #455779;
-  border-radius:20px;padding:7px 11px;font-size:12px;
+.badge{padding:7px 10px;border:1px solid #455779;border-radius:20px;background:#293653;font-size:12px}
+.post{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:12px 0}
+.post-actions{display:flex;gap:7px;flex-wrap:wrap}
+.subpage{display:none}
+.subpage.active{display:block}
+.back{margin:0 0 15px}
+.step-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.step{
+ aspect-ratio:1;border-radius:7px;border:1px solid #3a4968;
+ background:#222e49;color:#b9c6df;padding:0;
 }
-.empty{text-align:center;padding:28px 12px;color:var(--muted)}
-.empty b{display:block;font-size:28px;margin-bottom:8px}
-.hidden{display:none!important}
-footer{text-align:center;color:#687492;font-size:11px;padding:25px 0}
+.step.on{background:#829fda;color:#111a2b;border-color:#b8d2ff}
+.instrument{display:grid;grid-template-columns:65px 1fr;gap:8px;align-items:center;margin:13px 0}
+.instrument-name{font-size:12px;color:var(--muted)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.calendar div{text-align:center;padding:7px 0;border-radius:8px;background:#222e49;font-size:12px}
+.calendar .done{background:#405e86;color:#d7eaff}
+footer{text-align:center;color:#697895;font-size:11px;padding:22px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand"><div class="logo">🐾♪</div>绒音</div>
-  <div class="version">RONGYIN · V0.4.0</div>
+ <div class="brand"><div class="logo">🐾♪</div>绒音</div>
+ <div class="version">RONGYIN · V0.5.0</div>
 </header>
 
 <main>
-<!-- 首页 -->
-<section class="page active" id="home">
-  <div class="hero">
-    <div class="paw">🐾 ♪</div>
-    <h1>让音乐与热爱相遇</h1>
-    <p>这里有音乐，也有属于毛茸茸的社区。</p>
-  </div>
 
-  <div class="section-title"><h2>今日签到</h2><span class="muted" id="homeDate"></span></div>
-  <div class="card row between">
-    <div class="grow">
-      <h3 id="homeCheckText">今天还没有签到</h3>
-      <div class="muted">每天签到，积累绒音积分</div>
-    </div>
-    <button class="btn" id="homeCheckBtn" onclick="checkIn()">签到 +10</button>
-  </div>
+<!-- 音乐首页 -->
+<section class="page active" id="music">
+ <div class="hero">
+  <div class="hero-icon">♫</div>
+  <h1>让音乐与热爱相遇</h1>
+  <p>在自己的音乐世界里，自由聆听。</p>
+ </div>
 
-  <div class="section-title"><h2>我的音乐</h2><button class="btn secondary small" onclick="go('music')">进入音乐</button></div>
-  <div class="card row between">
-    <div><div style="font-size:24px">🎧</div><h3 id="homeTrackCount">0 首歌曲</h3><div class="muted">保存在当前浏览器</div></div>
-    <button class="btn secondary" onclick="go('music')">打开音乐库</button>
-  </div>
+ <div class="section">
+  <h2>我的音乐</h2>
+  <span class="muted" id="musicCount">0 首</span>
+ </div>
 
-  <div class="section-title"><h2>社区广场</h2><button class="btn secondary small" onclick="go('community')">去看看</button></div>
-  <div class="card">
-    <h3>🐾 分享你的日常与音乐</h3>
-    <p class="muted">记录灵感，分享作品，认识同好。</p>
-    <button class="btn" onclick="go('community')">进入社区</button>
+ <div class="card">
+  <h3>导入本地音乐</h3>
+  <p class="muted">支持手机中的音频文件，可以多选。</p>
+  <input id="musicFiles" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus" multiple>
+  <p class="muted" id="importStatus">音乐保存在当前浏览器。</p>
+ </div>
+
+ <div class="section">
+  <h2>音乐库</h2>
+  <button class="btn secondary small" onclick="showTracks('all')">全部</button>
+ </div>
+ <div class="card" id="trackList">
+  <div class="empty"><b>🎵</b>还没有音乐，导入几首试试吧。</div>
+ </div>
+
+ <div class="section"><h2>我的收藏</h2></div>
+ <div class="card" id="favoriteList">
+  <div class="empty">还没有收藏的歌曲。</div>
+ </div>
+
+ <div class="section"><h2>最近播放</h2></div>
+ <div class="card" id="recentList">
+  <div class="empty">还没有播放记录。</div>
+ </div>
+
+ <div class="player">
+  <div class="row between">
+   <div class="grow">
+    <strong id="playingName">尚未播放</strong>
+    <div class="muted" id="playingInfo">绒音播放器</div>
+   </div>
+   <span>🎧</span>
   </div>
+  <audio id="audio" controls preload="metadata"></audio>
+  <div class="player-actions">
+   <button class="btn secondary small" onclick="playPrev()">上一首</button>
+   <button class="btn secondary small" onclick="togglePlay()">播放 / 暂停</button>
+   <button class="btn secondary small" onclick="playNext()">下一首</button>
+  </div>
+  <p class="muted" id="playerStatus">切换页面不会主动停止播放。</p>
+ </div>
 </section>
 
-<!-- 音乐 -->
-<section class="page" id="music">
-  <h1>音乐</h1>
-  <p class="muted">导入你喜欢的音乐，建立自己的本地音乐库。</p>
-  <div class="card">
-    <h3>导入音乐</h3>
-    <p class="muted">支持手机本地音频文件，可一次选择多首。</p>
-    <input type="file" id="musicFiles" accept="audio/*" multiple>
-    <p class="muted" id="importStatus">选择文件后会自动保存到本机浏览器。</p>
-  </div>
-  <div class="section-title"><h2>我的音乐库</h2><span class="muted" id="musicCount">0 首</span></div>
-  <div class="card" id="trackList"><div class="empty"><b>🎵</b>还没有音乐，导入几首试试吧。</div></div>
-  <div class="player">
-    <div class="row between">
-      <div class="grow"><strong id="playingName">尚未播放</strong><div class="muted">绒音播放器</div></div>
-      <span>🎧</span>
-    </div>
-    <audio id="audio" controls></audio>
-    <div class="row between">
-      <button class="btn secondary small" onclick="playPrev()">上一首</button>
-      <button class="btn secondary small" onclick="togglePlay()">播放 / 暂停</button>
-      <button class="btn secondary small" onclick="playNext()">下一首</button>
-    </div>
-  </div>
-</section>
-
-<!-- 社区 -->
+<!-- 独立社区 -->
 <section class="page" id="community">
-  <h1>社区</h1>
-  <p class="muted">分享音乐，也分享生活。</p>
-  <div class="tabs" id="communityTabs">
-    <button class="tab active" data-filter="推荐">推荐</button>
-    <button class="tab" data-filter="音乐">音乐</button>
-    <button class="tab" data-filter="动态">动态</button>
-    <button class="tab" data-filter="关注">关注</button>
+ <h1>Furry 社区</h1>
+ <p class="muted">分享兽设、作品、音乐与日常。</p>
+ <div class="tabs" id="communityTabs">
+  <button class="tab active" data-filter="推荐">推荐</button>
+  <button class="tab" data-filter="动态">动态</button>
+  <button class="tab" data-filter="兽设">兽设</button>
+  <button class="tab" data-filter="作品">作品</button>
+  <button class="tab" data-filter="话题">话题</button>
+  <button class="tab" data-filter="音乐">音乐</button>
+ </div>
+
+ <div class="card">
+  <h3>发布分享</h3>
+  <textarea id="postText" placeholder="分享你的想法、兽设或者作品……"></textarea>
+  <div class="row between" style="margin-top:10px">
+   <select id="postType" style="max-width:125px">
+    <option value="动态">日常动态</option>
+    <option value="兽设">兽设展示</option>
+    <option value="作品">创作作品</option>
+    <option value="话题">兴趣话题</option>
+    <option value="音乐">音乐分享</option>
+   </select>
+   <button class="btn" onclick="publishPost()">发布</button>
   </div>
-  <div class="card">
-    <h3>发布一条动态</h3>
-    <textarea id="postText" placeholder="此刻有什么想分享的？"></textarea>
-    <div class="row between" style="margin-top:10px">
-      <select id="postType" style="max-width:130px">
-        <option value="动态">日常动态</option>
-        <option value="音乐">音乐分享</option>
-      </select>
-      <button class="btn" onclick="publishPost()">发布</button>
-    </div>
-  </div>
-  <div id="postList"></div>
+  <p class="muted">当前为本地社区，内容仅保存在此浏览器。</p>
+ </div>
+
+ <div id="postList"></div>
 </section>
 
 <!-- 创作 -->
 <section class="page" id="create">
-  <h1>创作工作台</h1>
-  <p class="muted">把灵感变成自己的作品。</p>
-  <div class="card">
-    <div style="font-size:30px">🥁</div>
-    <h2>节奏制作</h2>
-    <p class="muted">后续将加入鼓机、节拍编辑和节奏音序器。</p>
-    <button class="btn secondary" onclick="alert('节奏制作模块正在规划中。')">即将推出</button>
+ <h1>创作工作台</h1>
+ <p class="muted">先从节奏开始，制作自己的音乐灵感。</p>
+
+ <div class="card">
+  <div class="row between">
+   <div><h2>🥁 简易鼓机</h2><div class="muted">8 种节拍 × 4 组音色</div></div>
+   <button class="btn small" id="beatPlay" onclick="toggleBeat()">▶ 播放节奏</button>
   </div>
-  <div class="card">
-    <div style="font-size:30px">🎹</div>
-    <h2>Piano Roll</h2>
-    <p class="muted">计划加入钢琴卷帘、音符编辑和旋律制作。</p>
-    <button class="btn secondary" onclick="alert('Piano Roll 模块正在规划中。')">即将推出</button>
+  <div class="muted">点击方格启用或关闭节拍。</div>
+  <div id="sequencer"></div>
+  <div class="row between" style="margin-top:15px">
+   <label class="muted">速度 BPM</label>
+   <strong id="bpmText">110</strong>
   </div>
-  <div class="card">
-    <div style="font-size:30px">🎚️</div>
-    <h2>混音工作台</h2>
-    <p class="muted">未来支持音轨、音量控制和效果处理。</p>
-    <button class="btn secondary" onclick="alert('混音工作台正在规划中。')">即将推出</button>
-  </div>
-  <div class="card">
-    <h3>创作理念</h3>
-    <p class="muted">先把基础做好，再逐步加入真正可用的制作工具。</p>
-  </div>
+  <input id="bpm" type="range" min="60" max="180" value="110">
+  <button class="btn secondary" style="width:100%;margin-top:12px" onclick="clearBeat()">清空节奏</button>
+ </div>
+
+ <div class="card">
+  <h2>🎹 Piano Roll</h2>
+  <p class="muted">旋律编辑与音符编排，后续版本加入。</p>
+  <button class="btn secondary" disabled>开发中</button>
+ </div>
+ <div class="card">
+  <h2>🎚️ 混音工作台</h2>
+  <p class="muted">多轨道录音、混音和音效处理，后续版本加入。</p>
+  <button class="btn secondary" disabled>开发中</button>
+ </div>
 </section>
 
 <!-- 我的 -->
 <section class="page" id="me">
+ <div id="profilePage" class="subpage active">
   <h1>我的</h1>
   <div class="card">
-    <div class="row">
-      <div class="logo" style="width:58px;height:58px;font-size:28px">🐾</div>
-      <div class="grow">
-        <input id="profileName" value="绒音用户" maxlength="20" aria-label="昵称">
-        <div class="muted" style="margin-top:6px">编辑昵称后自动保存</div>
-      </div>
+   <div class="row">
+    <div class="logo" style="width:55px;height:55px;font-size:27px">🐾</div>
+    <div class="grow">
+     <input id="profileName" maxlength="20" value="绒音用户" aria-label="昵称">
+     <div class="muted" style="margin-top:5px">我的昵称</div>
     </div>
-    <textarea id="profileBio" placeholder="写一句介绍自己吧" style="margin-top:12px"></textarea>
+   </div>
+   <textarea id="profileBio" placeholder="介绍一下自己吧" style="margin-top:12px"></textarea>
+   <button class="btn small" onclick="saveProfile()">保存资料</button>
+  </div>
+
+  <div class="card">
+   <div class="statgrid">
+    <div class="stat"><strong id="points">0</strong><span>积分</span></div>
+    <div class="stat"><strong id="level">Lv.1</strong><span>等级</span></div>
+    <div class="stat"><strong id="streak">0</strong><span>连续签到</span></div>
+   </div>
+   <div class="row between" style="margin-top:14px">
+    <span class="muted">今日签到</span>
+    <button class="btn small" id="checkBtn" onclick="checkIn()">签到 +10</button>
+   </div>
+  </div>
+
+  <div class="card">
+   <div class="row between">
+    <div><h3>等级中心</h3><div class="muted">查看等级、经验与成长进度</div></div>
+    <button class="btn secondary small" onclick="openSub('levelPage')">进入 →</button>
+   </div>
   </div>
   <div class="card">
-    <div class="statgrid">
-      <div class="stat"><strong id="points">0</strong><span>积分</span></div>
-      <div class="stat"><strong id="level">Lv.1</strong><span>等级</span></div>
-      <div class="stat"><strong id="streak">0</strong><span>连续签到</span></div>
-    </div>
+   <div class="row between">
+    <div><h3>成就中心</h3><div class="muted">查看已解锁和待解锁成就</div></div>
+    <button class="btn secondary small" onclick="openSub('achievementPage')">进入 →</button>
+   </div>
   </div>
   <div class="card">
-    <h3>签到日历</h3>
-    <div class="muted" id="calendarTitle"></div>
-    <div id="calendar" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px"></div>
-    <p class="muted">签到一天获得 10 积分。</p>
+   <h3>签到日历</h3>
+   <div class="muted" id="calendarTitle"></div>
+   <div class="calendar" id="calendar"></div>
   </div>
   <div class="card">
-    <h3>我的成就</h3>
-    <div class="badges" id="achievements"></div>
+   <h3>本地数据说明</h3>
+   <p class="muted">音乐、动态、评论、签到和个人资料保存在当前浏览器。清除浏览器网站数据可能导致内容丢失。不同浏览器之间不会自动同步。</p>
+  </div>
+ </div>
+
+ <div id="levelPage" class="subpage">
+  <button class="btn secondary small back" onclick="openSub('profilePage')">← 返回我的</button>
+  <h1>等级中心</h1>
+  <div class="card">
+   <div style="font-size:35px">🏅</div>
+   <h2 id="levelTitle">Lv.1 初来乍到</h2>
+   <p class="muted" id="levelPoints">0 积分</p>
+   <div class="progress"><div id="levelProgress"></div></div>
+   <p class="muted" id="levelNext">距离下一级还需要 100 积分</p>
   </div>
   <div class="card">
-    <h3>本地数据说明</h3>
-    <p class="muted">音乐、动态、评论、签到和个人资料保存在当前浏览器。清除浏览器网站数据可能导致本地内容丢失。不同浏览器之间不会自动同步。</p>
+   <h3>等级规则</h3>
+   <p class="muted">每累计 100 积分提升一级。每日首次签到获得 10 积分。</p>
+   <p class="muted">未来可通过社区互动、音乐创作和任务获得更多成长经验。</p>
   </div>
+ </div>
+
+ <div id="achievementPage" class="subpage">
+  <button class="btn secondary small back" onclick="openSub('profilePage')">← 返回我的</button>
+  <h1>成就中心</h1>
+  <p class="muted">记录在绒音的每一次成长。</p>
+  <div class="section"><h2>已解锁</h2></div>
+  <div class="card" id="unlockedAchievements"></div>
+  <div class="section"><h2>待解锁</h2></div>
+  <div class="card" id="lockedAchievements"></div>
+ </div>
 </section>
 
-<footer>绒音 RongYin · 让热爱自由发声</footer>
+<footer>绒音 RongYin · Music × Furry Community</footer>
 </main>
 
 <nav class="nav">
-  <button class="active" data-page="home"><b>⌂</b>首页</button>
-  <button data-page="music"><b>♫</b>音乐</button>
-  <button data-page="community"><b>🐾</b>社区</button>
-  <button data-page="create"><b>✎</b>创作</button>
-  <button data-page="me"><b>◉</b>我的</button>
+ <button class="active" data-page="music"><b>♫</b>音乐</button>
+ <button data-page="community"><b>🐾</b>社区</button>
+ <button data-page="create"><b>✎</b>创作</button>
+ <button data-page="me"><b>◉</b>我的</button>
 </nav>
 
 <script>
+"use strict";
+
+/* ================= 数据库 ================= */
+
 const DB_NAME="RongYinLocalDB";
-const REQUIRED=["tracks","posts","comments","checkins","profile","follows"];
+const STORES=[
+ "tracks","posts","comments","checkins",
+ "profile","follows","favorites","playlists","history"
+];
 let db;
-let tracks=[];
+let tracks=[],posts=[],comments=[],checkins=[];
+let follows=[],favorites=[],playlists=[],history=[];
+let profile={id:"main",name:"绒音用户",bio:""};
+let currentFilter="推荐";
 let currentIndex=-1;
 let currentURL=null;
-let currentFilter="推荐";
-let profile={id:"main",name:"绒音用户",bio:""};
-let checkins=[];
-let posts=[];
-let follows=[];
-let comments=[];
+let beatTimer=null;
+let beatStep=0;
+let audioContext=null;
 
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toLocaleDateString("sv-SE");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 function openDatabase(){
-  return new Promise((resolve,reject)=>{
-    const first=indexedDB.open(DB_NAME);
-    first.onerror=()=>reject(first.error);
-    first.onsuccess=()=>{
-      let database=first.result;
-      const missing=REQUIRED.filter(name=>!database.objectStoreNames.contains(name));
-      if(!missing.length){resolve(database);return}
-      const nextVersion=database.version+1;
-      database.close();
-      const upgrade=indexedDB.open(DB_NAME,nextVersion);
-      upgrade.onupgradeneeded=()=>{
-        const d=upgrade.result;
-        REQUIRED.forEach(name=>{
-          if(!d.objectStoreNames.contains(name)){
-            d.createObjectStore(name,{keyPath:"id"});
-          }
-        });
-      };
-      upgrade.onsuccess=()=>resolve(upgrade.result);
-      upgrade.onerror=()=>reject(upgrade.error);
-    };
-  });
+ return new Promise((resolve,reject)=>{
+  const first=indexedDB.open(DB_NAME);
+  first.onerror=()=>reject(first.error);
+  first.onsuccess=()=>{
+   const old=first.result;
+   const missing=STORES.filter(s=>!old.objectStoreNames.contains(s));
+   if(!missing.length){resolve(old);return}
+   const version=old.version+1;
+   old.close();
+   const next=indexedDB.open(DB_NAME,version);
+   next.onupgradeneeded=()=>{
+    const d=next.result;
+    STORES.forEach(s=>{
+     if(!d.objectStoreNames.contains(s)){
+      d.createObjectStore(s,{keyPath:"id"});
+     }
+    });
+   };
+   next.onsuccess=()=>resolve(next.result);
+   next.onerror=()=>reject(next.error);
+  };
+ });
 }
-function request(store,method,value){
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction(store,"readwrite");
-    const objectStore=tx.objectStore(store);
-    let req;
-    if(method==="getAll")req=objectStore.getAll();
-    else if(method==="get")req=objectStore.get(value);
-    else if(method==="put")req=objectStore.put(value);
-    else if(method==="delete")req=objectStore.delete(value);
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>reject(req.error);
-  });
+
+function dbRequest(store,action,value){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,"readwrite");
+  const os=tx.objectStore(store);
+  let r;
+  if(action==="all")r=os.getAll();
+  else if(action==="get")r=os.get(value);
+  else if(action==="put")r=os.put(value);
+  else if(action==="delete")r=os.delete(value);
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(r.error);
+ });
 }
-async function loadAll(){
-  tracks=await request("tracks","getAll");
-  posts=await request("posts","getAll");
-  checkins=await request("checkins","getAll");
-  follows=await request("follows","getAll");
-  comments=await request("comments","getAll");
-  profile=await request("profile","get","main")||profile;
-  renderTracks();
-  renderPosts();
-  renderProfile();
-  updateHome();
+
+async function loadData(){
+ tracks=await dbRequest("tracks","all");
+ posts=await dbRequest("posts","all");
+ comments=await dbRequest("comments","all");
+ checkins=await dbRequest("checkins","all");
+ follows=await dbRequest("follows","all");
+ favorites=await dbRequest("favorites","all");
+ playlists=await dbRequest("playlists","all");
+ history=await dbRequest("history","all");
+ profile=await dbRequest("profile","get","main")||profile;
+ renderTracks();
+ renderPosts();
+ renderProfile();
+ updateHome();
 }
-function makeId(){
-  return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
 }
+function formatSize(n){
+ return n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
+}
+
+/* ================= 页面导航 ================= */
 
 function go(page){
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
-  $(page).classList.add("active");
-  document.querySelector('.nav button[data-page="'+page+'"]').classList.add("active");
-  if(page==="community")renderPosts();
-  if(page==="me")renderProfile();
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ $(page).classList.add("active");
+ document.querySelector('.nav button[data-page="'+page+'"]').classList.add("active");
+ if(page==="community")renderPosts();
+ if(page==="me"){openSub("profilePage");renderProfile()}
 }
-document.querySelectorAll(".nav button").forEach(button=>{
-  button.addEventListener("click",()=>go(button.dataset.page));
+document.querySelectorAll(".nav button").forEach(b=>{
+ b.addEventListener("click",()=>go(b.dataset.page));
 });
 
-$("musicFiles").addEventListener("change",async event=>{
-  const files=[...event.target.files];
-  if(!files.length)return;
-  $("importStatus").textContent="正在保存音乐…";
-  let count=0;
-  for(const file of files){
-    if(!file.type.startsWith("audio/")&&!/\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(file.name))continue;
-    const record={
-      id:makeId(),name:file.name,type:file.type,
-      size:file.size,createdAt:Date.now(),blob:file
-    };
-    await request("tracks","put",record);
-    count++;
-  }
-  tracks=await request("tracks","getAll");
-  renderTracks();
-  updateHome();
-  $("importStatus").textContent="保存成功，已导入 "+count+" 首音乐。";
-  event.target.value="";
+function openSub(id){
+ document.querySelectorAll("#me .subpage").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+ if(id==="levelPage")renderLevel();
+ if(id==="achievementPage")renderAchievements();
+}
+
+/* ================= 音乐库 ================= */
+
+$("musicFiles").addEventListener("change",async e=>{
+ const files=[...e.target.files];
+ if(!files.length)return;
+ $("importStatus").textContent="正在保存音乐……";
+ let count=0;
+ for(const file of files){
+  if(!file.type.startsWith("audio/")&&!/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name))continue;
+  await dbRequest("tracks","put",{
+   id:uid(),name:file.name,type:file.type,
+   size:file.size,createdAt:Date.now(),blob:file
+  });
+  count++;
+ }
+ tracks=await dbRequest("tracks","all");
+ renderTracks();updateHome();
+ $("importStatus").textContent="保存成功，导入 "+count+" 首音乐。";
+ e.target.value="";
 });
+
+function getBlob(t){
+ return t.blob||t.audio||t.file||t.data||null;
+}
 
 function renderTracks(){
-  $("musicCount").textContent=tracks.length+" 首";
-  if(!tracks.length){
-    $("trackList").innerHTML='<div class="empty"><b>🎵</b>还没有音乐，导入几首试试吧。</div>';
-    return;
-  }
-  $("trackList").innerHTML=tracks.map((t,i)=>`
-    <div class="track">
-      <div class="cover">♫</div>
-      <div class="grow">
-        <div class="track-name">${escapeHTML(t.name||"未命名音频")}</div>
-        <div class="track-meta">${formatSize(t.size||0)}</div>
-      </div>
-      <div class="track-actions">
-        <button class="btn small" onclick="playTrack(${i})">播放</button>
-        <button class="btn secondary small" onclick="deleteTrack(${i})">删除</button>
-      </div>
-    </div>`).join("");
+ $("musicCount").textContent=tracks.length+" 首";
+ if(!tracks.length){
+  $("trackList").innerHTML='<div class="empty"><b>🎵</b>还没有音乐。</div>';
+  return;
+ }
+ $("trackList").innerHTML=tracks.map((t,i)=>`
+  <div class="track">
+   <div class="cover">♫</div>
+   <div class="grow">
+    <div class="track-name">${escapeHTML(t.name||"未命名")}</div>
+    <div class="track-meta">${formatSize(t.size||0)}</div>
+   </div>
+   <button class="btn small" onclick="playTrack(${i})">播放</button>
+   <button class="btn secondary small" onclick="toggleFavorite('${t.id}')">${favorites.some(f=>f.trackId===t.id)?"♥":"♡"}</button>
+   <button class="btn secondary small" onclick="deleteTrack(${i})">删除</button>
+  </div>`).join("");
+ renderFavorites();renderRecent();
 }
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
-}
-function formatSize(bytes){
-  return bytes<1024*1024?(bytes/1024).toFixed(1)+" KB":(bytes/1024/1024).toFixed(1)+" MB";
-}
-function getBlob(track){
-  return track.blob||track.audio||track.file||track.data||null;
-}
+
 async function playTrack(index){
-  if(index<0||index>=tracks.length)return;
-  const track=tracks[index],blob=getBlob(track);
-  if(!blob){alert("这首音乐没有找到可播放的音频数据。");return}
-  if(currentURL)URL.revokeObjectURL(currentURL);
-  currentURL=URL.createObjectURL(blob);
-  currentIndex=index;
-  $("audio").src=currentURL;
-  $("playingName").textContent=track.name||"正在播放";
-  try{await $("audio").play()}catch(e){}
+ if(index<0||index>=tracks.length)return;
+ const t=tracks[index],blob=getBlob(t);
+ if(!blob){alert("找不到这首音乐的音频数据。");return}
+ if(currentURL)URL.revokeObjectURL(currentURL);
+ currentURL=URL.createObjectURL(blob);
+ currentIndex=index;
+ $("audio").src=currentURL;
+ $("playingName").textContent=t.name||"正在播放";
+ $("playingInfo").textContent="绒音本地音乐";
+ try{await $("audio").play()}catch(err){
+  $("playerStatus").textContent="请点击播放器的播放按钮继续。";
+ }
+ const item={id:uid(),trackId:t.id,name:t.name,playedAt:Date.now()};
+ await dbRequest("history","put",item);
+ history=await dbRequest("history","all");
+ renderRecent();
+ setupMediaSession(t);
 }
-function playNext(){if(tracks.length)playTrack((currentIndex+1)%tracks.length)}
-function playPrev(){if(tracks.length)playTrack((currentIndex-1+tracks.length)%tracks.length)}
+
+function playNext(){
+ if(tracks.length)playTrack((currentIndex+1)%tracks.length);
+}
+function playPrev(){
+ if(tracks.length)playTrack((currentIndex-1+tracks.length)%tracks.length);
+}
 function togglePlay(){
-  if(!$("audio").src){if(tracks.length)playTrack(0);return}
-  if($("audio").paused)$("audio").play();else $("audio").pause();
+ if(!$("audio").src){if(tracks.length)playTrack(0);return}
+ if($("audio").paused)$("audio").play();
+ else $("audio").pause();
 }
 $("audio").addEventListener("ended",playNext);
+$("audio").addEventListener("play",()=>{$("playerStatus").textContent="正在播放"});
+$("audio").addEventListener("pause",()=>{$("playerStatus").textContent="播放已暂停"});
+
 async function deleteTrack(index){
-  const track=tracks[index];
-  if(!confirm("确定从本地音乐库删除这首音乐吗？"))return;
-  await request("tracks","delete",track.id);
-  if(currentIndex===index){
-    $("audio").pause();$("audio").removeAttribute("src");
-    if(currentURL)URL.revokeObjectURL(currentURL);
-    currentURL=null;currentIndex=-1;
-    $("playingName").textContent="尚未播放";
-  }
-  tracks=await request("tracks","getAll");
-  renderTracks();updateHome();
+ const t=tracks[index];
+ if(!confirm("确定删除这首本地音乐吗？"))return;
+ await dbRequest("tracks","delete",t.id);
+ if(currentIndex===index){
+  $("audio").pause();$("audio").removeAttribute("src");
+  if(currentURL)URL.revokeObjectURL(currentURL);
+  currentURL=null;currentIndex=-1;
+  $("playingName").textContent="尚未播放";
+ }else if(currentIndex>index)currentIndex--;
+ tracks=await dbRequest("tracks","all");
+ renderTracks();updateHome();
 }
 
-function getPoints(){
-  return checkins.reduce((sum,item)=>sum+(item.points||10),0);
+async function toggleFavorite(trackId){
+ const old=favorites.find(f=>f.trackId===trackId);
+ if(old)await dbRequest("favorites","delete",old.id);
+ else await dbRequest("favorites","put",{id:uid(),trackId});
+ favorites=await dbRequest("favorites","all");
+ renderTracks();
 }
-function getStreak(){
-  const dates=new Set(checkins.map(item=>item.id));
-  let d=new Date(),count=0;
-  if(!dates.has(today()))d.setDate(d.getDate()-1);
-  while(dates.has(d.toLocaleDateString("sv-SE"))){
-    count++;d.setDate(d.getDate()-1);
-  }
-  return count;
+
+function renderFavorites(){
+ const list=tracks.filter(t=>favorites.some(f=>f.trackId===t.id));
+ $("favoriteList").innerHTML=list.length?list.map(t=>`
+  <div class="track">
+   <div class="cover">♥</div>
+   <div class="grow track-name">${escapeHTML(t.name)}</div>
+   <button class="btn small" onclick="playTrack(${tracks.indexOf(t)})">播放</button>
+  </div>`).join(""):'<div class="empty">还没有收藏的歌曲。</div>';
 }
-async function checkIn(){
-  const date=today();
-  if(checkins.some(item=>item.id===date)){
-    alert("今天已经签到过啦，明天再来吧！");
-    return;
-  }
-  await request("checkins","put",{id:date,points:10});
-  checkins=await request("checkins","getAll");
-  renderProfile();updateHome();
+function renderRecent(){
+ const recent=[...history].sort((a,b)=>b.playedAt-a.playedAt).slice(0,5);
+ $("recentList").innerHTML=recent.length?recent.map(h=>{
+  const i=tracks.findIndex(t=>t.id===h.trackId);
+  return `<div class="track"><div class="cover">◷</div><div class="grow track-name">${escapeHTML(h.name)}</div>${i>=0?`<button class="btn small" onclick="playTrack(${i})">播放</button>`:"<span class='muted'>已删除</span>"}</div>`;
+ }).join(""):'<div class="empty">还没有播放记录。</div>';
 }
-function updateHome(){
-  $("homeDate").textContent=today();
-  $("homeTrackCount").textContent=tracks.length+" 首歌曲";
-  const done=checkins.some(item=>item.id===today());
-  $("homeCheckText").textContent=done?"今天已经签到啦！":"今天还没有签到";
-  $("homeCheckBtn").textContent=done?"已签到":"签到 +10";
-  $("homeCheckBtn").disabled=done;
-  if(done)$("homeCheckBtn").classList.add("secondary");
-  else $("homeCheckBtn").classList.remove("secondary");
+function showTracks(){
+ $("trackList").scrollIntoView({behavior:"smooth",block:"center"});
 }
+
+/* 媒体会话：浏览器和系统支持时提供媒体控制 */
+function setupMediaSession(t){
+ if(!("mediaSession" in navigator))return;
+ try{
+  navigator.mediaSession.metadata=new MediaMetadata({
+   title:t.name||"绒音音乐",
+   artist:"绒音本地音乐",
+   album:"RongYin"
+  });
+  navigator.mediaSession.setActionHandler("play",()=> $("audio").play());
+  navigator.mediaSession.setActionHandler("pause",()=> $("audio").pause());
+  navigator.mediaSession.setActionHandler("previoustrack",playPrev);
+  navigator.mediaSession.setActionHandler("nexttrack",playNext);
+ }catch(e){}
+}
+
+/* ================= 社区 ================= */
+
+document.querySelectorAll("#communityTabs button").forEach(b=>{
+ b.addEventListener("click",()=>{
+  currentFilter=b.dataset.filter;
+  document.querySelectorAll("#communityTabs button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  renderPosts();
+ });
+});
 
 async function publishPost(){
-  const content=$("postText").value.trim();
-  if(!content){alert("先写点内容再发布吧。");return}
-  const type=$("postType").value;
-  const post={
-    id:makeId(),content,type,
-    author:profile.name||"绒音用户",
-    createdAt:Date.now(),likes:0
-  };
-  await request("posts","put",post);
-  posts=await request("posts","getAll");
-  $("postText").value="";
-  renderPosts();
+ const content=$("postText").value.trim();
+ if(!content){alert("先写一点内容吧。");return}
+ const post={
+  id:uid(),content,type:$("postType").value,
+  author:profile.name||"绒音用户",
+  createdAt:Date.now(),likes:0,liked:false
+ };
+ await dbRequest("posts","put",post);
+ posts=await dbRequest("posts","all");
+ $("postText").value="";
+ renderPosts();updateAchievements();
 }
-document.querySelectorAll("#communityTabs button").forEach(button=>{
-  button.addEventListener("click",()=>{
-    currentFilter=button.dataset.filter;
-    document.querySelectorAll("#communityTabs button").forEach(b=>b.classList.remove("active"));
-    button.classList.add("active");
-    renderPosts();
-  });
-});
+
 function renderPosts(){
-  let list=[...posts].sort((a,b)=>b.createdAt-a.createdAt);
-  if(currentFilter==="音乐")list=list.filter(p=>p.type==="音乐");
-  if(currentFilter==="动态")list=list.filter(p=>p.type==="动态");
-  if(currentFilter==="关注"){
-    const names=new Set(follows.map(f=>f.name));
-    list=list.filter(p=>names.has(p.author));
-  }
-  if(!list.length){
-    $("postList").innerHTML='<div class="card empty"><b>🐾</b>这里还没有内容，来发布第一条动态吧。</div>';
-    return;
-  }
-  $("postList").innerHTML=list.map(p=>{
-    const liked=!!p.liked;
-    const count=comments.filter(c=>c.postId===p.id).length;
-    const postComments=comments.filter(c=>c.postId===p.id);
-    return `<article class="card">
-      <div class="row between">
-        <strong>🐾 ${escapeHTML(p.author||"绒音用户")}</strong>
-        <span class="muted">${p.type==="音乐"?"♫ 音乐":"动态"}</span>
-      </div>
-      <div class="muted" style="margin:8px 0">${new Date(p.createdAt).toLocaleString()}</div>
-      <div class="post">${escapeHTML(p.content)}</div>
-      <div class="post-actions">
-        <button class="btn secondary small" onclick="toggleLike('${p.id}')">${liked?"♥ 已喜欢":"♡ 喜欢"} ${p.likes||0}</button>
-        <button class="btn secondary small" onclick="addComment('${p.id}')">评论 ${count}</button>
-        ${p.author!==(profile.name||"绒音用户")?`<button class="btn secondary small" onclick="toggleFollow('${escapeHTML(p.author)}')">${follows.some(f=>f.name===p.author)?"已关注":"关注"}</button>`:""}
-        <button class="btn secondary small" onclick="deletePost('${p.id}')">删除</button>
-      </div>
-      ${postComments.map(c=>`<div class="muted" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><strong>${escapeHTML(c.author)}：</strong>${escapeHTML(c.content)}</div>`).join("")}
-    </article>`;
-  }).join("");
+ let list=[...posts].sort((a,b)=>b.createdAt-a.createdAt);
+ if(currentFilter!=="推荐")list=list.filter(p=>p.type===currentFilter);
+ if(!list.length){
+  $("postList").innerHTML='<div class="card empty"><b>🐾</b>这里还没有内容，发布第一条分享吧。</div>';
+  return;
+ }
+ $("postList").innerHTML=list.map(p=>{
+  const cs=comments.filter(c=>c.postId===p.id);
+  const followed=follows.some(f=>f.name===p.author);
+  return `<article class="card">
+   <div class="row between">
+    <strong>🐾 ${escapeHTML(p.author)}</strong>
+    <span class="muted">${escapeHTML(p.type)}</span>
+   </div>
+   <div class="muted" style="margin-top:7px">${new Date(p.createdAt).toLocaleString()}</div>
+   <div class="post">${escapeHTML(p.content)}</div>
+   <div class="post-actions">
+    <button class="btn secondary small" onclick="toggleLike('${p.id}')">${p.liked?"♥ 已喜欢":"♡ 喜欢"} ${p.likes||0}</button>
+    <button class="btn secondary small" onclick="addComment('${p.id}')">评论 ${cs.length}</button>
+    ${p.author!==(profile.name||"绒音用户")?`<button class="btn secondary small" onclick="toggleFollow('${escapeHTML(p.author)}')">${followed?"已关注":"关注"}</button>`:""}
+    ${p.author===(profile.name||"绒音用户")?`<button class="btn secondary small" onclick="deletePost('${p.id}')">删除</button>`:""}
+   </div>
+   ${cs.map(c=>`<div class="muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:9px"><strong>${escapeHTML(c.author)}：</strong>${escapeHTML(c.content)}</div>`).join("")}
+  </article>`;
+ }).join("");
 }
+
 async function toggleLike(id){
-  const post=posts.find(p=>p.id===id);if(!post)return;
-  post.liked=!post.liked;
-  post.likes=Math.max(0,(post.likes||0)+(post.liked?1:-1));
-  await request("posts","put",post);
-  renderPosts();
+ const p=posts.find(x=>x.id===id);if(!p)return;
+ p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));
+ await dbRequest("posts","put",p);
+ renderPosts();
 }
 async function addComment(postId){
-  const content=prompt("写下你的评论：");
-  if(!content||!content.trim())return;
-  await request("comments","put",{
-    id:makeId(),postId,content:content.trim(),
-    author:profile.name||"绒音用户",createdAt:Date.now()
-  });
-  comments=await request("comments","getAll");
-  renderPosts();
+ const value=prompt("输入评论内容：");
+ if(!value||!value.trim())return;
+ await dbRequest("comments","put",{
+  id:uid(),postId,content:value.trim(),
+  author:profile.name||"绒音用户",createdAt:Date.now()
+ });
+ comments=await dbRequest("comments","all");
+ renderPosts();
 }
 async function toggleFollow(name){
-  const old=follows.find(f=>f.name===name);
-  if(old)await request("follows","delete",old.id);
-  else await request("follows","put",{id:makeId(),name});
-  follows=await request("follows","getAll");
-  renderPosts();
+ const old=follows.find(f=>f.name===name);
+ if(old)await dbRequest("follows","delete",old.id);
+ else await dbRequest("follows","put",{id:uid(),name});
+ follows=await dbRequest("follows","all");
+ renderPosts();
 }
 async function deletePost(id){
-  const post=posts.find(p=>p.id===id);if(!post)return;
-  if(post.author!==(profile.name||"绒音用户")){
-    alert("只能删除自己发布的动态。");return;
-  }
-  if(!confirm("确定删除这条动态吗？"))return;
-  await request("posts","delete",id);
-  posts=await request("posts","getAll");
-  renderPosts();
+ const p=posts.find(x=>x.id===id);
+ if(!p||p.author!==(profile.name||"绒音用户"))return;
+ if(!confirm("确定删除这条动态？"))return;
+ await dbRequest("posts","delete",id);
+ posts=await dbRequest("posts","all");
+ renderPosts();
 }
 
-$("profileName").addEventListener("change",saveProfile);
-$("profileBio").addEventListener("change",saveProfile);
-async function saveProfile(){
-  profile={
-    id:"main",
-    name:$("profileName").value.trim()||"绒音用户",
-    bio:$("profileBio").value.trim()
-  };
-  await request("profile","put",profile);
-  renderPosts();
+/* ================= 创作：简易鼓机 ================= */
+
+const instruments=[
+ {name:"底鼓",freq:85,type:"kick"},
+ {name:"军鼓",freq:180,type:"snare"},
+ {name:"闭镲",freq:6000,type:"hat"},
+ {name:"拍手",freq:1000,type:"clap"}
+];
+let pattern=instruments.map(()=>Array(16).fill(false));
+pattern[0][0]=pattern[0][8]=true;
+pattern[1][4]=pattern[1][12]=true;
+pattern[2]=pattern[2].map((_,i)=>i%2===0);
+pattern[3][12]=true;
+
+function renderSequencer(){
+ $("sequencer").innerHTML=instruments.map((inst,r)=>`
+  <div class="instrument">
+   <div class="instrument-name">${inst.name}</div>
+   <div class="step-grid">
+    ${pattern[r].map((on,c)=>`<button class="step ${on?"on":""}" onclick="toggleStep(${r},${c})" aria-label="${inst.name} 第${c+1}拍"></button>`).join("")}
+   </div>
+  </div>`).join("");
 }
+function toggleStep(r,c){
+ pattern[r][c]=!pattern[r][c];renderSequencer();
+}
+function clearBeat(){
+ pattern=pattern.map(()=>Array(16).fill(false));renderSequencer();
+}
+function sound(type){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ if(!audioContext)audioContext=new AC();
+ if(audioContext.state==="suspended")audioContext.resume();
+ const now=audioContext.currentTime;
+ const osc=audioContext.createOscillator();
+ const gain=audioContext.createGain();
+ osc.connect(gain);gain.connect(audioContext.destination);
+ if(type==="kick"){
+  osc.type="sine";osc.frequency.setValueAtTime(140,now);
+  osc.frequency.exponentialRampToValueAtTime(42,now+.14);
+  gain.gain.setValueAtTime(.8,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+.18);
+  osc.start(now);osc.stop(now+.19);
+ }else{
+  const buffer=audioContext.createBuffer(1,audioContext.sampleRate*.12,audioContext.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  const noise=audioContext.createBufferSource();noise.buffer=buffer;
+  const ng=audioContext.createGain();noise.connect(ng);ng.connect(audioContext.destination);
+  ng.gain.setValueAtTime(type==="hat"?.22:.35,now);
+  ng.gain.exponentialRampToValueAtTime(.001,now+.12);
+  noise.start(now);
+  osc.type="triangle";osc.frequency.value=type==="clap"?900:180;
+  gain.gain.setValueAtTime(.12,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+.08);
+  osc.start(now);osc.stop(now+.09);
+ }
+}
+function beatTick(){
+ instruments.forEach((inst,r)=>{if(pattern[r][beatStep])sound(inst.type)});
+ beatStep=(beatStep+1)%16;
+}
+function toggleBeat(){
+ if(beatTimer){
+  clearInterval(beatTimer);beatTimer=null;
+  $("beatPlay").textContent="▶ 播放节奏";return;
+ }
+ const bpm=Number($("bpm").value);
+ beatStep=0;beatTick();
+ beatTimer=setInterval(beatTick,60000/bpm/4);
+ $("beatPlay").textContent="■ 停止节奏";
+}
+$("bpm").addEventListener("input",()=>{
+ $("bpmText").textContent=$("bpm").value;
+ if(beatTimer){
+  clearInterval(beatTimer);
+  beatTimer=setInterval(beatTick,60000/Number($("bpm").value)/4);
+ }
+});
+renderSequencer();
+
+/* ================= 个人资料与成长 ================= */
+
+async function saveProfile(){
+ profile={
+  id:"main",
+  name:$("profileName").value.trim()||"绒音用户",
+  bio:$("profileBio").value.trim()
+ };
+ await dbRequest("profile","put",profile);
+ renderPosts();
+ alert("个人资料已保存。");
+}
+
+function pointsTotal(){
+ return checkins.reduce((s,c)=>s+(c.points||10),0);
+}
+function streakCount(){
+ const dates=new Set(checkins.map(c=>c.id));
+ let d=new Date(),n=0;
+ if(!dates.has(today()))d.setDate(d.getDate()-1);
+ while(dates.has(d.toLocaleDateString("sv-SE"))){
+  n++;d.setDate(d.getDate()-1);
+ }
+ return n;
+}
+async function checkIn(){
+ const date=today();
+ if(checkins.some(c=>c.id===date)){
+  alert("今天已经签到过啦！");return;
+ }
+ await dbRequest("checkins","put",{id:date,points:10});
+ checkins=await dbRequest("checkins","all");
+ renderProfile();updateHome();
+}
+function updateHome(){
+ const done=checkins.some(c=>c.id===today());
+ $("checkBtn").disabled=done;
+ $("checkBtn").textContent=done?"已签到":"签到 +10";
+}
+
 function renderProfile(){
-  $("profileName").value=profile.name||"绒音用户";
-  $("profileBio").value=profile.bio||"";
-  const points=getPoints();
-  const level=Math.floor(points/100)+1;
-  $("points").textContent=points;
-  $("level").textContent="Lv."+level;
-  $("streak").textContent=getStreak();
-  renderCalendar();
-  const achievements=[];
-  if(checkins.length>=1)achievements.push("🌱 初次签到");
-  if(checkins.length>=7)achievements.push("🔥 签到达人");
-  if(points>=100)achievements.push("⭐ 积分新星");
-  if(tracks.length>=1)achievements.push("🎵 音乐收藏家");
-  if(posts.length>=1)achievements.push("🐾 社区初见");
-  $("achievements").innerHTML=achievements.length?
-    achievements.map(a=>`<span class="badge">${a}</span>`).join(""):'<span class="muted">完成签到、收藏音乐或发布动态来解锁成就。</span>';
+ $("profileName").value=profile.name||"绒音用户";
+ $("profileBio").value=profile.bio||"";
+ const pts=pointsTotal();
+ $("points").textContent=pts;
+ $("level").textContent="Lv."+ (Math.floor(pts/100)+1);
+ $("streak").textContent=streakCount();
+ renderCalendar();
+ updateHome();
+}
+function renderLevel(){
+ const pts=pointsTotal();
+ const level=Math.floor(pts/100)+1;
+ const current=pts%100;
+ $("levelTitle").textContent="Lv."+level+" "+levelName(level);
+ $("levelPoints").textContent=pts+" 积分";
+ $("levelProgress").style.width=current+"%";
+ $("levelNext").textContent="当前等级进度 "+current+"/100，距离下一级还需要 "+(100-current)+" 积分";
+}
+function levelName(n){
+ if(n>=20)return "绒音大师";
+ if(n>=10)return "资深创作者";
+ if(n>=5)return "音乐探索者";
+ if(n>=3)return "社区伙伴";
+ return "初来乍到";
 }
 function renderCalendar(){
-  const now=new Date();
-  const year=now.getFullYear(),month=now.getMonth();
-  $("calendarTitle").textContent=year+"年"+(month+1)+"月";
-  const first=new Date(year,month,1).getDay();
-  const days=new Date(year,month+1,0).getDate();
-  const dates=new Set(checkins.map(c=>c.id));
-  let html="";
-  ["日","一","二","三","四","五","六"].forEach(d=>{
-    html+=`<div class="muted" style="text-align:center">${d}</div>`;
-  });
-  for(let i=0;i<first;i++)html+="<div></div>";
-  for(let day=1;day<=days;day++){
-    const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
-    const done=dates.has(key);
-    html+=`<div style="text-align:center;padding:7px 0;border-radius:9px;background:${done?"#344c70":"#202943"};color:${done?"#b8d9ff":"#aab5d0"}">${done?"✓":day}</div>`;
-  }
-  $("calendar").innerHTML=html;
+ const now=new Date(),year=now.getFullYear(),month=now.getMonth();
+ $("calendarTitle").textContent=year+"年"+(month+1)+"月";
+ const first=new Date(year,month,1).getDay();
+ const days=new Date(year,month+1,0).getDate();
+ const dates=new Set(checkins.map(c=>c.id));
+ let html=["日","一","二","三","四","五","六"].map(d=>`<div style="background:none;color:#929fba">${d}</div>`).join("");
+ for(let i=0;i<first;i++)html+="<div style='background:none'></div>";
+ for(let d=1;d<=days;d++){
+  const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  html+=`<div class="${dates.has(key)?"done":""}">${dates.has(key)?"✓":d}</div>`;
+ }
+ $("calendar").innerHTML=html;
 }
 
+function achievementData(){
+ const pts=pointsTotal();
+ return [
+  ["🌱","初次签到","完成第一次签到",checkins.length>=1],
+  ["🔥","签到达人","累计签到 7 天",checkins.length>=7],
+  ["⭐","积分新星","获得 100 积分",pts>=100],
+  ["🎵","音乐收藏家","导入第一首音乐",tracks.length>=1],
+  ["🐾","社区初见","发布第一条动态",posts.length>=1],
+  ["💬","交流伙伴","收到或发布评论",comments.length>=1],
+  ["🎧","音乐爱好者","播放过音乐",history.length>=1],
+  ["🏅","持续成长","达到 5 级",Math.floor(pts/100)+1>=5]
+ ];
+}
+function renderAchievements(){
+ const data=achievementData();
+ const unlocked=data.filter(a=>a[3]);
+ const locked=data.filter(a=>!a[3]);
+ const make=a=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">
+  <span style="font-size:24px">${a[0]}</span>
+  <div class="grow"><strong>${a[1]}</strong><div class="muted">${a[2]}</div></div>
+  <span class="muted">${a[3]?"已解锁":"未解锁"}</span>
+ </div>`;
+ $("unlockedAchievements").innerHTML=unlocked.length?unlocked.map(make).join(""):'<div class="empty">还没有解锁成就。</div>';
+ $("lockedAchievements").innerHTML=locked.length?locked.map(make).join(""):'<div class="empty">所有成就都已解锁！</div>';
+}
+function updateAchievements(){
+ renderAchievements();
+}
+
+/* ================= 启动 ================= */
+
 async function init(){
-  try{
-    db=await openDatabase();
-    await loadAll();
-    updateHome();
-    $("homeDate").textContent=today();
-  }catch(error){
-    console.error(error);
-    alert("本地数据库打开失败。请检查浏览器是否允许网站使用本地存储。");
-  }
+ try{
+  if(!("indexedDB" in window))throw new Error("浏览器不支持 IndexedDB");
+  db=await openDatabase();
+  await loadData();
+ }catch(error){
+  console.error(error);
+  alert("绒音本地数据库启动失败，请检查浏览器存储权限。");
+ }
 }
 init();
 </script>

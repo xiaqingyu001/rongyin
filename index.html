@@ -1349,8 +1349,13 @@ $("reduceMotion").addEventListener("change",()=>{
 /* ---------- 设备方向传感器与星空视差 ---------- */
 let motionListenerAdded=false,motionHasData=false,motionEnableToken=0,motionEnabled=false;
 const MOTION_STORAGE_KEY="rongyin-motion-enabled";
-function saveMotionPreference(enabled){
- try{localStorage.setItem(MOTION_STORAGE_KEY,enabled?"1":"0")}catch(e){}
+async function saveMotionPreference(enabled){
+ const value=enabled?"1":"0";
+ let localSaved=false;
+ try{localStorage.setItem(MOTION_STORAGE_KEY,value);localSaved=localStorage.getItem(MOTION_STORAGE_KEY)===value}catch(e){}
+ // IndexedDB 作为持久化主备份，避免浏览器限制 localStorage 时设置丢失
+ try{if(db)await storeRequest("profile","put",{id:"app-settings",motionEnabled:!!enabled,updatedAt:Date.now()})}catch(e){console.warn("重力感应设置备份失败",e)}
+ return localSaved;
 }
 function updateMotionButton(){
  const btn=$("motionToggleBtn");
@@ -1415,36 +1420,40 @@ function toggleMotion(){
  if(motionEnabled){disableMotion();return}
  enableMotion();
 }
-function restoreMotionPreference(){
+async function restoreMotionPreference(){
  let saved=false;
- try{saved=localStorage.getItem(MOTION_STORAGE_KEY)==="1"}catch(e){}
- if(!saved){motionEnabled=false;updateMotionButton();return}
+ try{
+  const stored=await storeRequest("profile","get","app-settings");
+  if(stored&&typeof stored.motionEnabled==="boolean")saved=stored.motionEnabled;
+ }catch(e){}
+ if(!saved){try{saved=localStorage.getItem(MOTION_STORAGE_KEY)==="1"}catch(e){}}
+ if(!saved){motionEnabled=false;updateMotionButton();$("motionStatus").textContent="重力感应尚未启用。";return}
  if(!("DeviceOrientationEvent" in window)){
   motionEnabled=false;updateMotionButton();
-  $("motionStatus").textContent="上次已开启，但当前浏览器不支持设备方向传感器。";
+  $("motionStatus").textContent="已保存上次开启设置，但当前浏览器不支持设备方向传感器。";
   return;
  }
  if(typeof DeviceOrientationEvent.requestPermission==="function"){
   motionEnabled=false;updateMotionButton();
-  $("motionStatus").textContent="已记住上次开启状态。当前浏览器要求手动恢复传感器权限，请点「开启」。";
+  $("motionStatus").textContent="上次开启设置已保存。浏览器要求用户手势恢复权限，请点击「开启」重新授权。";
   return;
  }
  attachMotionListener();
  motionEnabled=true;updateMotionButton();
- $("motionStatus").textContent="已恢复上次的重力感应设置，正在连接传感器……";
+ $("motionStatus").textContent="已从本机数据库恢复重力感应设置，正在连接传感器……";
 }
 
 /* ---------- 设置初始化 ---------- */
 $("meteorToggle").checked=true;
 $("parallaxToggle").checked=true;
 $("reduceMotion").checked=false;
-restoreMotionPreference();
 resetBeat();renderSequencer();renderPiano();renderMixer();
 
 async function init(){
  try{
   db=await openDatabase();
   await loadData();
+  await restoreMotionPreference();
  }catch(e){
   console.error(e);
   alert("数据库启动失败。请检查浏览器存储权限，旧数据不要手动清除。");

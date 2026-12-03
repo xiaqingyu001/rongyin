@@ -235,9 +235,9 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
 .modal-backdrop,
 .window-mask{
  display:none;position:fixed;inset:0;z-index:90;
- background:rgba(3,5,12,.48);
- -webkit-backdrop-filter:blur(22px) saturate(145%);
- backdrop-filter:blur(22px) saturate(145%);
+ background:var(--window-mask-bg);
+ -webkit-backdrop-filter:blur(var(--window-mask-blur)) saturate(var(--window-mask-saturation));
+ backdrop-filter:blur(var(--window-mask-blur)) saturate(var(--window-mask-saturation));
  padding:18px;align-items:center;justify-content:center;
  animation:maskFade .2s ease both
 }

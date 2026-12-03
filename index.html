@@ -352,6 +352,7 @@ dialog::backdrop{
    <button class="main-play" id="miniPlay" onclick="togglePlay()">▶</button>
    <button onclick="playNext()">⏭</button>
   </div>
+  <div class="muted" id="playerStatus" aria-live="polite"></div>
  </div>
 </section>
 
@@ -468,6 +469,7 @@ dialog::backdrop{
    </div>
    <label class="muted" for="profileQQ" style="display:block;margin-top:13px">QQ 号（由你主动填写）</label>
    <input id="profileQQ" inputmode="numeric" maxlength="12" placeholder="填写自己的 QQ 号">
+    <label class="muted" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="profileQQPublic" type="checkbox" style="width:auto">允许其他用户通过 QQ 号搜索并查看扩列入口（默认不公开）</label>
    <label class="muted" for="profileTitle" style="display:block;margin-top:12px">佩戴头衔</label>
    <select id="profileTitle" style="margin-top:5px">
     <option value="">暂不佩戴</option>
@@ -661,6 +663,7 @@ const STORES=["tracks","posts","comments","checkins","profile","follows","favori
 let db;
 let tracks=[],posts=[],comments=[],checkins=[],follows=[],favorites=[],playlists=[],history=[];
 let users=[],friendRequests=[],friends=[];
+let postImageURLs=[];
 let profile={id:"main",name:"绒音用户",bio:"",rongyinId:"RY-MAIN"};
 const DEMO_VERIFICATIONS=[
  {type:"personal",label:"蓝V · 个人音乐创作者",code:"RY-P-1",number:"1"},
@@ -728,14 +731,15 @@ async function loadData(){
  profile=await storeRequest("profile","get","main")||profile;
  if(!profile.rongyinId)profile.rongyinId="RY-"+uid().slice(-8).toUpperCase();
  if(!Array.isArray(profile.verifications))profile.verifications=DEMO_VERIFICATIONS.map(v=>({...v}));
+ if(typeof profile.qqPublic!=="boolean")profile.qqPublic=false;
  // 仅用于前端联调的测试资料，不代表该 QQ 已登录绒音或已完成好友绑定。
  if(!users.some(u=>u.qq==="2284473492")){
-  const testUser={id:"test-qq-2284473492",rongyinId:"RY-TEST-2284473492",name:"QQ 测试好友",bio:"经本人同意用于绒音扩列流程测试",qq:"2284473492",title:"绒音测试员",avatar:"",testAccount:true};
+  const testUser={id:"test-qq-2284473492",rongyinId:"RY-TEST-2284473492",name:"QQ 测试好友",bio:"经本人同意用于绒音扩列流程测试",qq:"2284473492",qqPublic:true,title:"绒音测试员",avatar:"",testAccount:true};
   await storeRequest("users","put",testUser);
   users=await storeRequest("users","all");
  }
  await storeRequest("profile","put",profile);
- await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq||"",title:profile.title||"",avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qqPublic?profile.qq||"":"",qqPublic:profile.qqPublic===true,title:profile.title||"",avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
  renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
 }
@@ -827,7 +831,7 @@ async function playTrack(i){
  $("playingName").textContent=t.name||"正在播放";
  $("fullTitle").textContent=t.name||"正在播放";
  $("playingInfo").textContent="绒音本地音乐";
- try{await audio.play()}catch(e){$("playerStatus")?.textContent}
+ try{await audio.play();$("playerStatus").textContent=""}catch(e){$("playerStatus").textContent="播放失败："+(e&&e.message?e.message:"浏览器无法播放该音频");return}
  await storeRequest("history","put",{id:uid(),trackId:t.id,name:t.name,playedAt:Date.now()});
  history=await storeRequest("history","all");
  setupMediaSession(t);
@@ -949,12 +953,14 @@ async function publishPost(){
  renderPosts();updateAchievements();
 }
 function renderPosts(){
+ postImageURLs.forEach(url=>URL.revokeObjectURL(url));postImageURLs=[];
  let list=[...posts].sort((a,b)=>b.createdAt-a.createdAt);
  if(communityFilter!=="推荐")list=list.filter(p=>p.type===communityFilter);
  if(!list.length){$("postList").innerHTML='<div class="card empty"><b>🐾</b>这里还没有内容。</div>';return}
  $("postList").innerHTML=list.map(p=>{
   const cs=comments.filter(c=>c.postId===p.id).sort((a,b)=>a.createdAt-b.createdAt);
   const imageURL=p.imageBlob?URL.createObjectURL(p.imageBlob):null;
+  if(imageURL)postImageURLs.push(imageURL);
   const isMine=p.author===(profile.name||"绒音用户");
   const followed=follows.some(f=>f.name===p.author);
   return `<article class="card">
@@ -1028,11 +1034,11 @@ function renderFriendSystem(){
 function searchFriend(){
  const q=$("friendSearch").value.trim();
  if(!q){$("friendSearchResults").innerHTML='<div class="muted">先输入绒音 ID 或 QQ 号。</div>';return}
- const found=users.filter(u=>u.id!==profile.id&&(u.rongyinId===q||u.qq===q||u.name.toLowerCase().includes(q.toLowerCase())));
+ const found=users.filter(u=>u.id!==profile.id&&(u.rongyinId===q||(u.qqPublic&&u.qq===q)||(u.name||"").toLowerCase().includes(q.toLowerCase())));
  $("friendSearchResults").innerHTML=found.length?found.map(u=>{
   const exists=friends.some(f=>f.userId===u.id);
   const sent=friendRequests.some(r=>r.toId===u.id&&r.fromId===profile.id&&r.status==="pending");
-  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name)+'</strong><div class="muted">'+esc(u.rongyinId)+' · '+(u.qq?"已填写 QQ":"未填写 QQ")+'</div></div><button class="btn small" '+(exists||sent?"disabled":"")+' onclick="sendFriendRequest(\''+u.id+'\')">'+(exists?"已是好友":sent?"已发送":"加好友")+'</button><button class="btn secondary small" onclick="viewFriend(\''+u.id+'\')">主页</button></div>';
+  return '<div class="friend-item"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div class="grow"><strong>'+esc(u.name)+'</strong><div class="muted">'+esc(u.rongyinId)+' · '+(u.qqPublic&&u.qq?"已公开 QQ":"未公开 QQ")+'</div></div><button class="btn small" '+(exists||sent?"disabled":"")+' onclick="sendFriendRequest(\''+u.id+'\')">'+(exists?"已是好友":sent?"已发送":"加好友")+'</button><button class="btn secondary small" onclick="viewFriend(\''+u.id+'\')">主页</button></div>';
  }).join(""):'<div class="empty">没有找到用户。当前仅内置一个测试资料，服务器接入后才会搜索其他手机用户。</div>';
 }
 async function sendFriendRequest(userId){
@@ -1066,7 +1072,7 @@ async function removeFriend(id){
 function viewFriend(userId){
  const u=users.find(x=>x.id===userId);if(!u)return;
  $("modalProfileName").textContent=u.name||"绒音用户";
- $("modalProfileContent").innerHTML='<div class="row" style="margin:12px 0"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div><strong>Lv.'+(u.level||1)+'</strong><div class="muted">'+esc(u.title||"暂未佩戴头衔")+'</div></div></div><p>'+esc(u.bio||"这个用户还没有填写简介。")+'</p><p class="muted">绒音 ID：'+esc(u.rongyinId||"未设置")+'</p><p class="muted">QQ：'+(u.qq?"已提交":"未提交")+'</p>'+(u.qq?'<button class="btn" onclick="openQQ(\''+esc(u.qq)+'\')">扩列 · 打开 QQ</button>':'<div class="muted">对方尚未公开 QQ 号。</div>');
+ $("modalProfileContent").innerHTML='<div class="row" style="margin:12px 0"><div class="avatar-preview">'+(u.avatar?'<img src="'+u.avatar+'">':"🐾")+'</div><div><strong>Lv.'+(u.level||1)+'</strong><div class="muted">'+esc(u.title||"暂未佩戴头衔")+'</div></div></div><p>'+esc(u.bio||"这个用户还没有填写简介。")+'</p><p class="muted">绒音 ID：'+esc(u.rongyinId||"未设置")+'</p><p class="muted">QQ：'+(u.qq?"已提交":"未提交")+'</p>'+(u.qqPublic&&u.qq?'<button class="btn" onclick="openQQ(\''+esc(u.qq)+'\')">扩列 · 打开 QQ</button>':'<div class="muted">对方尚未公开 QQ 号。</div>');
  $("profileModal").classList.add("open");
 }
 function closeProfileModal(){$("profileModal").classList.remove("open")}
@@ -1204,9 +1210,9 @@ async function saveProfile(){
  const qq=$("profileQQ").value.trim();
  if(qq&&!/^\d{5,12}$/.test(qq)){alert("QQ 号格式不正确，请检查后再保存。");return}
  profile={...profile,id:"main",name:$("profileName").value.trim()||"绒音用户",bio:$("profileBio").value.trim(),
-  qq, title:$("profileTitle").value, rongyinId:profile.rongyinId||("RY-"+uid().slice(-8).toUpperCase())};
+  qq,qqPublic:$("profileQQPublic").checked, title:$("profileTitle").value, rongyinId:profile.rongyinId||("RY-"+uid().slice(-8).toUpperCase())};
  await storeRequest("profile","put",profile);
- await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq,title:profile.title,avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
+ await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qqPublic?profile.qq:"",qqPublic:profile.qqPublic,title:profile.title,avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
  renderPosts();renderProfile();renderFriendSystem();alert("资料已保存。");
 }
@@ -1259,6 +1265,7 @@ function renderProfile(){
  $("profileName").value=profile.name||"绒音用户";
  $("profileBio").value=profile.bio||"";
  $("profileQQ").value=profile.qq||"";
+ $("profileQQPublic").checked=profile.qqPublic===true;
  $("profileTitle").value=profile.title||"";
  $("myRongyinId").textContent=profile.rongyinId||"待生成";
  showAvatar();

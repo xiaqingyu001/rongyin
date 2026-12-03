@@ -1,0 +1,67 @@
+name: Cross-platform foundation CI
+
+on:
+  push:
+    branches:
+      - main
+      - migration/flutter-cpp-web
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  web-static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/web_static_check.mjs
+
+  cpp-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build native/build --parallel
+      - run: ctest --test-dir native/build --output-on-failure
+
+  flutter-android-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: app
+        run: flutter create --platforms=android,web --org com.rongyin .
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter analyze --fatal-infos
+      - working-directory: app
+        run: flutter test
+      - working-directory: app
+        run: flutter build apk --debug
+      - working-directory: app
+        run: flutter build web --release
+
+  flutter-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: app
+        run: flutter create --platforms=ios --org com.rongyin .
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter analyze --fatal-infos
+      - working-directory: app
+        run: flutter test
+      - working-directory: app
+        run: flutter build ios --no-codesign

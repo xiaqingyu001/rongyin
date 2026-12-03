@@ -75,8 +75,14 @@ void main() {
 
   testWidgets('app opens visual settings and previews the unified mask',
       (tester) async {
-    await tester.pumpWidget(const RongYinApp());
+    await tester.pumpWidget(RongYinApp(authenticate: (_) async => 'test-admin-token'));
     await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('欢迎回到绒音'), findsOneWidget);
+    expect(find.text('注册暂未开放'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'test-admin-key');
+    await tester.tap(find.text('管理员登录'));
+    await tester.pumpAndSettle();
 
     expect(find.text('绒音'), findsOneWidget);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);

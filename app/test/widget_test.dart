@@ -135,7 +135,7 @@ void main() {
     expect(find.text('统一蒙版预览'), findsOneWidget);
     expect(find.byType(BackdropFilter), findsOneWidget);
 
-    await tester.tap(find.text('关闭预览'));
+    await tester.tap(find.text('关闭'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsNothing);
   });

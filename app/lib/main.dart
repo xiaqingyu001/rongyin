@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'auth/login_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
 import 'visual/visual_settings_page.dart';
@@ -9,7 +10,9 @@ import 'visual/visual_settings_page.dart';
 void main() => runApp(const RongYinApp());
 
 class RongYinApp extends StatefulWidget {
-  const RongYinApp({super.key});
+  const RongYinApp({this.authenticate, super.key});
+
+  final AdminAuthenticator? authenticate;
 
   @override
   State<RongYinApp> createState() => _RongYinAppState();
@@ -17,6 +20,7 @@ class RongYinApp extends StatefulWidget {
 
 class _RongYinAppState extends State<RongYinApp> {
   late final VisualSettingsController settings;
+  String? _adminAccessToken;
 
   @override
   void initState() {
@@ -50,7 +54,16 @@ class _RongYinAppState extends State<RongYinApp> {
             scaffoldBackgroundColor:
                 light ? const Color(0xFFF7F8FC) : const Color(0xFF050609),
           ),
-          home: RongYinShell(settings: settings),
+          home: _adminAccessToken == null
+              ? LoginPage(
+                  settings: settings,
+                  authenticate: widget.authenticate,
+                  onAuthenticated: (token) => setState(() => _adminAccessToken = token),
+                )
+              : RongYinShell(
+                  settings: settings,
+                  onLogout: () => setState(() => _adminAccessToken = null),
+                ),
         );
       },
     );
@@ -58,9 +71,10 @@ class _RongYinAppState extends State<RongYinApp> {
 }
 
 class RongYinShell extends StatefulWidget {
-  const RongYinShell({required this.settings, super.key});
+  const RongYinShell({required this.settings, required this.onLogout, super.key});
 
   final VisualSettingsController settings;
+  final VoidCallback onLogout;
 
   @override
   State<RongYinShell> createState() => _RongYinShellState();
@@ -109,6 +123,11 @@ class _RongYinShellState extends State<RongYinShell> {
             title: Text(titles[selectedIndex]),
             backgroundColor: Colors.transparent,
             actions: [
+              IconButton(
+                tooltip: '退出管理员登录',
+                onPressed: widget.onLogout,
+                icon: const Icon(Icons.logout),
+              ),
               IconButton(
                 tooltip: '外观与效果',
                 onPressed: _openVisualSettings,

@@ -78,7 +78,7 @@ void main() {
     // Use bounded pumps because the visual background has a repeating meteor animation.
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(RongYinApp(authenticate: (_) async => 'test-admin-token'));
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 550));
 
     expect(find.text('欢迎回到绒音'), findsOneWidget);
     expect(find.text('注册暂未开放'), findsOneWidget);

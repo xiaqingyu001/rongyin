@@ -48,7 +48,7 @@ async function readUserRecord() {
 
 try {
   await page.goto('http://127.0.0.1:4173/index.html');
-  await page.waitForFunction(() => document.querySelector('#musicCount')?.textContent.includes('0'));
+  await page.waitForFunction(() => document.querySelector('#myRongyinId')?.textContent.startsWith('RY-'));
   assert.equal(await page.locator('nav [data-page="music"]').count(), 1);
 
   // Music import and IndexedDB persistence.
@@ -109,10 +109,10 @@ try {
   assert.match(await page.locator('#friendCount').textContent(), /1/);
 
   // Level and achievement pages render.
-  await page.getByRole('button', { name: /等级中心/ }).click();
+  await page.getByRole('button', { name: '进入 →' }).first().click();
   await page.getByText('全部等级').waitFor();
   await page.getByRole('button', { name: /返回我的/ }).click();
-  await page.getByRole('button', { name: /成就中心/ }).click();
+  await page.getByRole('button', { name: '进入 →' }).nth(1).click();
   await page.getByText('待解锁').waitFor();
 
   // Creator controls update their visible state.

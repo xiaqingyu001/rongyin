@@ -21,6 +21,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _keyController = TextEditingController();
+  late final AdminAuthService _authService = AdminAuthService();
   bool _obscureKey = true;
   bool _busy = false;
   String? _message;
@@ -28,6 +29,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _keyController.dispose();
+    _authService.close();
     super.dispose();
   }
 
@@ -42,7 +44,7 @@ class _LoginPageState extends State<LoginPage> {
       _message = null;
     });
     try {
-      final token = await (widget.authenticate ?? AdminAuthService().login)(key);
+      final token = await (widget.authenticate ?? _authService.login)(key);
       if (!mounted) return;
       _keyController.clear();
       widget.onAuthenticated(token);

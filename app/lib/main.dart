@@ -22,6 +22,7 @@ class RongYinApp extends StatefulWidget {
 class _RongYinAppState extends State<RongYinApp> {
   late final VisualSettingsController settings;
   late final AdminAuthService _authService;
+  late final Future<void> _boot;
   String? _adminAccessToken;
 
   @override
@@ -29,7 +30,14 @@ class _RongYinAppState extends State<RongYinApp> {
     super.initState();
     settings = VisualSettingsController();
     _authService = AdminAuthService();
-    unawaited(settings.load());
+    _boot = _prepareApp();
+  }
+
+  Future<void> _prepareApp() async {
+    await Future.wait([
+      settings.load(),
+      Future<void>.delayed(const Duration(milliseconds: 520)),
+    ]);
   }
 
   @override
@@ -64,18 +72,125 @@ class _RongYinAppState extends State<RongYinApp> {
             scaffoldBackgroundColor:
                 light ? const Color(0xFFF7F8FC) : const Color(0xFF050609),
           ),
-          home: _adminAccessToken == null
-              ? LoginPage(
-                  settings: settings,
-                  authenticate: widget.authenticate ?? _authService.login,
-                  onAuthenticated: (token) => setState(() => _adminAccessToken = token),
-                )
-              : RongYinShell(
-                  settings: settings,
-                  onLogout: _logout,
-                ),
+          home: FutureBuilder<void>(
+            future: _boot,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const RongYinSplashPage();
+              }
+              return _adminAccessToken == null
+                  ? LoginPage(
+                      settings: settings,
+                      authenticate: widget.authenticate ?? _authService.login,
+                      onAuthenticated: (token) =>
+                          setState(() => _adminAccessToken = token),
+                    )
+                  : RongYinShell(
+                      settings: settings,
+                      onLogout: _logout,
+                    );
+            },
+          ),
         );
       },
+    );
+  }
+}
+
+class RongYinSplashPage extends StatelessWidget {
+  const RongYinSplashPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF080B13),
+      body: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.82, end: 1),
+          duration: const Duration(milliseconds: 430),
+          curve: Curves.easeOutCubic,
+          builder: (context, scale, child) => Opacity(
+            opacity: ((scale - 0.82) / 0.18).clamp(0, 1),
+            child: Transform.scale(scale: scale, child: child),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const RongYinMark(size: 88),
+              const SizedBox(height: 18),
+              const Text(
+                '绒音',
+                style: TextStyle(
+                  color: Color(0xFFF1F4FF),
+                  fontSize: 27,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 5,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                '让音乐，自由生长。',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.62),
+                  fontSize: 12,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 23),
+              SizedBox(
+                width: 34,
+                height: 2,
+                child: LinearProgressIndicator(
+                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  color: const Color(0xFF9BBCFF),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RongYinMark extends StatelessWidget {
+  const RongYinMark({this.size = 54, super.key});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.29),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF243D68), Color(0xFF55416F)],
+        ),
+        border: Border.all(color: const Color(0xFF9BBCFF).withValues(alpha: 0.55)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF789BDF).withValues(alpha: 0.24),
+            blurRadius: size * 0.34,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.pets_rounded, size: size * 0.57, color: Colors.white),
+          Positioned(
+            right: size * 0.10,
+            bottom: size * 0.08,
+            child: Icon(Icons.music_note_rounded,
+                size: size * 0.31, color: const Color(0xFFC8D9FF)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -172,7 +287,7 @@ class MusicHomePage extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       children: const [
         SizedBox(height: 12),
-        Icon(Icons.pets, size: 54),
+        RongYinMark(size: 66),
         SizedBox(height: 14),
         Text(
           '让音乐，自由生长。',

@@ -1,18 +1,100 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/main.dart';
+import 'package:rongyin_app/visual/visual_settings_controller.dart';
+import 'package:sensors_plus/sensors_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('RongYin shell starts and switches main sections', (tester) async {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('gravity offset is clamped and follows device tilt', () {
+    final offset = MotionOffset.fromAcceleration(4.9, -19.6);
+    expect(offset.dx, closeTo(-9, 0.001));
+    expect(offset.dy, closeTo(18, 0.001));
+
+    final clamped = MotionOffset.fromAcceleration(40, -40);
+    expect(clamped.dx, closeTo(-18, 0.001));
+    expect(clamped.dy, closeTo(18, 0.001));
+  });
+
+  test('motion setting persists and sensor stops when disabled', () async {
+    final events = StreamController<AccelerometerEvent>();
+    final settings = VisualSettingsController(
+      sensorStreamFactory: () => events.stream,
+    );
+    await settings.load();
+
+    expect(settings.motionEnabled, isFalse);
+    await settings.setMotionEnabled(true);
+    expect(settings.motionEnabled, isTrue);
+    expect(settings.motionStatus, contains('等待'));
+
+    events.add(AccelerometerEvent(4.9, 0, 9.8, DateTime.now()));
+    await Future<void>.delayed(Duration.zero);
+    expect(settings.hasSensorData, isTrue);
+    expect(settings.motionStatus, '重力感应已连接。');
+    expect(settings.motionOffset.dx, closeTo(-9, 0.001));
+
+    await settings.setMotionEnabled(false);
+    expect(settings.motionEnabled, isFalse);
+    expect(settings.motionOffset, Offset.zero);
+    expect(settings.motionStatus, '重力感应已关闭，设置已保存。');
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('visual.motion.enabled'), isFalse);
+
+    settings.dispose();
+    await events.close();
+  });
+
+  test('visual settings are restored from local preferences', () async {
+    SharedPreferences.setMockInitialValues({
+      'visual.motion.enabled': true,
+      'visual.meteor.enabled': false,
+      'visual.parallax.enabled': false,
+      'visual.reduce_motion': true,
+      'visual.theme': 'light',
+    });
+    final settings = VisualSettingsController();
+    await settings.load();
+
+    expect(settings.motionEnabled, isTrue);
+    expect(settings.meteorEnabled, isFalse);
+    expect(settings.parallaxEnabled, isFalse);
+    expect(settings.reduceMotion, isTrue);
+    expect(settings.themeMode, 'light');
+    expect(settings.motionOffset, Offset.zero);
+
+    settings.dispose();
+  });
+
+  testWidgets('app opens visual settings and previews the unified mask',
+      (tester) async {
     await tester.pumpWidget(const RongYinApp());
+    await tester.pump(const Duration(milliseconds: 100));
+
     expect(find.text('绒音 RongYin'), findsOneWidget);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
 
     await tester.tap(find.text('社区'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Furry 社区'), findsWidgets);
 
-    await tester.tap(find.text('创作'));
-    await tester.pumpAndSettle();
-    expect(find.text('鼓机、Piano Roll、采样器和混音器将逐步接入 C++ 音频核心。'), findsOneWidget);
+    await tester.tap(find.byTooltip('外观与效果'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('统一窗口蒙版'), findsOneWidget);
+    expect(find.text('重力感应'), findsOneWidget);
+
+    await tester.tap(find.text('预览蒙版效果'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('统一蒙版预览'), findsOneWidget);
+
+    await tester.tap(find.text('关闭预览'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('统一蒙版预览'), findsNothing);
   });
 }

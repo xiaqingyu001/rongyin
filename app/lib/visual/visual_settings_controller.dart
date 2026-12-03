@@ -149,7 +149,8 @@ class VisualSettingsController extends ChangeNotifier {
     _motionStatus = '正在连接设备传感器……';
     _sensorTimeout?.cancel();
     try {
-      final stream = _sensorStreamFactory?.call() ??\n          accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval);
+      final stream = _sensorStreamFactory?.call() ??
+          accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval);
       _sensorSubscription = stream.listen(
         (event) {
           if (!_motionEnabled || _reduceMotion) return;

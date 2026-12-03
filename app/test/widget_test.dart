@@ -96,6 +96,8 @@ void main() {
     );
     expect(find.text('统一窗口蒙版'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('预览蒙版效果'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsOneWidget);

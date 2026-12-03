@@ -34,7 +34,7 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
 
-  static const titles = ['绒音 RongYin', 'Furry 社区', '创作工作站', '我的'];
+  static const titles = ['绒音 RongYin', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   static const pages = <Widget>[
     MusicHomePage(),
     FeaturePage(
@@ -42,6 +42,7 @@ class _RongYinShellState extends State<RongYinShell> {
       title: 'Furry 社区',
       description: '动态、评论、好友与兽设展示将在这里逐步迁移。',
     ),
+    const ActivityCalendarPage(),
     FeaturePage(
       icon: Icons.graphic_eq,
       title: '创作工作站',
@@ -65,6 +66,7 @@ class _RongYinShellState extends State<RongYinShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
           NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
+          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
           NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
           NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
         ],
@@ -143,4 +145,251 @@ class FeaturePage extends StatelessWidget {
       ),
     );
   }
+}
+
+
+enum CalendarMode { year, month, week, day }
+
+class ActivityCalendarPage extends StatefulWidget {
+  const ActivityCalendarPage({super.key});
+
+  @override
+  State<ActivityCalendarPage> createState() => _ActivityCalendarPageState();
+}
+
+class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
+  DateTime selectedDate = DateTime.now();
+  CalendarMode mode = CalendarMode.month;
+
+  String get monthLabel => '${selectedDate.year}年${selectedDate.month}月';
+
+  DateTime get weekStart {
+    final date = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+    return date.subtract(Duration(days: date.weekday - 1));
+  }
+
+  void move(int amount) {
+    setState(() {
+      switch (mode) {
+        case CalendarMode.year:
+          selectedDate = DateTime(selectedDate.year + amount, selectedDate.month, 1);
+        case CalendarMode.month:
+          selectedDate = DateTime(selectedDate.year, selectedDate.month + amount, 1);
+        case CalendarMode.week:
+          selectedDate = selectedDate.add(Duration(days: amount * 7));
+        case CalendarMode.day:
+          selectedDate = selectedDate.add(Duration(days: amount));
+      }
+    });
+  }
+
+  void chooseDate(DateTime date) {
+    setState(() {
+      selectedDate = date;
+      mode = CalendarMode.day;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = mode == CalendarMode.year
+        ? '${selectedDate.year}年活动总览'
+        : mode == CalendarMode.month
+            ? monthLabel
+            : mode == CalendarMode.week
+                ? '本周 · ${_dateLabel(weekStart)} - ${_dateLabel(weekStart.add(const Duration(days: 6)))}'
+                : '${selectedDate.year}年${selectedDate.month}月${selectedDate.day}日';
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.pets, size: 25),
+            const SizedBox(width: 9),
+            const Expanded(
+              child: Text('兽聚活动日历', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            ),
+            const Chip(
+              avatar: Icon(Icons.location_on_outlined, size: 16),
+              label: Text('中国大陆'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text('按年、月、周、日发现兽聚与线下活动。首期仅展示中国大陆活动。'),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 7,
+          children: [
+            _modeChip('年', CalendarMode.year),
+            _modeChip('月', CalendarMode.month),
+            _modeChip('周', CalendarMode.week),
+            _modeChip('日', CalendarMode.day),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: '上一个',
+                      onPressed: () => move(-1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Expanded(
+                      child: Text(title, textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    IconButton(
+                      tooltip: '下一个',
+                      onPressed: () => move(1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                    TextButton(onPressed: () => setState(() => selectedDate = DateTime.now()),
+                        child: const Text('今天')),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (mode == CalendarMode.year) _buildYearView(),
+                if (mode == CalendarMode.month) _buildMonthView(),
+                if (mode == CalendarMode.week) _buildWeekView(),
+                if (mode == CalendarMode.day) _buildDayView(),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '当前是日历界面原型，活动数据服务尚未接入，因此不会编造或显示虚假的兽聚。后续正式活动需由已认证主办方提交并通过审核。',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _modeChip(String label, CalendarMode value) => ChoiceChip(
+        label: Text(label),
+        selected: mode == value,
+        onSelected: (_) => setState(() => mode = value),
+      );
+
+  Widget _buildYearView() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: 12,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3, childAspectRatio: 1.8, crossAxisSpacing: 8, mainAxisSpacing: 8,
+      ),
+      itemBuilder: (context, index) => OutlinedButton(
+        onPressed: () => setState(() {
+          selectedDate = DateTime(selectedDate.year, index + 1, 1);
+          mode = CalendarMode.month;
+        }),
+        child: Text('${index + 1}月'),
+      ),
+    );
+  }
+
+  Widget _buildMonthView() {
+    final first = DateTime(selectedDate.year, selectedDate.month, 1);
+    final offset = first.weekday - 1;
+    final days = DateTime(selectedDate.year, selectedDate.month + 1, 0).day;
+    return Column(
+      children: [
+        _weekdayHeader(),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: ((offset + days + 6) ~/ 7) * 7,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7, childAspectRatio: 1, mainAxisSpacing: 4,
+          ),
+          itemBuilder: (context, index) {
+            final day = index - offset + 1;
+            if (day < 1 || day > days) return const SizedBox.shrink();
+            final date = DateTime(selectedDate.year, selectedDate.month, day);
+            final isSelected = date.year == selectedDate.year &&
+                date.month == selectedDate.month && date.day == selectedDate.day;
+            return InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => chooseDate(date),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
+                  shape: BoxShape.circle,
+                ),
+                child: Text('$day', style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? Theme.of(context).colorScheme.onPrimaryContainer : null,
+                )),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _weekdayHeader() => const Row(
+    children: [
+      for (final day in ['一', '二', '三', '四', '五', '六', '日'])
+        Expanded(child: Center(child: Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text(day, style: TextStyle(fontSize: 12, color: Colors.grey)),
+        ))),
+    ],
+  );
+
+  Widget _buildWeekView() {
+    return Column(
+      children: List.generate(7, (index) {
+        final date = weekStart.add(Duration(days: index));
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(child: Text('${date.day}')),
+          title: Text(['星期一','星期二','星期三','星期四','星期五','星期六','星期日'][index]),
+          subtitle: Text(_dateLabel(date)),
+          trailing: const Text('暂无已核实活动', style: TextStyle(fontSize: 11, color: Colors.grey)),
+          onTap: () => chooseDate(date),
+        );
+      }),
+    );
+  }
+
+  Widget _buildDayView() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 28),
+      child: Column(
+        children: const [
+          Icon(Icons.event_busy_outlined, size: 38, color: Colors.grey),
+          SizedBox(height: 10),
+          Text('暂无已核实的兽聚活动'),
+          SizedBox(height: 5),
+          Text('活动数据接入后，这里会显示举办地点、时间和主办方。',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+        ],
+      ),
+    );
+  }
+
+  String _dateLabel(DateTime date) => '${date.month}月${date.day}日';
 }

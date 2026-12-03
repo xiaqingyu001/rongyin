@@ -19,6 +19,10 @@ jobs:
         with:
           node-version: 22
       - run: node tests/web_static_check.mjs
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/rongyin-http.log 2>&1 &
+      - run: npm run test:web
 
   cpp-core:
     runs-on: ubuntu-latest

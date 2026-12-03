@@ -14,11 +14,11 @@ void main() {
 
   test('gravity offset is clamped and follows device tilt', () {
     final offset = MotionOffset.fromAcceleration(4.9, -19.6);
-    expect(offset.dx, closeTo(-9, 0.001));
-    expect(offset.dy, closeTo(18, 0.001));
+    expect(offset.dx, closeTo(-17, 0.001));
+    expect(offset.dy, closeTo(34, 0.001));
 
     final clamped = MotionOffset.fromAcceleration(40, -40);
-    expect(clamped.dx, closeTo(-18, 0.001));
+    expect(clamped.dx, closeTo(-34, 0.001));
     expect(clamped.dy, closeTo(18, 0.001));
   });
 
@@ -38,7 +38,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(settings.hasSensorData, isTrue);
     expect(settings.motionStatus, '重力感应已连接。');
-    expect(settings.motionOffset.dx, closeTo(-9, 0.001));
+    expect(settings.motionOffset.dx, closeTo(-17, 0.001));
 
     await settings.setMotionEnabled(false);
     expect(settings.motionEnabled, isFalse);
@@ -47,6 +47,27 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('visual.motion.enabled'), isFalse);
+
+    settings.dispose();
+    await events.close();
+  });
+
+  test('sensor errors do not silently turn off the saved gravity preference', () async {
+    final events = StreamController<AccelerometerEvent>();
+    final settings = VisualSettingsController(
+      sensorStreamFactory: () => events.stream,
+    );
+    await settings.load();
+    await settings.setMotionEnabled(true);
+
+    events.addError(StateError('sensor unavailable'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(settings.motionEnabled, isTrue);
+    expect(settings.hasSensorData, isFalse);
+    expect(settings.motionStatus, contains('连接失败'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('visual.motion.enabled'), isTrue);
 
     settings.dispose();
     await events.close();
@@ -116,5 +137,23 @@ void main() {
     await tester.tap(find.text('关闭预览'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsNothing);
+  });
+
+  testWidgets('preview mode can be exited and does not leave a permanent banner',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 550));
+
+    expect(find.text('欢迎回到绒音'), findsNothing);
+    expect(find.text('内部预览模式 · 登录服务与云端数据尚未接入'), findsNothing);
+    expect(find.byTooltip('退出预览模式'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('退出预览模式'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('欢迎回到绒音'), findsOneWidget);
+    expect(find.byTooltip('退出预览模式'), findsNothing);
   });
 }

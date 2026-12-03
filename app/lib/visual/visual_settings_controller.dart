@@ -29,6 +29,7 @@ class VisualSettingsController extends ChangeNotifier {
   final Stream<AccelerometerEvent> Function()? _sensorStreamFactory;
   SharedPreferences? _preferences;
   StreamSubscription<AccelerometerEvent>? _sensorSubscription;
+  Timer? _sensorTimeout;
 
   bool _loaded = false;
   bool _motionEnabled = false;
@@ -63,6 +64,7 @@ class VisualSettingsController extends ChangeNotifier {
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
         _startSensor();
+        if (!_motionEnabled) await _saveBool(_motionKey, false);
       } else if (_motionEnabled) {
         _motionStatus = '已记住开启设置；减少动态效果期间暂停传感器。';
       }
@@ -85,7 +87,7 @@ class VisualSettingsController extends ChangeNotifier {
           ? '已记住开启设置；减少动态效果期间暂停传感器。'
           : '重力感应已关闭，设置已保存。';
     }
-    await _saveBool(_motionKey, enabled);
+    await _saveBool(_motionKey, _motionEnabled);
     notifyListeners();
   }
 
@@ -113,6 +115,7 @@ class VisualSettingsController extends ChangeNotifier {
     } else if (_motionEnabled) {
       _startSensor();
     }
+    await _saveBool(_motionKey, _motionEnabled);
     await _saveBool(_reduceMotionKey, enabled);
     notifyListeners();
   }
@@ -129,12 +132,14 @@ class VisualSettingsController extends ChangeNotifier {
     if (_sensorSubscription != null) return;
     _hasSensorData = false;
     _motionStatus = '已开启，正在等待传感器数据……';
+    _sensorTimeout?.cancel();
     try {
       final stream = _sensorStreamFactory?.call() ?? accelerometerEvents;
       _sensorSubscription = stream.listen(
         (event) {
           if (!_motionEnabled || _reduceMotion) return;
           _motionOffset = MotionOffset.fromAcceleration(event.x, event.y);
+          _sensorTimeout?.cancel();
           if (!_hasSensorData) {
             _hasSensorData = true;
             _motionStatus = '重力感应已连接。';
@@ -143,20 +148,32 @@ class VisualSettingsController extends ChangeNotifier {
         },
         onError: (Object error) {
           _motionStatus = '传感器不可用：$error';
+          _motionEnabled = false;
           _hasSensorData = false;
           _motionOffset = Offset.zero;
+          _sensorTimeout?.cancel();
           _sensorSubscription = null;
+          unawaited(_saveBool(_motionKey, false));
           notifyListeners();
         },
         onDone: () {
           _motionStatus = '传感器连接已结束。';
+          _motionEnabled = false;
           _hasSensorData = false;
           _motionOffset = Offset.zero;
+          _sensorTimeout?.cancel();
           _sensorSubscription = null;
+          unawaited(_saveBool(_motionKey, false));
           notifyListeners();
         },
         cancelOnError: true,
       );
+      _sensorTimeout = Timer(const Duration(seconds: 3), () {
+        if (!_hasSensorData && _motionEnabled && !_reduceMotion) {
+          _motionStatus = '已开启，但暂未收到传感器数据；请检查设备传感器后重试。';
+          notifyListeners();
+        }
+      });
     } catch (error) {
       _motionStatus = '传感器启动失败：$error';
       _motionEnabled = false;
@@ -168,6 +185,8 @@ class VisualSettingsController extends ChangeNotifier {
   Future<void> _stopSensor() async {
     final subscription = _sensorSubscription;
     _sensorSubscription = null;
+    _sensorTimeout?.cancel();
+    _sensorTimeout = null;
     await subscription?.cancel();
     _hasSensorData = false;
     _motionOffset = Offset.zero;
@@ -187,6 +206,8 @@ class VisualSettingsController extends ChangeNotifier {
   void dispose() {
     _sensorSubscription?.cancel();
     _sensorSubscription = null;
+    _sensorTimeout?.cancel();
+    _sensorTimeout = null;
     super.dispose();
   }
 }

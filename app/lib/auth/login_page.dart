@@ -8,12 +8,12 @@ class LoginPage extends StatefulWidget {
   const LoginPage({
     required this.settings,
     required this.onAuthenticated,
-    this.authenticate,
+    required this.authenticate,
     super.key,
   });
   final VisualSettingsController settings;
   final ValueChanged<String> onAuthenticated;
-  final AdminAuthenticator? authenticate;
+  final AdminAuthenticator authenticate;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -21,7 +21,6 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _keyController = TextEditingController();
-  late final AdminAuthService _authService = AdminAuthService();
   bool _obscureKey = true;
   bool _busy = false;
   String? _message;
@@ -29,7 +28,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _keyController.dispose();
-    _authService.close();
     super.dispose();
   }
 
@@ -44,7 +42,7 @@ class _LoginPageState extends State<LoginPage> {
       _message = null;
     });
     try {
-      final token = await (widget.authenticate ?? _authService.login)(key);
+      final token = await widget.authenticate(key);
       if (!mounted) return;
       _keyController.clear();
       widget.onAuthenticated(token);

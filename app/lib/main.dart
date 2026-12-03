@@ -34,10 +34,10 @@ class _RongYinAppState extends State<RongYinApp> {
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF9BBCFF);
-    return AnimatedBuilder(
-      animation: settings,
-      builder: (context, _) {
-        final light = settings.themeMode == 'light';
+    return ValueListenableBuilder<String>(
+      valueListenable: settings.themeModeListenable,
+      builder: (context, themeMode, _) {
+        final light = themeMode == 'light';
         return MaterialApp(
           title: '绒音 RongYin',
           debugShowCheckedModeBanner: false,

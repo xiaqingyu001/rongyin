@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const RongYinApp());
 
@@ -7,7 +7,7 @@ class RongYinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF9BBcff);
+    const seed = Color(0xFF9BBCFF);
     return MaterialApp(
       title: '绒音 RongYin',
       debugShowCheckedModeBanner: false,

@@ -74,6 +74,18 @@ class VisualSettingsPage extends StatelessWidget {
                     value: settings.motionEnabled,
                     onChanged: settings.setMotionEnabled,
                   ),
+                  if (settings.motionEnabled && !settings.hasSensorData && !settings.reduceMotion)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 16, bottom: 10),
+                        child: TextButton.icon(
+                          onPressed: settings.retryMotionSensor,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('重新检测传感器'),
+                        ),
+                      ),
+                    ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   SwitchListTile(
                     secondary: const Icon(Icons.accessibility_new),

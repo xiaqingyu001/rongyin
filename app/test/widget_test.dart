@@ -78,7 +78,7 @@ void main() {
     await tester.pumpWidget(const RongYinApp());
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('绒音 RongYin'), findsOneWidget);
+    expect(find.text('绒音'), findsOneWidget);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
 
     await tester.tap(find.text('社区'));

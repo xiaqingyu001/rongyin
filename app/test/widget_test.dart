@@ -19,7 +19,7 @@ void main() {
 
     final clamped = MotionOffset.fromAcceleration(40, -40);
     expect(clamped.dx, closeTo(-34, 0.001));
-    expect(clamped.dy, closeTo(18, 0.001));
+    expect(clamped.dy, closeTo(34, 0.001));
   });
 
   test('motion setting persists and sensor stops when disabled', () async {
@@ -133,6 +133,7 @@ void main() {
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
 
     await tester.tap(find.text('关闭预览'));
     await tester.pump(const Duration(milliseconds: 300));

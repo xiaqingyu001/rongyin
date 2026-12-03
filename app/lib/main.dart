@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
@@ -20,19 +21,28 @@ class RongYinApp extends StatefulWidget {
 
 class _RongYinAppState extends State<RongYinApp> {
   late final VisualSettingsController settings;
+  late final AdminAuthService _authService;
   String? _adminAccessToken;
 
   @override
   void initState() {
     super.initState();
     settings = VisualSettingsController();
+    _authService = AdminAuthService();
     unawaited(settings.load());
   }
 
   @override
   void dispose() {
     settings.dispose();
+    _authService.close();
     super.dispose();
+  }
+
+  Future<void> _logout() async {
+    final token = _adminAccessToken;
+    setState(() => _adminAccessToken = null);
+    if (token != null) await _authService.logout(token);
   }
 
   @override
@@ -57,12 +67,12 @@ class _RongYinAppState extends State<RongYinApp> {
           home: _adminAccessToken == null
               ? LoginPage(
                   settings: settings,
-                  authenticate: widget.authenticate,
+                  authenticate: widget.authenticate ?? _authService.login,
                   onAuthenticated: (token) => setState(() => _adminAccessToken = token),
                 )
               : RongYinShell(
                   settings: settings,
-                  onLogout: () => setState(() => _adminAccessToken = null),
+                  onLogout: _logout,
                 ),
         );
       },

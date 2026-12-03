@@ -122,9 +122,13 @@ class VisualSettingsController extends ChangeNotifier {
 
   Future<void> setThemeMode(String mode) async {
     _themeMode = mode == 'light' ? 'light' : 'dark';
-    final prefs = _preferences ?? await SharedPreferences.getInstance();
-    _preferences = prefs;
-    await prefs.setString(_themeKey, _themeMode);
+    try {
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      _preferences = prefs;
+      await prefs.setString(_themeKey, _themeMode);
+    } catch (error) {
+      _motionStatus = '主题设置保存失败：$error';
+    }
     notifyListeners();
   }
 

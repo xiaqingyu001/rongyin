@@ -84,7 +84,8 @@ void main() {
     expect(find.text('注册暂未开放'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'test-admin-key');
     await tester.tap(find.text('管理员登录'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('绒音'), findsOneWidget);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);

@@ -1452,7 +1452,7 @@ function attachMotionListener(){
 }
 function handleDeviceOrientation(e){
  const gamma=e.gamma,beta=e.beta;
- if(!Number.isFinite(gamma)||!Number.isFinite(beta))return;
+ if($("reduceMotion").checked||!Number.isFinite(gamma)||!Number.isFinite(beta))return;
  motionX=Math.max(-35,Math.min(35,gamma));
  motionY=Math.max(-35,Math.min(35,beta));
  if(!motionHasData){
@@ -1475,8 +1475,14 @@ async function enableMotion(){
     return;
    }
   }
+  motionEnabled=true;
+  if($("reduceMotion").checked){
+   const saved=await saveMotionPreference(true);updateMotionButton();
+   $("motionStatus").textContent=saved.localSaved||saved.dbSaved?"已记住开启设置；减少动态效果期间暂停传感器。":("已开启，但保存失败："+(saved.error||"未知原因"));
+   return;
+  }
   attachMotionListener();
-  motionEnabled=true;const saved=await saveMotionPreference(true);updateMotionButton();
+  const saved=await saveMotionPreference(true);updateMotionButton();
   motionHasData=false;
   $("motionStatus").textContent=saved.localSaved||saved.dbSaved?"已开启并保存设置，正在等待传感器数据……":("已开启，但保存失败："+(saved.error||"未知原因"));
   setTimeout(()=>{

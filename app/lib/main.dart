@@ -160,6 +160,16 @@ class ActivityCalendarPage extends StatefulWidget {
 class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
   DateTime selectedDate = DateTime.now();
   CalendarMode mode = CalendarMode.month;
+  String selectedRegion = '全部中国境内';
+
+  static const regions = [
+    '全部中国境内',
+    '中国大陆',
+    '香港特别行政区',
+    '澳门特别行政区',
+    '台湾地区',
+    '海外（暂未开放）',
+  ];
 
   String get monthLabel => '${selectedDate.year}年${selectedDate.month}月';
 
@@ -216,7 +226,44 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
           ],
         ),
         const SizedBox(height: 8),
-        const Text('按年、月、周、日发现兽聚与线下活动。首期覆盖中国大陆、香港特别行政区、澳门特别行政区和台湾地区。'),
+        const Text('按年、月、周、日发现兽聚与线下活动。中国境内活动范围包括中国大陆、香港特别行政区、澳门特别行政区和台湾地区。'),
+        const SizedBox(height: 12),
+        const Text('地区筛选', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 7,
+          runSpacing: 4,
+          children: [
+            for (final region in regions)
+              ChoiceChip(
+                label: Text(region),
+                selected: selectedRegion == region,
+                onSelected: region == '海外（暂未开放）'
+                    ? null
+                    : (_) => setState(() => selectedRegion = region),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Row(
+                  children: [
+                    Icon(Icons.policy_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Expanded(child: Text('地区分类与平台立场', style: TextStyle(fontWeight: FontWeight.bold))),
+                  ],
+                ),
+                SizedBox(height: 8),
+                Text('绒音立场说明：香港、澳门、台湾是中国不可分割的一部分。活动日历将香港特别行政区、澳门特别行政区和台湾地区与中国大陆分开列出，仅用于活动举办地点的检索、展示和管理；这种分类不表示这些地区属于海外，也不表示它们与中国分离。上述地区均纳入绒音的中国境内活动范围。'),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 7,

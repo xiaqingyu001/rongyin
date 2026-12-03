@@ -11,7 +11,7 @@ class MotionOffset {
   static Offset fromAcceleration(double x, double y) {
     final horizontal = (x / 9.8).clamp(-1.0, 1.0).toDouble();
     final vertical = (y / 9.8).clamp(-1.0, 1.0).toDouble();
-    return Offset(-horizontal * 18, -vertical * 18);
+    return Offset(-horizontal * 34, -vertical * 34);
   }
 }
 
@@ -163,23 +163,19 @@ class VisualSettingsController extends ChangeNotifier {
           notifyListeners();
         },
         onError: (Object error) {
-          _motionStatus = '传感器连接失败：$error';
-          _motionEnabled = false;
+          _motionStatus = '传感器连接失败：$error。开启设置已保留，可重新检测。';
           _hasSensorData = false;
           _motionOffset = Offset.zero;
           _sensorTimeout?.cancel();
           _sensorSubscription = null;
-          unawaited(_saveBool(_motionKey, false));
           notifyListeners();
         },
         onDone: () {
-          _motionStatus = '传感器数据流已中断，请重新检测。';
-          _motionEnabled = false;
+          _motionStatus = '传感器数据流已中断，开启设置已保留，请重新检测。';
           _hasSensorData = false;
           _motionOffset = Offset.zero;
           _sensorTimeout?.cancel();
           _sensorSubscription = null;
-          unawaited(_saveBool(_motionKey, false));
           notifyListeners();
         },
         cancelOnError: true,
@@ -191,8 +187,7 @@ class VisualSettingsController extends ChangeNotifier {
         }
       });
     } catch (error) {
-      _motionStatus = '传感器启动失败：$error';
-      _motionEnabled = false;
+      _motionStatus = '传感器启动失败：$error。开启设置已保留，可重新检测。';
       _hasSensorData = false;
       _motionOffset = Offset.zero;
     }

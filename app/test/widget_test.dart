@@ -95,7 +95,8 @@ void main() {
     expect(find.text('Furry 社区'), findsWidgets);
 
     await tester.tap(find.byTooltip('外观与效果'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('外观与效果'), findsOneWidget);
     expect(find.text('重力感应'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -106,7 +107,8 @@ void main() {
     expect(find.text('统一窗口蒙版'), findsOneWidget);
 
     await tester.ensureVisible(find.text('预览蒙版效果'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsOneWidget);

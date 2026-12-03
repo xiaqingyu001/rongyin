@@ -1417,6 +1417,7 @@ $("reduceMotion").addEventListener("change",()=>{
  if(reduced){
   animationEnabled=false;meteors=[];motionX=0;motionY=0;
   ctx.clearRect(0,0,W,H);
+  motionEnableToken++;
   if(motionListenerAdded){
    window.removeEventListener("deviceorientation",handleDeviceOrientation);
    motionListenerAdded=false;
@@ -1425,8 +1426,10 @@ $("reduceMotion").addEventListener("change",()=>{
  }else{
   animationEnabled=true;drawSky();
   if(motionEnabled){
+   motionHasData=false;const token=++motionEnableToken;
    attachMotionListener();
    $("motionStatus").textContent="已恢复重力感应，正在等待传感器数据……";
+   waitForMotionData(token);
   }
  }
 });
@@ -1449,6 +1452,12 @@ function attachMotionListener(){
   window.addEventListener("deviceorientation",handleDeviceOrientation,{passive:true});
   motionListenerAdded=true;
  }
+}
+function waitForMotionData(token){
+ setTimeout(()=>{
+  if(token!==motionEnableToken||motionHasData||!motionEnabled)return;
+  $("motionStatus").textContent="已开启，但暂未收到倾斜数据。请确认系统传感器可用，并使用 HTTPS 页面在支持传感器的浏览器中打开。";
+ },2500);
 }
 function handleDeviceOrientation(e){
  const gamma=e.gamma,beta=e.beta;
@@ -1485,10 +1494,7 @@ async function enableMotion(){
   const saved=await saveMotionPreference(true);updateMotionButton();
   motionHasData=false;
   $("motionStatus").textContent=saved.localSaved||saved.dbSaved?"已开启并保存设置，正在等待传感器数据……":("已开启，但保存失败："+(saved.error||"未知原因"));
-  setTimeout(()=>{
-   if(token!==motionEnableToken||motionHasData)return;
-   $("motionStatus").textContent="浏览器没有返回倾斜数据。请确认系统传感器可用，并使用 HTTPS 页面在支持传感器的浏览器中打开。";
-  },2500);
+  waitForMotionData(token);
  }catch(e){
   $("motionStatus").textContent="开启失败："+(e&&e.message?e.message:"浏览器拒绝访问传感器");
  }

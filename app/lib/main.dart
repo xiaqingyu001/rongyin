@@ -42,7 +42,7 @@ class _RongYinShellState extends State<RongYinShell> {
       title: 'Furry 社区',
       description: '动态、评论、好友与兽设展示将在这里逐步迁移。',
     ),
-    const ActivityCalendarPage(),
+    ActivityCalendarPage(),
     FeaturePage(
       icon: Icons.graphic_eq,
       title: '创作工作站',
@@ -349,7 +349,7 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
     );
   }
 
-  Widget _weekdayHeader() => const Row(
+  Widget _weekdayHeader() => Row(
     children: [
       for (final day in ['一', '二', '三', '四', '五', '六', '日'])
         Expanded(child: Center(child: Padding(

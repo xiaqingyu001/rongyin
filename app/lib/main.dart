@@ -39,7 +39,7 @@ class _RongYinAppState extends State<RongYinApp> {
       builder: (context, themeMode, _) {
         final light = themeMode == 'light';
         return MaterialApp(
-          title: '绒音 RongYin',
+          title: '绒音',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
@@ -69,7 +69,7 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
 
-  static const titles = ['绒音 RongYin', 'Furry 社区', '活动日历', '创作工作站', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   static const pages = <Widget>[
     MusicHomePage(),
     FeaturePage(

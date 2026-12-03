@@ -44,6 +44,21 @@ class AdminAuthService {
     throw const AdminAuthException('服务器返回的登录凭据无效。');
   }
 
+  Future<void> logout(String token) async {
+    final base = _apiBaseUrl.trim();
+    if (base.isEmpty) return;
+    final uri = Uri.tryParse(base);
+    if (uri == null || !uri.hasAuthority) return;
+    try {
+      await _client.post(
+        uri.resolve('/api/v1/auth/logout'),
+        headers: {'authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // The local session is still cleared even if the network is unavailable.
+    }
+  }
+
   void close() => _client.close();
 }
 

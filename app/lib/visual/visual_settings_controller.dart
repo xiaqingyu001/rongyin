@@ -78,6 +78,13 @@ class VisualSettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> retryMotionSensor() async {
+    if (!_motionEnabled || _reduceMotion) return;
+    await _stopSensor();
+    _startSensor();
+    notifyListeners();
+  }
+
   Future<void> setMotionEnabled(bool enabled) async {
     _motionEnabled = enabled;
     _hasSensorData = false;
@@ -139,10 +146,10 @@ class VisualSettingsController extends ChangeNotifier {
   void _startSensor() {
     if (_sensorSubscription != null) return;
     _hasSensorData = false;
-    _motionStatus = '已开启，正在等待传感器数据……';
+    _motionStatus = '正在连接设备传感器……';
     _sensorTimeout?.cancel();
     try {
-      final stream = _sensorStreamFactory?.call() ?? accelerometerEventStream();
+      final stream = _sensorStreamFactory?.call() ??\n          accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval);
       _sensorSubscription = stream.listen(
         (event) {
           if (!_motionEnabled || _reduceMotion) return;
@@ -155,7 +162,7 @@ class VisualSettingsController extends ChangeNotifier {
           notifyListeners();
         },
         onError: (Object error) {
-          _motionStatus = '传感器不可用：$error';
+          _motionStatus = '传感器连接失败：$error';
           _motionEnabled = false;
           _hasSensorData = false;
           _motionOffset = Offset.zero;
@@ -165,7 +172,7 @@ class VisualSettingsController extends ChangeNotifier {
           notifyListeners();
         },
         onDone: () {
-          _motionStatus = '传感器连接已结束。';
+          _motionStatus = '传感器数据流已中断，请重新检测。';
           _motionEnabled = false;
           _hasSensorData = false;
           _motionOffset = Offset.zero;
@@ -176,9 +183,9 @@ class VisualSettingsController extends ChangeNotifier {
         },
         cancelOnError: true,
       );
-      _sensorTimeout = Timer(const Duration(seconds: 3), () {
+      _sensorTimeout = Timer(const Duration(seconds: 5), () {
         if (!_hasSensorData && _motionEnabled && !_reduceMotion) {
-          _motionStatus = '已开启，但暂未收到传感器数据；请检查设备传感器后重试。';
+          _motionStatus = '连接超时：尚未收到设备传感器数据。请重新检测；若持续失败，可能是系统未提供加速度传感器数据。';
           notifyListeners();
         }
       });

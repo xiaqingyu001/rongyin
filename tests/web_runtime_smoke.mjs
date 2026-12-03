@@ -128,14 +128,26 @@ try {
   await page.locator('nav [data-page="me"]').click();
   await page.locator('#themeSelect').selectOption('light');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+
+  // Visual effects are independently saved and restored.
+  await page.locator('#meteorToggle').uncheck();
+  await page.locator('#parallaxToggle').uncheck();
+  await page.locator('#reduceMotion').check();
+  assert.equal(await page.evaluate(() => localStorage.getItem('rongyin-visual-meteor')), '0');
+  assert.equal(await page.evaluate(() => localStorage.getItem('rongyin-visual-parallax')), '0');
+  assert.equal(await page.evaluate(() => localStorage.getItem('rongyin-visual-reduce-motion')), '1');
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#musicCount')?.textContent.includes('1'));
   assert.match(await page.locator('#musicCount').textContent(), /1 首/);
   assert.equal(await page.locator('#profileName').inputValue(), '绒音 CI 测试');
   assert.equal(await page.locator('#profileQQPublic').isChecked(), true);
+  assert.equal(await page.locator('#meteorToggle').isChecked(), false);
+  assert.equal(await page.locator('#parallaxToggle').isChecked(), false);
+  assert.equal(await page.locator('#reduceMotion').isChecked(), true);
+  assert.equal(await page.locator('html').getAttribute('data-reduce-motion'), 'true');
 
   assert.deepEqual(pageErrors, [], 'Unexpected uncaught browser errors');
-  console.log('Web runtime smoke tests passed: music import, playlists, community, profile privacy, friend demo, levels, achievements, creator controls, theme and reload persistence.');
+  console.log('Web runtime smoke tests passed: music import, playlists, community, profile privacy, friend demo, levels, achievements, creator controls, theme, visual effects and reload persistence.');
 } finally {
   await browser.close();
 }

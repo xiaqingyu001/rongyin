@@ -107,6 +107,8 @@ jobs:
       - working-directory: app
         run: flutter create --platforms=ios --org com.rongyin .
       - working-directory: app
+        run: python3 tool/patch_ios_info.py
+      - working-directory: app
         run: flutter pub get
       - working-directory: app
         run: flutter analyze --fatal-infos

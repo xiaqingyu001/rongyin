@@ -11,11 +11,13 @@
  --bg:#050609;--panel:#10131c;--panel2:#171d2b;
  --text:#f1f3fa;--muted:#929bad;--line:#272e3d;
  --accent:#9bbcff;--accent2:#b7a4ff;--input:#0b0e15;
+ --window-mask-bg:rgba(3,5,12,.54);--window-mask-blur:22px;--window-mask-saturation:145%;
 }
 [data-theme="light"]{
  --bg:#fff;--panel:#f5f6f9;--panel2:#e9edf4;
  --text:#151923;--muted:#687184;--line:#dce1e9;
  --accent:#426cae;--accent2:#7760ba;--input:#fff;
+ --window-mask-bg:rgba(30,38,55,.30);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -240,7 +242,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
  animation:maskFade .2s ease both
 }
 .modal-backdrop.open,.window-mask.open{display:flex}
-.app-dialog-backdrop{display:none;position:fixed;inset:0;z-index:200;padding:20px;align-items:center;justify-content:center;background:rgba(3,5,12,.56);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+.app-dialog-backdrop{display:none;position:fixed;inset:0;z-index:200;padding:20px;align-items:center;justify-content:center;background:var(--window-mask-bg);-webkit-backdrop-filter:blur(var(--window-mask-blur)) saturate(var(--window-mask-saturation));backdrop-filter:blur(var(--window-mask-blur)) saturate(var(--window-mask-saturation))}
 .app-dialog-backdrop.open{display:flex;animation:maskFade .18s ease both}
 .app-dialog-panel{width:min(100%,440px);max-height:82dvh;overflow:auto;padding:20px;border:1px solid color-mix(in srgb,var(--line) 65%,#fff 30%);border-radius:23px;background:color-mix(in srgb,var(--panel) 78%,transparent);-webkit-backdrop-filter:blur(28px) saturate(145%);backdrop-filter:blur(28px) saturate(145%);box-shadow:0 26px 100px #000b,inset 0 1px #ffffff20;animation:panelRise .2s ease both}
 .app-dialog-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:14px;margin:12px 0 16px}
@@ -289,7 +291,8 @@ dialog::backdrop{
 }
 @keyframes maskFade{from{opacity:0}to{opacity:1}}
 @keyframes panelRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 </style>
 </head>
 
@@ -1375,13 +1378,57 @@ function drawSky(){
  }
  if(animationEnabled)requestAnimationFrame(drawSky);
 }
-drawSky();
-$("meteorToggle").addEventListener("change",()=>{});
-$("parallaxToggle").addEventListener("change",()=>{});
+const VISUAL_STORAGE_KEYS={
+ meteor:"rongyin-visual-meteor",
+ parallax:"rongyin-visual-parallax",
+ reduceMotion:"rongyin-visual-reduce-motion"
+};
+function restoreVisualPreferences(){
+ try{
+  const meteor=localStorage.getItem(VISUAL_STORAGE_KEYS.meteor);
+  const parallax=localStorage.getItem(VISUAL_STORAGE_KEYS.parallax);
+  const reduce=localStorage.getItem(VISUAL_STORAGE_KEYS.reduceMotion);
+  $("meteorToggle").checked=meteor===null?true:meteor==="1";
+  $("parallaxToggle").checked=parallax===null?true:parallax==="1";
+  $("reduceMotion").checked=reduce==="1";
+ }catch(e){
+  $("meteorToggle").checked=true;$("parallaxToggle").checked=true;$("reduceMotion").checked=false;
+ }
+ document.documentElement.dataset.reduceMotion=$("reduceMotion").checked?"true":"false";
+}
+function saveVisualPreference(key,value){
+ try{localStorage.setItem(key,value?"1":"0")}catch(e){console.warn("视觉设置保存失败：",e)}
+}
+restoreVisualPreferences();
+animationEnabled=!$("reduceMotion").checked;
+if(animationEnabled)drawSky();else ctx.clearRect(0,0,W,H);
+$("meteorToggle").addEventListener("change",()=>{
+ saveVisualPreference(VISUAL_STORAGE_KEYS.meteor,$("meteorToggle").checked);
+ if(!$("meteorToggle").checked)meteors=[];
+});
+$("parallaxToggle").addEventListener("change",()=>{
+ saveVisualPreference(VISUAL_STORAGE_KEYS.parallax,$("parallaxToggle").checked);
+ if(!$("parallaxToggle").checked){motionX=0;motionY=0}
+});
 $("reduceMotion").addEventListener("change",()=>{
- if($("reduceMotion").checked){
-  ctx.clearRect(0,0,W,H);animationEnabled=false;
- }else if(!animationEnabled){animationEnabled=true;drawSky()}
+ const reduced=$("reduceMotion").checked;
+ saveVisualPreference(VISUAL_STORAGE_KEYS.reduceMotion,reduced);
+ document.documentElement.dataset.reduceMotion=reduced?"true":"false";
+ if(reduced){
+  animationEnabled=false;meteors=[];motionX=0;motionY=0;
+  ctx.clearRect(0,0,W,H);
+  if(motionListenerAdded){
+   window.removeEventListener("deviceorientation",handleDeviceOrientation);
+   motionListenerAdded=false;
+  }
+  if(motionEnabled)$("motionStatus").textContent="减少动态效果已开启，重力感应暂时暂停。";
+ }else{
+  animationEnabled=true;drawSky();
+  if(motionEnabled){
+   attachMotionListener();
+   $("motionStatus").textContent="已恢复重力感应，正在等待传感器数据……";
+  }
+ }
 });
 
 /* ---------- 设备方向传感器与星空视差 ---------- */
@@ -1469,9 +1516,6 @@ async function restoreMotionPreference(){
 }
 
 /* ---------- 设置初始化 ---------- */
-$("meteorToggle").checked=true;
-$("parallaxToggle").checked=true;
-$("reduceMotion").checked=false;
 resetBeat();renderSequencer();renderPiano();renderMixer();
 
 async function init(){

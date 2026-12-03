@@ -89,7 +89,7 @@ class _StarFieldPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final starPaint = Paint()
       ..color = (lightMode ? const Color(0xFF536783) : Colors.white)
-          .withOpacity(lightMode ? 0.16 : 0.34);
+          .withValues(alpha: lightMode ? 0.16 : 0.34);
     for (var index = 0; index < 54; index++) {
       final x = ((index * 173 + 41) % 997) / 997 * size.width;
       final y = ((index * 293 + 17) % 991) / 991 * size.height;
@@ -113,9 +113,9 @@ class _StarFieldPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: [
             (lightMode ? const Color(0xFF526A91) : const Color(0xFFDCE8FF))
-                .withOpacity(0.0),
+                .withValues(alpha: 0.0),
             (lightMode ? const Color(0xFF526A91) : const Color(0xFFDCE8FF))
-                .withOpacity(0.85),
+                .withValues(alpha: 0.85),
           ],
         ).createShader(Rect.fromPoints(end, start))
         ..strokeWidth = 1.5

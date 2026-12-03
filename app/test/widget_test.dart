@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/main.dart';
 import 'package:rongyin_app/visual/visual_settings_controller.dart';

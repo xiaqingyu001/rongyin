@@ -87,6 +87,30 @@ class _StarFieldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (offset != Offset.zero) {
+      final glowRect = Rect.fromCenter(
+        center: Offset(
+          size.width * 0.5 + offset.dx * 1.15,
+          size.height * 0.34 + offset.dy * 1.15,
+        ),
+        width: size.width * 0.82,
+        height: size.height * 0.54,
+      );
+      final glowColor = lightMode
+          ? const Color(0xFF8BA9D8)
+          : const Color(0xFF557FC4);
+      canvas.drawOval(
+        glowRect,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              glowColor.withValues(alpha: lightMode ? 0.09 : 0.13),
+              glowColor.withValues(alpha: 0),
+            ],
+          ).createShader(glowRect),
+      );
+    }
+
     final starPaint = Paint()
       ..color = (lightMode ? const Color(0xFF536783) : Colors.white)
           .withValues(alpha: lightMode ? 0.16 : 0.34);
@@ -95,8 +119,8 @@ class _StarFieldPainter extends CustomPainter {
       final y = ((index * 293 + 17) % 991) / 991 * size.height;
       final radius = 0.55 + (index % 4) * 0.28;
       canvas.drawCircle(
-        Offset(x + offset.dx * (0.25 + (index % 3) * 0.12),
-            y + offset.dy * (0.25 + (index % 3) * 0.12)),
+        Offset(x + offset.dx * (0.75 + (index % 3) * 0.20),
+            y + offset.dy * (0.75 + (index % 3) * 0.20)),
         radius,
         starPaint,
       );

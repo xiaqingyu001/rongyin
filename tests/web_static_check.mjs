@@ -21,4 +21,9 @@ for (const target of navTargets) assert.ok(pages.has(target), 'Navigation target
 
 assert.match(html, /RongYinLocalDB/, 'Expected the existing local database to remain intact');
 assert.match(html, /本地演示/, 'Local-only demo state must remain clearly labelled');
+assert.match(html, /VISUAL_STORAGE_KEYS/, 'Visual preferences must have stable storage keys');
+assert.match(html, /saveVisualPreference/, 'Visual preference changes must be persisted');
+assert.match(html, /--window-mask-blur/, 'Modal surfaces must share a mask blur token');
+assert.match(html, /window.removeEventListener\("deviceorientation",handleDeviceOrientation\)/, 'Motion listener must be removable');
+assert.doesNotMatch(html, /addEventListener\("change",\(\)=>\{\}\)/, 'Visual controls must not use empty handlers');
 console.log('Web static checks passed: ' + ids.length + ' unique IDs, ' + selectors.length + ' static DOM selectors, ' + navTargets.length + ' navigation targets.');

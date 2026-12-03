@@ -3,12 +3,15 @@ import 'package:http/http.dart' as http;
 
 /// The administrator key is verified by the server, never embedded in the app.
 class AdminAuthService {
-  AdminAuthService({http.Client? client}) : _client = client ?? http.Client();
-  static const apiBaseUrl = String.fromEnvironment('RONGYIN_API_BASE_URL');
+  AdminAuthService({http.Client? client, String? apiBaseUrl})
+      : _client = client ?? http.Client(),
+        _apiBaseUrl = apiBaseUrl ?? configuredApiBaseUrl;
+  static const configuredApiBaseUrl = String.fromEnvironment('RONGYIN_API_BASE_URL');
   final http.Client _client;
+  final String _apiBaseUrl;
 
   Future<String> login(String adminKey) async {
-    final base = apiBaseUrl.trim();
+    final base = _apiBaseUrl.trim();
     if (base.isEmpty) {
       throw const AdminAuthException('登录服务尚未部署。当前版本不会在客户端保存或验证管理员密钥。');
     }

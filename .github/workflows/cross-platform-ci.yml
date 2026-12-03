@@ -73,7 +73,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --debug; then
+            if flutter build apk --debug --dart-define=RONGYIN_PREVIEW_MODE=true; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -92,13 +92,13 @@ jobs:
       - name: Build separate Android ARM32 APK
         working-directory: app
         run: |
-          flutter build apk --debug --target-platform android-arm
+          flutter build apk --debug --dart-define=RONGYIN_PREVIEW_MODE=true --target-platform android-arm
           mkdir -p build/abi-apks
           cp build/app/outputs/flutter-apk/app-debug.apk build/abi-apks/app-rongyin-arm32-debug.apk
       - name: Build separate Android ARM64 APK
         working-directory: app
         run: |
-          flutter build apk --debug --target-platform android-arm64
+          flutter build apk --debug --dart-define=RONGYIN_PREVIEW_MODE=true --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-debug.apk build/abi-apks/app-rongyin-arm64-debug.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -123,7 +123,7 @@ jobs:
       - working-directory: app
         run: flutter test
       - working-directory: app
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=RONGYIN_PREVIEW_MODE=true
       - uses: actions/upload-artifact@v4
         with:
           name: rongyin-flutter-web-build
@@ -149,7 +149,7 @@ jobs:
       - working-directory: app
         run: flutter test
       - working-directory: app
-        run: flutter build ios --no-codesign
+        run: flutter build ios --no-codesign --dart-define=RONGYIN_PREVIEW_MODE=true
       - uses: actions/upload-artifact@v4
         with:
           name: rongyin-ios-app-unsigned

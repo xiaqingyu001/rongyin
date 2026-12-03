@@ -28,6 +28,7 @@ class VisualSettingsController extends ChangeNotifier {
 
   final Stream<AccelerometerEvent> Function()? _sensorStreamFactory;
   SharedPreferences? _preferences;
+  final ValueNotifier<String> _themeModeNotifier = ValueNotifier('dark');
   StreamSubscription<AccelerometerEvent>? _sensorSubscription;
   Timer? _sensorTimeout;
 
@@ -47,6 +48,7 @@ class VisualSettingsController extends ChangeNotifier {
   bool get parallaxEnabled => _parallaxEnabled;
   bool get reduceMotion => _reduceMotion;
   String get themeMode => _themeMode;
+  ValueListenable<String> get themeModeListenable => _themeModeNotifier;
   bool get hasSensorData => _hasSensorData;
   String get motionStatus => _motionStatus;
   Offset get motionOffset =>
@@ -61,6 +63,7 @@ class VisualSettingsController extends ChangeNotifier {
       _parallaxEnabled = prefs.getBool(_parallaxKey) ?? true;
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
       _themeMode = prefs.getString(_themeKey) == 'light' ? 'light' : 'dark';
+      _themeModeNotifier.value = _themeMode;
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
         _startSensor();
@@ -122,6 +125,7 @@ class VisualSettingsController extends ChangeNotifier {
 
   Future<void> setThemeMode(String mode) async {
     _themeMode = mode == 'light' ? 'light' : 'dark';
+    _themeModeNotifier.value = _themeMode;
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();
       _preferences = prefs;
@@ -212,6 +216,7 @@ class VisualSettingsController extends ChangeNotifier {
     _sensorSubscription = null;
     _sensorTimeout?.cancel();
     _sensorTimeout = null;
+    _themeModeNotifier.dispose();
     super.dispose();
   }
 }

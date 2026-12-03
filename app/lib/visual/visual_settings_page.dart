@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'visual_settings_controller.dart';
+import 'rongyin_modal.dart';
 
 class VisualSettingsPage extends StatelessWidget {
   const VisualSettingsPage({required this.settings, super.key});
@@ -141,72 +140,43 @@ class VisualSettingsPage extends StatelessWidget {
 }
 
 Future<void> showRongYinMaskPreview(BuildContext context) async {
-  await showGeneralDialog<void>(
+  await showRongYinDialog<void>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: '关闭蒙版预览',
-    barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (context, animation, secondaryAnimation) => Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: ColoredBox(color: Colors.black.withValues(alpha: 0.58)),
+    builder: (dialogContext) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 380),
+      child: Material(
+        color: Theme.of(dialogContext).colorScheme.surface,
+        elevation: 24,
+        borderRadius: BorderRadius.circular(26),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.layers_outlined, size: 32),
+              const SizedBox(height: 14),
+              const Text(
+                '统一蒙版预览',
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
               ),
-            ),
-          ),
-          Center(
-            child: SafeArea(
-              child: Container(
-                width: 360,
-                margin: const EdgeInsets.all(24),
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-                  boxShadow: const [
-                    BoxShadow(color: Colors.black54, blurRadius: 36, offset: Offset(0, 16)),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.layers_outlined, size: 30),
-                    const SizedBox(height: 12),
-                    const Text('统一蒙版预览', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    const Text('背景模糊、透明遮罩、圆角面板与柔和过渡动画将作为统一弹窗规范。'),
-                    const SizedBox(height: 18),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('关闭预览'),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 9),
+              const Text(
+                '现在看到的背景模糊与暗色遮罩，就是绒音统一弹窗的基础效果。后续页面弹窗应统一调用此组件，不再使用默认无遮罩弹窗。',
+              ),
+              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('关闭'),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-      return FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
-          child: child,
-        ),
-      );
-    },
   );
 }

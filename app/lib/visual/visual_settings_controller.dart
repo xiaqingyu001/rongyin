@@ -138,7 +138,7 @@ class VisualSettingsController extends ChangeNotifier {
     _motionStatus = '已开启，正在等待传感器数据……';
     _sensorTimeout?.cancel();
     try {
-      final stream = _sensorStreamFactory?.call() ?? accelerometerEvents;
+      final stream = _sensorStreamFactory?.call() ?? accelerometerEventStream();
       _sensorSubscription = stream.listen(
         (event) {
           if (!_motionEnabled || _reduceMotion) return;

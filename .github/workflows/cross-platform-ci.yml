@@ -80,6 +80,22 @@ jobs:
           name: app_rongyin
           path: app/build/app/outputs/flutter-apk/app_rongyin.apk
           if-no-files-found: error
+      - name: Build separate Android ARM32 APK
+        working-directory: app
+        run: |
+          flutter build apk --debug --target-platform android-arm
+          mkdir -p build/abi-apks
+          cp build/app/outputs/flutter-apk/app-debug.apk build/abi-apks/app-rongyin-arm32-debug.apk
+      - name: Build separate Android ARM64 APK
+        working-directory: app
+        run: |
+          flutter build apk --debug --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-debug.apk build/abi-apks/app-rongyin-arm64-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rongyin-android-abi-apks
+          path: app/build/abi-apks/*.apk
+          if-no-files-found: error
 
   flutter-web:
     runs-on: ubuntu-latest

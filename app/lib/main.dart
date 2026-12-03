@@ -1,31 +1,66 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'visual/rongyin_background.dart';
+import 'visual/visual_settings_controller.dart';
+import 'visual/visual_settings_page.dart';
 
 void main() => runApp(const RongYinApp());
 
-class RongYinApp extends StatelessWidget {
+class RongYinApp extends StatefulWidget {
   const RongYinApp({super.key});
+
+  @override
+  State<RongYinApp> createState() => _RongYinAppState();
+}
+
+class _RongYinAppState extends State<RongYinApp> {
+  late final VisualSettingsController settings;
+
+  @override
+  void initState() {
+    super.initState();
+    settings = VisualSettingsController();
+    unawaited(settings.load());
+  }
+
+  @override
+  void dispose() {
+    settings.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF9BBCFF);
-    return MaterialApp(
-      title: '绒音 RongYin',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF050609),
-      ),
-      home: const RongYinShell(),
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) {
+        final light = settings.themeMode == 'light';
+        return MaterialApp(
+          title: '绒音 RongYin',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: light ? Brightness.light : Brightness.dark,
+            ),
+            scaffoldBackgroundColor:
+                light ? const Color(0xFFF7F8FC) : const Color(0xFF050609),
+          ),
+          home: RongYinShell(settings: settings),
+        );
+      },
     );
   }
 }
 
 class RongYinShell extends StatefulWidget {
-  const RongYinShell({super.key});
+  const RongYinShell({required this.settings, super.key});
+
+  final VisualSettingsController settings;
 
   @override
   State<RongYinShell> createState() => _RongYinShellState();
@@ -55,22 +90,46 @@ class _RongYinShellState extends State<RongYinShell> {
     ),
   ];
 
+  void _openVisualSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VisualSettingsPage(settings: widget.settings),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(titles[selectedIndex])),
-      body: IndexedStack(index: selectedIndex, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) => setState(() => selectedIndex = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
-          NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
-          NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
-        ],
-      ),
+    return Stack(
+      children: [
+        Positioned.fill(child: RongYinBackground(settings: widget.settings)),
+        Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            title: Text(titles[selectedIndex]),
+            backgroundColor: Colors.transparent,
+            actions: [
+              IconButton(
+                tooltip: '外观与效果',
+                onPressed: _openVisualSettings,
+                icon: const Icon(Icons.tune),
+              ),
+            ],
+          ),
+          body: IndexedStack(index: selectedIndex, children: pages),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (index) => setState(() => selectedIndex = index),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
+              NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
+              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
+              NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
+              NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

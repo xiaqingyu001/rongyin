@@ -20,6 +20,7 @@ class RongYinApp extends StatefulWidget {
 }
 
 class _RongYinAppState extends State<RongYinApp> {
+  static const bool _previewMode = bool.fromEnvironment('RONGYIN_PREVIEW_MODE');
   late final VisualSettingsController settings;
   late final AdminAuthService _authService;
   late final Future<void> _boot;
@@ -77,6 +78,13 @@ class _RongYinAppState extends State<RongYinApp> {
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const RongYinSplashPage();
+              }
+              if (_previewMode) {
+                return RongYinShell(
+                  settings: settings,
+                  onLogout: _logout,
+                  previewMode: true,
+                );
               }
               return _adminAccessToken == null
                   ? LoginPage(
@@ -196,10 +204,11 @@ class RongYinMark extends StatelessWidget {
 }
 
 class RongYinShell extends StatefulWidget {
-  const RongYinShell({required this.settings, required this.onLogout, super.key});
+  const RongYinShell({required this.settings, required this.onLogout, this.previewMode = false, super.key});
 
   final VisualSettingsController settings;
   final VoidCallback onLogout;
+  final bool previewMode;
 
   @override
   State<RongYinShell> createState() => _RongYinShellState();
@@ -248,11 +257,12 @@ class _RongYinShellState extends State<RongYinShell> {
             title: Text(titles[selectedIndex]),
             backgroundColor: Colors.transparent,
             actions: [
-              IconButton(
-                tooltip: '退出管理员登录',
-                onPressed: widget.onLogout,
-                icon: const Icon(Icons.logout),
-              ),
+              if (!widget.previewMode)
+                IconButton(
+                  tooltip: '退出管理员登录',
+                  onPressed: widget.onLogout,
+                  icon: const Icon(Icons.logout),
+                ),
               IconButton(
                 tooltip: '外观与效果',
                 onPressed: _openVisualSettings,
@@ -260,7 +270,26 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
             ],
           ),
-          body: IndexedStack(index: selectedIndex, children: pages),
+          body: Column(
+            children: [
+              if (widget.previewMode)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: Text(
+                    '内部预览模式 · 登录服务与云端数据尚未接入',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              Expanded(child: IndexedStack(index: selectedIndex, children: pages)),
+            ],
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => setState(() => selectedIndex = index),

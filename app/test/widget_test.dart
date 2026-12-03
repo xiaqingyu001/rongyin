@@ -86,8 +86,13 @@ void main() {
 
     await tester.tap(find.byTooltip('外观与效果'));
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('统一窗口蒙版'), findsOneWidget);
     expect(find.text('重力感应'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('预览蒙版效果'),
+      320,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('统一窗口蒙版'), findsOneWidget);
 
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));

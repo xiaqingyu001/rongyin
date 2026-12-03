@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#050609">
 <title>绒音 RongYin v0.7.2</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='25' fill='%231b2c4b'/%3E%3Cg fill='%23dce8ff'%3E%3Cellipse cx='29' cy='31' rx='10' ry='13'/%3E%3Cellipse cx='49' cy='23' rx='10' ry='13'/%3E%3Cellipse cx='68' cy='32' rx='10' ry='13'/%3E%3Cpath d='M20 61c0-13 13-23 30-23s30 10 30 23c0 10-9 16-19 12-7-3-15-3-22 0-10 4-19-2-19-12z'/%3E%3C/g%3E%3Cpath d='M71 48V19c0-5 4-8 9-8v28c6-2 10 2 10 8 0 7-6 12-12 12-5 0-8-4-7-11z' fill='%239bbcff'/%3E%3C/svg%3E">
 <style>
 :root{
  --bg:#050609;--panel:#10131c;--panel2:#171d2b;
@@ -293,11 +294,41 @@ dialog::backdrop{
 @keyframes panelRise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html[data-reduce-motion="true"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.launch-splash{
+ position:fixed;inset:0;z-index:9999;display:grid;place-items:center;
+ background:#080b13;color:#f1f4ff;opacity:1;visibility:visible;
+ transition:opacity .18s ease,visibility .18s ease
+}
+.launch-splash.leaving{opacity:0;visibility:hidden;pointer-events:none}
+.launch-splash-inner{display:flex;flex-direction:column;align-items:center;gap:10px}
+.launch-mark{
+ width:76px;height:76px;border-radius:23px;display:grid;place-items:center;
+ position:relative;color:#fff;font-size:39px;
+ background:linear-gradient(140deg,#243d68,#55416f);
+ border:1px solid #9bbcff99;
+ box-shadow:0 0 34px #789bdf40;
+ animation:launchFloat .62s cubic-bezier(.2,.8,.2,1) both
+}
+.launch-mark .note{position:absolute;right:8px;bottom:5px;font-size:23px;color:#c8d9ff}
+.launch-name{font-size:24px;font-weight:800;letter-spacing:5px}
+.launch-tagline{font-size:11px;letter-spacing:1.5px;color:#aebbd4}
+.launch-line{width:32px;height:2px;margin-top:8px;border-radius:3px;background:linear-gradient(90deg,#9bbcff,#c5b5ff);animation:launchLine .55s ease both}
+@keyframes launchFloat{from{opacity:0;transform:translateY(7px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes launchLine{from{transform:scaleX(.25);opacity:.35}to{transform:scaleX(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.launch-mark,.launch-line{animation:none!important}.launch-splash{transition:none}}
 </style>
 </head>
 
 <body>
 <canvas id="sky"></canvas>
+<div class="launch-splash" id="launchSplash" aria-label="绒音正在启动">
+ <div class="launch-splash-inner">
+  <div class="launch-mark" aria-hidden="true">🐾<span class="note">♪</span></div>
+  <div class="launch-name">绒音</div>
+  <div class="launch-tagline">让音乐，自由生长。</div>
+  <div class="launch-line"></div>
+ </div>
+</div>
 
 <header class="app-header">
  <div class="brand"><div class="brand-logo">🐾♪</div>绒音</div>
@@ -1541,6 +1572,14 @@ async function init(){
  }
 }
 init();
+</script>
+<script>
+window.addEventListener("load",()=>{
+ const splash=document.getElementById("launchSplash");
+ if(!splash)return;
+ window.setTimeout(()=>splash.classList.add("leaving"),420);
+ window.setTimeout(()=>splash.remove(),650);
+},{once:true});
 </script>
 </body>
 </html>

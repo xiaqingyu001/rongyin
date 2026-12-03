@@ -32,7 +32,7 @@ void main() {
     expect(settings.motionEnabled, isFalse);
     await settings.setMotionEnabled(true);
     expect(settings.motionEnabled, isTrue);
-    expect(settings.motionStatus, contains('等待'));
+    expect(settings.motionStatus, contains('连接'));
 
     events.add(AccelerometerEvent(4.9, 0, 9.8, DateTime.now()));
     await Future<void>.delayed(Duration.zero);

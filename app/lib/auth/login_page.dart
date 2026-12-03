@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import '../visual/rongyin_background.dart';
 import '../visual/visual_settings_controller.dart';
 import 'admin_auth_service.dart';
 
@@ -63,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       body: Stack(
         children: [
-          Positioned.fill(child: _LoginBackdrop()),
+          Positioned.fill(child: RongYinBackground(settings: widget.settings)),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -102,7 +105,7 @@ class _LoginPageState extends State<LoginPage> {
                             autocorrect: false,
                             enableSuggestions: false,
                             textInputAction: TextInputAction.done,
-                            onSubmitted: (_) { if (!_busy) _login(); },
+                            onSubmitted: (_) { if (!_busy) unawaited(_login()); },
                             decoration: InputDecoration(
                               hintText: '输入管理员密钥',
                               prefixIcon: const Icon(Icons.key_outlined),
@@ -162,24 +165,3 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-class _LoginBackdrop extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: Theme.of(context).brightness == Brightness.dark
-            ? const [Color(0xFF101522), Color(0xFF050609), Color(0xFF15101F)]
-            : const [Color(0xFFEAF0FF), Color(0xFFF8F9FC), Color(0xFFF4ECFF)],
-      ),
-    ),
-    child: Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: const EdgeInsets.all(34),
-        child: Icon(Icons.music_note, size: 150, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.06)),
-      ),
-    ),
-  );
-}

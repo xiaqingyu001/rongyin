@@ -3,11 +3,13 @@ description: RongYin cross-platform music and creator community app.
 publish_to: 'none'
 version: 0.1.0+1
 environment:
-  sdk: '>=3.4.0 <4.0.0'
+  sdk: '>=3.5.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.0.0
+  sensors_plus: ^7.1.1
+  shared_preferences: ^2.5.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

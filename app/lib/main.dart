@@ -11,16 +11,17 @@ import 'visual/visual_settings_page.dart';
 void main() => runApp(const RongYinApp());
 
 class RongYinApp extends StatefulWidget {
-  const RongYinApp({this.authenticate, super.key});
+  const RongYinApp({this.authenticate, this.previewMode, super.key});
 
   final AdminAuthenticator? authenticate;
+  final bool? previewMode;
 
   @override
   State<RongYinApp> createState() => _RongYinAppState();
 }
 
 class _RongYinAppState extends State<RongYinApp> {
-  static const bool _previewMode = bool.fromEnvironment('RONGYIN_PREVIEW_MODE');
+  late bool _previewMode;
   late final VisualSettingsController settings;
   late final AdminAuthService _authService;
   late final Future<void> _boot;
@@ -29,6 +30,7 @@ class _RongYinAppState extends State<RongYinApp> {
   @override
   void initState() {
     super.initState();
+    _previewMode = widget.previewMode ?? const bool.fromEnvironment('RONGYIN_PREVIEW_MODE');
     settings = VisualSettingsController();
     _authService = AdminAuthService();
     _boot = _prepareApp();
@@ -84,6 +86,7 @@ class _RongYinAppState extends State<RongYinApp> {
                   settings: settings,
                   onLogout: _logout,
                   previewMode: true,
+                  onExitPreview: () => setState(() => _previewMode = false),
                 );
               }
               return _adminAccessToken == null
@@ -204,11 +207,12 @@ class RongYinMark extends StatelessWidget {
 }
 
 class RongYinShell extends StatefulWidget {
-  const RongYinShell({required this.settings, required this.onLogout, this.previewMode = false, super.key});
+  const RongYinShell({required this.settings, required this.onLogout, this.previewMode = false, this.onExitPreview, super.key});
 
   final VisualSettingsController settings;
   final VoidCallback onLogout;
   final bool previewMode;
+  final VoidCallback? onExitPreview;
 
   @override
   State<RongYinShell> createState() => _RongYinShellState();
@@ -257,7 +261,13 @@ class _RongYinShellState extends State<RongYinShell> {
             title: Text(titles[selectedIndex]),
             backgroundColor: Colors.transparent,
             actions: [
-              if (!widget.previewMode)
+              if (widget.previewMode)
+                IconButton(
+                  tooltip: '退出预览模式',
+                  onPressed: widget.onExitPreview,
+                  icon: const Icon(Icons.visibility_off_outlined),
+                )
+              else
                 IconButton(
                   tooltip: '退出管理员登录',
                   onPressed: widget.onLogout,
@@ -270,26 +280,7 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
             ],
           ),
-          body: Column(
-            children: [
-              if (widget.previewMode)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  color: Theme.of(context).colorScheme.tertiaryContainer,
-                  child: Text(
-                    '内部预览模式 · 登录服务与云端数据尚未接入',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              Expanded(child: IndexedStack(index: selectedIndex, children: pages)),
-            ],
-          ),
+          body: IndexedStack(index: selectedIndex, children: pages),
           bottomNavigationBar: NavigationBar(
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) => setState(() => selectedIndex = index),

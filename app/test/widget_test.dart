@@ -75,6 +75,8 @@ void main() {
 
   testWidgets('app opens visual settings and previews the unified mask',
       (tester) async {
+    // Disable the perpetual meteor ticker so pumpAndSettle can complete deterministically.
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(RongYinApp(authenticate: (_) async => 'test-admin-token'));
     await tester.pump(const Duration(milliseconds: 100));
 

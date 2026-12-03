@@ -211,12 +211,12 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
             ),
             const Chip(
               avatar: Icon(Icons.location_on_outlined, size: 16),
-              label: Text('中国大陆'),
+              label: Text('中国境内活动'),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text('按年、月、周、日发现兽聚与线下活动。首期仅展示中国大陆活动。'),
+        const Text('按年、月、周、日发现兽聚与线下活动。首期覆盖中国大陆、香港特别行政区、澳门特别行政区和台湾地区。'),
         const SizedBox(height: 16),
         Wrap(
           spacing: 7,

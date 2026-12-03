@@ -128,8 +128,8 @@ class VisualSettingsPage extends StatelessWidget {
   }
 }
 
-Future<void> showRongYinMaskPreview(BuildContext context) {
-  return showGeneralDialog<void>(
+Future<void> showRongYinMaskPreview(BuildContext context) async {
+  await showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: '关闭蒙版预览',
@@ -143,7 +143,7 @@ Future<void> showRongYinMaskPreview(BuildContext context) {
             child: ClipRect(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: ColoredBox(color: Colors.black.withOpacity(0.58)),
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.58)),
               ),
             ),
           ),
@@ -154,9 +154,9 @@ Future<void> showRongYinMaskPreview(BuildContext context) {
                 margin: const EdgeInsets.all(24),
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface.withOpacity(0.94),
+                  color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(0.18)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                   boxShadow: const [
                     BoxShadow(color: Colors.black54, blurRadius: 36, offset: Offset(0, 16)),
                   ],

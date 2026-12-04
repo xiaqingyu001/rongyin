@@ -56,7 +56,11 @@ class _RongYinBackgroundState extends State<RongYinBackground>
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: AnimatedBuilder(
-        animation: Listenable.merge([_meteorAnimation, widget.settings]),
+        animation: Listenable.merge([
+          _meteorAnimation,
+          widget.settings,
+          widget.settings.motionOffsetListenable,
+        ]),
         builder: (context, _) => CustomPaint(
           painter: _StarFieldPainter(
             offset: widget.settings.motionOffset,

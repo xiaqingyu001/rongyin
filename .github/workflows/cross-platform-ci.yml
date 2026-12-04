@@ -95,11 +95,11 @@ jobs:
           done
           exit 1
       - name: Rename APK for delivery
-        run: cp app/build/app/outputs/flutter-apk/app-debug.apk app/build/app/outputs/flutter-apk/app_rongyin.apk
+        run: cp app/build/app/outputs/flutter-apk/app-debug.apk app/build/app/outputs/flutter-apk/app_rongyin_v0.72.apk
       - uses: actions/upload-artifact@v4
         with:
           name: rongyin-android-v0.72
-          path: app/build/app/outputs/flutter-apk/app_rongyin.apk
+          path: app/build/app/outputs/flutter-apk/app_rongyin_v0.72.apk
           if-no-files-found: error
       - name: Build separate Android ARM32 APK
         working-directory: app

@@ -668,7 +668,7 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
       for (final day in ['一', '二', '三', '四', '五', '六', '日'])
         Expanded(child: Center(child: Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text(day, style: TextStyle(fontSize: 12, color: Colors.grey)),
+          child: Text(day, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ))),
     ],
   );
@@ -682,7 +682,7 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
           leading: CircleAvatar(child: Text('${date.day}')),
           title: Text(['星期一','星期二','星期三','星期四','星期五','星期六','星期日'][index]),
           subtitle: Text(_dateLabel(date)),
-          trailing: const Text('暂无已核实活动', style: TextStyle(fontSize: 11, color: Colors.grey)),
+          trailing: Text('暂无已核实活动', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           onTap: () => chooseDate(date),
         );
       }),
@@ -694,12 +694,12 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: const [
-          Icon(Icons.event_busy_outlined, size: 38, color: Colors.grey),
+          Icon(Icons.event_busy_outlined, size: 38, color: Theme.of(context).colorScheme.onSurfaceVariant),
           SizedBox(height: 10),
           Text('暂无已核实的兽聚活动'),
           SizedBox(height: 5),
           Text('活动数据接入后，这里会显示举办地点、时间和主办方。',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
     );

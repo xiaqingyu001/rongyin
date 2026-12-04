@@ -59,6 +59,18 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter create --platforms=android --org com.rongyin .
+      - name: Restore persistent internal-test Android signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rongyin-android-debug-signing-v1
+      - name: Initialize internal-test signing key when first building
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=RongYin Internal Test,O=RongYin,C=CN"
+          fi
+          chmod 600 "$HOME/.android/debug.keystore"
       - name: Set Android app display name
         working-directory: app
         run: sed -i 's/android:label="rongyin_app"/android:label="绒音"/' android/app/src/main/AndroidManifest.xml

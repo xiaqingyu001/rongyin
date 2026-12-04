@@ -6,6 +6,7 @@ Future<T?> showRongYinDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool maskEnabled = true,
 }) {
   return showGeneralDialog<T>(
     context: context,
@@ -17,16 +18,17 @@ Future<T?> showRongYinDialog<T>({
       type: MaterialType.transparency,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.48),
+          if (maskEnabled)
+            Positioned.fill(
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.48),
+                  ),
                 ),
               ),
             ),
-          ),
           Center(
             child: SafeArea(
               child: Padding(

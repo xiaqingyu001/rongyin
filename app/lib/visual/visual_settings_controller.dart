@@ -25,18 +25,23 @@ class VisualSettingsController extends ChangeNotifier {
   static const _parallaxKey = 'visual.parallax.enabled';
   static const _reduceMotionKey = 'visual.reduce_motion';
   static const _themeKey = 'visual.theme';
+  static const _maskKey = 'visual.mask.enabled';
 
   final Stream<AccelerometerEvent> Function()? _sensorStreamFactory;
   SharedPreferences? _preferences;
   final ValueNotifier<String> _themeModeNotifier = ValueNotifier('dark');
   StreamSubscription<AccelerometerEvent>? _sensorSubscription;
   Timer? _sensorTimeout;
+  Timer? _motionFrameTimer;
+  Offset _pendingMotionOffset = Offset.zero;
+  final ValueNotifier<Offset> _motionOffsetNotifier = ValueNotifier(Offset.zero);
 
   bool _loaded = false;
   bool _motionEnabled = false;
   bool _meteorEnabled = true;
   bool _parallaxEnabled = true;
   bool _reduceMotion = false;
+  bool _maskEnabled = true;
   String _themeMode = 'dark';
   bool _hasSensorData = false;
   String _motionStatus = '重力感应尚未启用。';
@@ -49,6 +54,8 @@ class VisualSettingsController extends ChangeNotifier {
   bool get reduceMotion => _reduceMotion;
   String get themeMode => _themeMode;
   ValueListenable<String> get themeModeListenable => _themeModeNotifier;
+  ValueListenable<Offset> get motionOffsetListenable => _motionOffsetNotifier;
+  bool get maskEnabled => _maskEnabled;
   bool get hasSensorData => _hasSensorData;
   String get motionStatus => _motionStatus;
   Offset get motionOffset =>
@@ -63,6 +70,7 @@ class VisualSettingsController extends ChangeNotifier {
       _parallaxEnabled = prefs.getBool(_parallaxKey) ?? true;
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
       _themeMode = prefs.getString(_themeKey) == 'light' ? 'light' : 'dark';
+      _maskEnabled = prefs.getBool(_maskKey) ?? true;
       _themeModeNotifier.value = _themeMode;
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
@@ -98,6 +106,12 @@ class VisualSettingsController extends ChangeNotifier {
           : '重力感应已关闭，设置已保存。';
     }
     await _saveBool(_motionKey, _motionEnabled);
+    notifyListeners();
+  }
+
+  Future<void> setMaskEnabled(bool enabled) async {
+    _maskEnabled = enabled;
+    await _saveBool(_maskKey, enabled);
     notifyListeners();
   }
 
@@ -154,18 +168,22 @@ class VisualSettingsController extends ChangeNotifier {
       _sensorSubscription = stream.listen(
         (event) {
           if (!_motionEnabled || _reduceMotion) return;
-          _motionOffset = MotionOffset.fromAcceleration(event.x, event.y);
+          _pendingMotionOffset = MotionOffset.fromAcceleration(event.x, event.y);
           _sensorTimeout?.cancel();
           if (!_hasSensorData) {
             _hasSensorData = true;
             _motionStatus = '重力感应已连接。';
+            notifyListeners();
           }
-          notifyListeners();
         },
         onError: (Object error) {
           _motionStatus = '传感器连接失败：$error。开启设置已保留，可重新检测。';
           _hasSensorData = false;
           _motionOffset = Offset.zero;
+          _pendingMotionOffset = Offset.zero;
+          _motionOffsetNotifier.value = Offset.zero;
+          _motionFrameTimer?.cancel();
+          _motionFrameTimer = null;
           _sensorTimeout?.cancel();
           _sensorSubscription = null;
           notifyListeners();
@@ -180,6 +198,18 @@ class VisualSettingsController extends ChangeNotifier {
         },
         cancelOnError: true,
       );
+      _motionFrameTimer ??= Timer.periodic(const Duration(milliseconds: 33), (_) {
+        if (!_motionEnabled || _reduceMotion || !_parallaxEnabled) return;
+        final current = _motionOffset;
+        final target = _pendingMotionOffset;
+        final next = Offset(
+          current.dx + (target.dx - current.dx) * 0.28,
+          current.dy + (target.dy - current.dy) * 0.28,
+        );
+        if ((next - current).distance < 0.35) return;
+        _motionOffset = next;
+        _motionOffsetNotifier.value = next;
+      });
       _sensorTimeout = Timer(const Duration(seconds: 5), () {
         if (!_hasSensorData && _motionEnabled && !_reduceMotion) {
           _motionStatus = '连接超时：尚未收到设备传感器数据。请重新检测；若持续失败，可能是系统未提供加速度传感器数据。';
@@ -201,6 +231,10 @@ class VisualSettingsController extends ChangeNotifier {
     await subscription?.cancel();
     _hasSensorData = false;
     _motionOffset = Offset.zero;
+    _pendingMotionOffset = Offset.zero;
+    _motionOffsetNotifier.value = Offset.zero;
+    _motionFrameTimer?.cancel();
+    _motionFrameTimer = null;
   }
 
   Future<void> _saveBool(String key, bool value) async {
@@ -219,6 +253,9 @@ class VisualSettingsController extends ChangeNotifier {
     _sensorSubscription = null;
     _sensorTimeout?.cancel();
     _sensorTimeout = null;
+    _motionFrameTimer?.cancel();
+    _motionFrameTimer = null;
+    _motionOffsetNotifier.dispose();
     _themeModeNotifier.dispose();
     super.dispose();
   }

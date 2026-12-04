@@ -87,7 +87,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
     try {
       final bytes = _renderWav(drums: drums);
       final directory = await getTemporaryDirectory();
-      final wav = File(directory.path + '/rongyin_preview_' + DateTime.now().microsecondsSinceEpoch.toString() + '.wav');
+      final wav = File('${directory.path}/rongyin_preview_${DateTime.now().microsecondsSinceEpoch}.wav');
       await wav.writeAsBytes(bytes, flush: true);
       await _player.setFilePath(wav.path);
       await _player.play();
@@ -209,7 +209,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
             Row(children: [
               SizedBox(width: 42, child: Text(_names[row], style: const TextStyle(fontSize: 11))),
               Expanded(child: Slider(value: _volumes[row], min: 0, max: 1, onChanged: (v) => setState(() { _volumes[row] = v; }))),
-              SizedBox(width: 34, child: Text((_volumes[row] * 100).round().toString() + '%')),
+              SizedBox(width: 34, child: Text('${(_volumes[row] * 100).round()}%')),
             ]),
           FilledButton.icon(onPressed: _rendering ? null : () => _playSequence(drums: true), icon: const Icon(Icons.play_arrow), label: const Text('试听鼓机')),
         ]))),

@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -299,7 +299,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Future<void> _addToPlaylist(MusicTrack track) async {
     if (_playlists.isEmpty) {
       await _createPlaylist();
-      if (_playlists.isEmpty) return;
+      if (!mounted || _playlists.isEmpty) return;
     }
     final selected = await showDialog<int>(
       context: context,

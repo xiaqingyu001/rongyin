@@ -74,6 +74,22 @@ void main() {
     await events.close();
   });
 
+  test('mask preference can be toggled and persists locally', () async {
+    final settings = VisualSettingsController();
+    await settings.load();
+    expect(settings.maskEnabled, isTrue);
+    await settings.setMaskEnabled(false);
+    expect(settings.maskEnabled, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('visual.mask.enabled'), isFalse);
+    settings.dispose();
+
+    final restored = VisualSettingsController();
+    await restored.load();
+    expect(restored.maskEnabled, isFalse);
+    restored.dispose();
+  });
+
   test('visual settings are restored from local preferences', () async {
     SharedPreferences.setMockInitialValues({
       'visual.motion.enabled': true,
@@ -135,9 +151,19 @@ void main() {
     expect(find.text('启用蒙版效果'), findsOneWidget);
     final maskSwitch = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '启用蒙版效果'));
     expect(maskSwitch.value, isTrue);
+    await tester.tap(find.text('启用蒙版效果'));
+    await tester.pump();
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+
+    await tester.tap(find.text('关闭'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('启用蒙版效果'));
+    await tester.pump();
+    await tester.tap(find.text('预览蒙版效果'));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(BackdropFilter), findsOneWidget);
 
     await tester.tap(find.text('关闭'));

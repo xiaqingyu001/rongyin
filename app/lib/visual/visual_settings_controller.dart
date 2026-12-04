@@ -75,7 +75,6 @@ class VisualSettingsController extends ChangeNotifier {
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
         _startSensor();
-        if (!_motionEnabled) await _saveBool(_motionKey, false);
       } else if (_motionEnabled) {
         _motionStatus = '已记住开启设置；减少动态效果期间暂停传感器。';
       }
@@ -123,7 +122,11 @@ class VisualSettingsController extends ChangeNotifier {
 
   Future<void> setParallaxEnabled(bool enabled) async {
     _parallaxEnabled = enabled;
-    if (!enabled) _motionOffset = Offset.zero;
+    if (!enabled) {
+      _motionOffset = Offset.zero;
+      _pendingMotionOffset = Offset.zero;
+      _motionOffsetNotifier.value = Offset.zero;
+    }
     await _saveBool(_parallaxKey, enabled);
     notifyListeners();
   }
@@ -132,6 +135,7 @@ class VisualSettingsController extends ChangeNotifier {
     _reduceMotion = enabled;
     if (enabled) {
       _motionOffset = Offset.zero;
+      _motionOffsetNotifier.value = Offset.zero;
       await _stopSensor();
       if (_motionEnabled) {
         _motionStatus = '减少动态效果已开启，重力感应暂时暂停。';
@@ -192,6 +196,10 @@ class VisualSettingsController extends ChangeNotifier {
           _motionStatus = '传感器数据流已中断，开启设置已保留，请重新检测。';
           _hasSensorData = false;
           _motionOffset = Offset.zero;
+          _pendingMotionOffset = Offset.zero;
+          _motionOffsetNotifier.value = Offset.zero;
+          _motionFrameTimer?.cancel();
+          _motionFrameTimer = null;
           _sensorTimeout?.cancel();
           _sensorSubscription = null;
           notifyListeners();

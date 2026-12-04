@@ -1,0 +1,603 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'music_file_store.dart';
+
+class MusicTrack {
+  const MusicTrack({
+    required this.id,
+    required this.name,
+    required this.location,
+    required this.size,
+    required this.importedAt,
+  });
+
+  final String id;
+  final String name;
+  final String location;
+  final int size;
+  final int importedAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'location': location,
+        'size': size,
+        'importedAt': importedAt,
+      };
+
+  factory MusicTrack.fromJson(Map<String, dynamic> json) => MusicTrack(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '未命名音频',
+        location: json['location'] as String,
+        size: (json['size'] as num?)?.toInt() ?? 0,
+        importedAt: (json['importedAt'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class MusicHomePage extends StatefulWidget {
+  const MusicHomePage({super.key});
+
+  @override
+  State<MusicHomePage> createState() => _MusicHomePageState();
+}
+
+class _MusicHomePageState extends State<MusicHomePage> {
+  static const _tracksKey = 'rongyin.music.tracks.v1';
+  static const _favoritesKey = 'rongyin.music.favorites.v1';
+  static const _playlistsKey = 'rongyin.music.playlists.v1';
+  static const _historyKey = 'rongyin.music.history.v1';
+
+  final AudioPlayer _player = AudioPlayer();
+  final TextEditingController _searchController = TextEditingController();
+  final List<MusicTrack> _tracks = [];
+  final Set<String> _favorites = {};
+  final List<Map<String, dynamic>> _playlists = [];
+  final List<String> _history = [];
+
+  bool _loaded = false;
+  bool _importing = false;
+  String _status = '';
+  String _filter = '全部';
+  String? _playingId;
+  String? _error;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLibrary();
+    _player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed) {
+        _playNext();
+      }
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _loadLibrary() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawTracks = prefs.getString(_tracksKey);
+      if (rawTracks != null) {
+        final decoded = jsonDecode(rawTracks) as List<dynamic>;
+        _tracks
+          ..clear()
+          ..addAll(decoded.map((item) =>
+              MusicTrack.fromJson(Map<String, dynamic>.from(item as Map))));
+      }
+      _favorites
+        ..clear()
+        ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
+      final rawPlaylists = prefs.getString(_playlistsKey);
+      if (rawPlaylists != null) {
+        _playlists
+          ..clear()
+          ..addAll((jsonDecode(rawPlaylists) as List<dynamic>).map(
+            (item) => Map<String, dynamic>.from(item as Map),
+          ));
+      }
+      final rawHistory = prefs.getStringList(_historyKey) ?? const [];
+      _history
+        ..clear()
+        ..addAll(rawHistory);
+    } catch (error) {
+      _error = '本地音乐库读取失败：$error';
+    }
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  Future<void> _saveLibrary() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+        _tracksKey, jsonEncode(_tracks.map((track) => track.toJson()).toList()));
+    await prefs.setStringList(_favoritesKey, _favorites.toList());
+    await prefs.setString(_playlistsKey, jsonEncode(_playlists));
+    await prefs.setStringList(_historyKey, _history.take(100).toList());
+  }
+
+  Future<void> _importMusic() async {
+    if (_importing) return;
+    setState(() {
+      _importing = true;
+      _status = '正在读取所选音频……';
+      _error = null;
+    });
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        allowMultiple: true,
+        withData: kIsWeb,
+      );
+      if (result == null || result.files.isEmpty) {
+        if (mounted) setState(() => _status = '已取消导入。');
+        return;
+      }
+
+      var imported = 0;
+      var failed = 0;
+      for (var index = 0; index < result.files.length; index++) {
+        final file = result.files[index];
+        final id = '${DateTime.now().microsecondsSinceEpoch}_$index';
+        try {
+          final location = await saveAudioFile(
+            id: id,
+            name: file.name,
+            sourcePath: file.path,
+            bytes: file.bytes,
+          );
+          _tracks.add(MusicTrack(
+            id: id,
+            name: file.name,
+            location: location,
+            size: file.size,
+            importedAt: DateTime.now().millisecondsSinceEpoch,
+          ));
+          imported++;
+        } catch (_) {
+          failed++;
+        }
+      }
+      await _saveLibrary();
+      if (mounted) {
+        setState(() => _status = '导入完成：成功 $imported 首，失败 $failed 首。');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = '导入失败：$error');
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _play(MusicTrack track) async {
+    try {
+      setState(() {
+        _error = null;
+        _playingId = track.id;
+      });
+      if (kIsWeb) {
+        await _player.setAudioSource(AudioSource.uri(Uri.parse(track.location)));
+      } else {
+        await _player.setFilePath(track.location);
+      }
+      await _player.play();
+      _history.remove(track.id);
+      _history.insert(0, track.id);
+      await _saveLibrary();
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) setState(() => _error = '播放失败：$error');
+    }
+  }
+
+  Future<void> _togglePlayback() async {
+    if (_playingId == null) {
+      if (_visibleTracks.isNotEmpty) await _play(_visibleTracks.first);
+      return;
+    }
+    if (_player.playing) {
+      await _player.pause();
+    } else {
+      await _player.play();
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _playNext() async {
+    if (_tracks.isEmpty) return;
+    final index = _tracks.indexWhere((track) => track.id == _playingId);
+    await _play(_tracks[(index + 1) % _tracks.length]);
+  }
+
+  Future<void> _playPrevious() async {
+    if (_tracks.isEmpty) return;
+    final index = _tracks.indexWhere((track) => track.id == _playingId);
+    await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
+  }
+
+  Future<void> _toggleFavorite(MusicTrack track) async {
+    setState(() {
+      if (!_favorites.add(track.id)) _favorites.remove(track.id);
+    });
+    await _saveLibrary();
+  }
+
+  Future<void> _deleteTrack(MusicTrack track) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除本地歌曲？'),
+        content: const Text('只会删除绒音复制到应用目录中的文件，不会删除手机原始文件。'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('删除')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    if (_playingId == track.id) {
+      await _player.stop();
+      _playingId = null;
+    }
+    await removeAudioFile(track.id, track.location);
+    _tracks.removeWhere((item) => item.id == track.id);
+    _favorites.remove(track.id);
+    _history.removeWhere((id) => id == track.id);
+    for (final playlist in _playlists) {
+      final ids = List<String>.from(playlist['trackIds'] as List? ?? const []);
+      ids.remove(track.id);
+      playlist['trackIds'] = ids;
+    }
+    await _saveLibrary();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _createPlaylist() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('新建歌单'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 30,
+          decoration: const InputDecoration(hintText: '输入歌单名称'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('创建')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    _playlists.add({
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'name': name,
+      'trackIds': <String>[],
+    });
+    await _saveLibrary();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _addToPlaylist(MusicTrack track) async {
+    if (_playlists.isEmpty) {
+      await _createPlaylist();
+      if (_playlists.isEmpty) return;
+    }
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('添加到歌单'),
+        children: [
+          for (var i = 0; i < _playlists.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, i),
+              child: Text(_playlists[i]['name'] as String),
+            ),
+        ],
+      ),
+    );
+    if (selected == null) return;
+    final ids = List<String>.from(
+        _playlists[selected]['trackIds'] as List? ?? const []);
+    if (!ids.contains(track.id)) ids.add(track.id);
+    _playlists[selected]['trackIds'] = ids;
+    await _saveLibrary();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deletePlaylist(int index) async {
+    _playlists.removeAt(index);
+    await _saveLibrary();
+    if (mounted) setState(() {});
+  }
+
+  List<MusicTrack> get _visibleTracks {
+    Iterable<MusicTrack> list = _tracks;
+    if (_filter == '收藏') {
+      list = list.where((track) => _favorites.contains(track.id));
+    } else if (_filter == '最近') {
+      final order = {for (var i = 0; i < _history.length; i++) _history[i]: i};
+      list = list.where((track) => order.containsKey(track.id)).toList()
+        ..sort((a, b) =>
+            (order[a.id] ?? 9999).compareTo(order[b.id] ?? 9999));
+    }
+    if (_query.isNotEmpty) {
+      list = list.where((track) =>
+          track.name.toLowerCase().contains(_query.toLowerCase()));
+    }
+    return list.toList();
+  }
+
+  String _formatTime(Duration? duration) {
+    if (duration == null) return '0:00';
+    final minutes = duration.inMinutes;
+    final seconds = duration.inSeconds % 60;
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tracks = _visibleTracks;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      children: [
+        const Text('让音乐，自由生长。',
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        const Text('在星空下，收藏每一段旋律。'),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.library_music_outlined),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text('本地音乐库',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    Text('${_tracks.length} 首'),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text('导入的音频会复制到绒音自己的应用目录，删除绒音副本不会影响手机原文件。',
+                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _importing ? null : _importMusic,
+                    icon: _importing
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.add),
+                    label: Text(_importing ? '正在导入……' : '导入手机音乐'),
+                  ),
+                ),
+                if (_status.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(_status, style: const TextStyle(fontSize: 12)),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_error!, style: TextStyle(
+                      color: Theme.of(context).colorScheme.error, fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: '搜索歌曲名称',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: '全部', label: Text('全部')),
+            ButtonSegment(value: '收藏', label: Text('收藏')),
+            ButtonSegment(value: '最近', label: Text('最近播放')),
+          ],
+          selected: {_filter},
+          onSelectionChanged: (value) => setState(() => _filter = value.first),
+        ),
+        const SizedBox(height: 8),
+        if (!_loaded)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(24),
+            child: CircularProgressIndicator(),
+          ))
+        else if (tracks.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('还没有歌曲，导入几首开始吧。')),
+            ),
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (final track in tracks)
+                  ListTile(
+                    leading: CircleAvatar(
+                      child: Icon(_playingId == track.id
+                          ? Icons.equalizer
+                          : Icons.music_note),
+                    ),
+                    title: Text(track.name, maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    subtitle: Text(_formatSize(track.size)),
+                    onTap: () => _play(track),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (value) {
+                        if (value == 'play') _play(track);
+                        if (value == 'favorite') _toggleFavorite(track);
+                        if (value == 'playlist') _addToPlaylist(track);
+                        if (value == 'delete') _deleteTrack(track);
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(value: 'play', child: Text('播放')),
+                        PopupMenuItem(
+                          value: 'favorite',
+                          child: Text(_favorites.contains(track.id) ? '取消收藏' : '收藏'),
+                        ),
+                        const PopupMenuItem(
+                            value: 'playlist', child: Text('添加到歌单')),
+                        const PopupMenuItem(value: 'delete', child: Text('删除本地副本')),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(
+                child: Text('我的歌单',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+            TextButton.icon(
+              onPressed: _createPlaylist,
+              icon: const Icon(Icons.add),
+              label: const Text('新建'),
+            ),
+          ],
+        ),
+        if (_playlists.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('创建歌单，整理喜欢的音乐。'),
+            ),
+          )
+        else
+          for (var i = 0; i < _playlists.length; i++)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.queue_music),
+                title: Text(_playlists[i]['name'] as String),
+                subtitle: Text('${(_playlists[i]['trackIds'] as List? ?? const []).length} 首歌曲'),
+                trailing: IconButton(
+                  tooltip: '删除歌单',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deletePlaylist(i),
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
+        _buildPlayerCard(context),
+      ],
+    );
+  }
+
+  Widget _buildPlayerCard(BuildContext context) {
+    final current = _tracks.where((track) => track.id == _playingId).firstOrNull;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('正在播放',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text(current?.name ?? '尚未播放',
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            StreamBuilder<Duration>(
+              stream: _player.positionStream,
+              builder: (context, snapshot) {
+                final position = snapshot.data ?? Duration.zero;
+                final duration = _player.duration ?? Duration.zero;
+                final max = duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+                final value = position.inMilliseconds.toDouble().clamp(0, max);
+                return Column(
+                  children: [
+                    Slider(
+                      min: 0,
+                      max: max,
+                      value: value,
+                      onChanged: duration == Duration.zero
+                          ? null
+                          : (v) => _player.seek(Duration(milliseconds: v.round())),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_formatTime(position),
+                            style: const TextStyle(fontSize: 11)),
+                        Text(_formatTime(duration),
+                            style: const TextStyle(fontSize: 11)),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                    onPressed: _playPrevious,
+                    icon: const Icon(Icons.skip_previous)),
+                StreamBuilder<PlayerState>(
+                  stream: _player.playerStateStream,
+                  builder: (context, snapshot) {
+                    final playing = snapshot.data?.playing ?? false;
+                    return IconButton.filled(
+                      onPressed: _togglePlayback,
+                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                    );
+                  },
+                ),
+                IconButton(
+                    onPressed: _playNext,
+                    icon: const Icon(Icons.skip_next)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

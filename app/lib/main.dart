@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
+import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
@@ -231,11 +232,7 @@ class _RongYinShellState extends State<RongYinShell> {
       description: '动态、评论、好友与兽设展示将在这里逐步迁移。',
     ),
     ActivityCalendarPage(),
-    FeaturePage(
-      icon: Icons.graphic_eq,
-      title: '创作工作站',
-      description: '鼓机、Piano Roll、采样器和混音器将逐步接入 C++ 音频核心。',
-    ),
+    CreatorWorkbenchPage(),
     FeaturePage(
       icon: Icons.account_circle_outlined,
       title: '我的',

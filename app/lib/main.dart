@@ -68,15 +68,7 @@ class _RongYinAppState extends State<RongYinApp> {
         return MaterialApp(
           title: '绒音',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: seed,
-              brightness: light ? Brightness.light : Brightness.dark,
-            ),
-            scaffoldBackgroundColor:
-                light ? const Color(0xFFF7F8FC) : const Color(0xFF050609),
-          ),
+          theme: _buildRongYinTheme(light: light),
           home: FutureBuilder<void>(
             future: _boot,
             builder: (context, snapshot) {
@@ -108,6 +100,100 @@ class _RongYinAppState extends State<RongYinApp> {
       },
     );
   }
+}
+
+ThemeData _buildRongYinTheme({required bool light}) {
+  const white = Color(0xFFFFFFFF);
+  const black = Color(0xFF000000);
+  const lightText = Color(0xFF151515);
+  const darkText = Color(0xFFF5F5F5);
+  const lightAccent = Color(0xFF5946C8);
+  const darkAccent = Color(0xFFB8A9FF);
+  final surface = light ? white : black;
+  final foreground = light ? lightText : darkText;
+  final accent = light ? lightAccent : darkAccent;
+  final outline = light ? const Color(0xFFE5E5E5) : const Color(0xFF303030);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: accent,
+    brightness: light ? Brightness.light : Brightness.dark,
+  ).copyWith(
+    primary: accent,
+    onPrimary: light ? white : black,
+    secondary: accent,
+    onSecondary: light ? white : black,
+    surface: surface,
+    onSurface: foreground,
+    surfaceContainerLowest: surface,
+    surfaceContainerLow: surface,
+    surfaceContainer: surface,
+    surfaceContainerHigh: surface,
+    surfaceContainerHighest: surface,
+    outline: outline,
+    surfaceTint: Colors.transparent,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: light ? Brightness.light : Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: surface,
+    canvasColor: surface,
+    cardColor: surface,
+    dividerColor: outline,
+    appBarTheme: AppBarTheme(
+      backgroundColor: surface,
+      foregroundColor: foreground,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: accent.withValues(alpha: light ? 0.12 : 0.28),
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(color: foreground, fontWeight: FontWeight.w600),
+      ),
+      iconTheme: WidgetStatePropertyAll(IconThemeData(color: foreground)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      labelStyle: TextStyle(color: foreground.withValues(alpha: 0.72)),
+      hintStyle: TextStyle(color: foreground.withValues(alpha: 0.48)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: accent, width: 1.6),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: outline, thickness: 1),
+    textTheme: Typography.material2021(
+      platform: TargetPlatform.android,
+    ).black.apply(
+      bodyColor: foreground,
+      displayColor: foreground,
+    ),
+  );
 }
 
 class RongYinSplashPage extends StatelessWidget {

@@ -532,7 +532,10 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Widget _buildPlayerCard(BuildContext context) {
-    final current = _tracks.where((track) => track.id == _playingId).firstOrNull;
+    MusicTrack? current;
+    for (final track in _tracks) {
+      if (track.id == _playingId) { current = track; break; }
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(15),
@@ -549,8 +552,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
               builder: (context, snapshot) {
                 final position = snapshot.data ?? Duration.zero;
                 final duration = _player.duration ?? Duration.zero;
-                final max = duration.inMilliseconds.toDouble().clamp(1, double.infinity);
-                final value = position.inMilliseconds.toDouble().clamp(0, max);
+                final max = duration.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
+                final value = position.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
                 return Column(
                   children: [
                     Slider(

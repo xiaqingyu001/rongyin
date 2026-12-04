@@ -104,10 +104,17 @@ class VisualSettingsPage extends StatelessWidget {
                   children: [
                     const Text('统一窗口蒙版', style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
-                    const Text('弹窗使用统一的半透明遮罩、背景模糊和轻量过渡动画。'),
-                    const SizedBox(height: 12),
+                    const Text('开启后，使用绒音统一弹窗组件的窗口将显示半透明遮罩与背景模糊。'),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('启用蒙版效果'),
+                      subtitle: Text(settings.maskEnabled ? '已开启' : '当前关闭'),
+                      value: settings.maskEnabled,
+                      onChanged: settings.setMaskEnabled,
+                    ),
+                    const SizedBox(height: 4),
                     FilledButton.icon(
-                      onPressed: () => showRongYinMaskPreview(context),
+                      onPressed: () => showRongYinMaskPreview(context, settings),
                       icon: const Icon(Icons.layers_outlined),
                       label: const Text('预览蒙版效果'),
                     ),
@@ -139,9 +146,13 @@ class VisualSettingsPage extends StatelessWidget {
   }
 }
 
-Future<void> showRongYinMaskPreview(BuildContext context) async {
+Future<void> showRongYinMaskPreview(
+  BuildContext context,
+  VisualSettingsController settings,
+) async {
   await showRongYinDialog<void>(
     context: context,
+    maskEnabled: settings.maskEnabled,
     builder: (dialogContext) => ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 380),
       child: Material(
@@ -163,7 +174,9 @@ Future<void> showRongYinMaskPreview(BuildContext context) async {
               ),
               const SizedBox(height: 9),
               const Text(
-                '现在看到的背景模糊与暗色遮罩，就是绒音统一弹窗的基础效果。后续页面弹窗应统一调用此组件，不再使用默认无遮罩弹窗。',
+                settings.maskEnabled
+                    ? '蒙版已开启：这里展示背景模糊、半透明遮罩与轻量过渡动画。'
+                    : '蒙版当前关闭：开启设置后重新预览，即可看到背景模糊与半透明遮罩。',
               ),
               const SizedBox(height: 20),
               Align(

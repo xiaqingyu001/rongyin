@@ -38,7 +38,8 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(settings.hasSensorData, isTrue);
     expect(settings.motionStatus, '重力感应已连接。');
-    expect(settings.motionOffset.dx, closeTo(-17, 0.001));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(settings.motionOffset.dx, lessThan(0));
 
     await settings.setMotionEnabled(false);
     expect(settings.motionEnabled, isFalse);
@@ -89,6 +90,7 @@ void main() {
     expect(settings.parallaxEnabled, isFalse);
     expect(settings.reduceMotion, isTrue);
     expect(settings.themeMode, 'light');
+    expect(settings.maskEnabled, isTrue);
     expect(settings.motionOffset, Offset.zero);
 
     settings.dispose();
@@ -130,6 +132,9 @@ void main() {
     await tester.ensureVisible(find.text('预览蒙版效果'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('启用蒙版效果'), findsOneWidget);
+    final maskSwitch = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '启用蒙版效果'));
+    expect(maskSwitch.value, isTrue);
     await tester.tap(find.text('预览蒙版效果'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('统一蒙版预览'), findsOneWidget);

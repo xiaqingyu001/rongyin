@@ -73,7 +73,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   @override
   void initState() {
     super.initState();
-    _loadLibrary();
+    unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
         _playNext();
@@ -361,8 +361,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
   @override
   void dispose() {
     _searchController.dispose();
-    _playerStateSubscription?.cancel();
-    _player.dispose();
+    unawaited(_playerStateSubscription?.cancel());
+    unawaited(_player.dispose());
     super.dispose();
   }
 

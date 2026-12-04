@@ -22,7 +22,7 @@ class VisualSettingsPage extends StatelessWidget {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '设置会保存在当前设备。重力感应数据只用于本机背景视差，不会上传。',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),

@@ -60,7 +60,6 @@ class _RongYinAppState extends State<RongYinApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF9BBCFF);
     return ValueListenableBuilder<String>(
       valueListenable: settings.themeModeListenable,
       builder: (context, themeMode, _) {
@@ -217,7 +216,7 @@ class RongYinSplashPage extends StatelessWidget {
             children: [
               const RongYinMark(size: 88),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 '绒音',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
@@ -693,7 +692,7 @@ class _ActivityCalendarPageState extends State<ActivityCalendarPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
-        children: const [
+        children: [
           Icon(Icons.event_busy_outlined, size: 38, color: Theme.of(context).colorScheme.onSurfaceVariant),
           SizedBox(height: 10),
           Text('暂无已核实的兽聚活动'),

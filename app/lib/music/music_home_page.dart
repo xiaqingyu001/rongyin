@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -54,6 +55,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   static const _historyKey = 'rongyin.music.history.v1';
 
   final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<PlayerState>? _playerStateSubscription;
   final TextEditingController _searchController = TextEditingController();
   final List<MusicTrack> _tracks = [];
   final Set<String> _favorites = {};
@@ -72,8 +74,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
   void initState() {
     super.initState();
     _loadLibrary();
-    _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
+    _playerStateSubscription = _player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
         _playNext();
       }
       if (mounted) setState(() {});
@@ -359,6 +361,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _playerStateSubscription?.cancel();
     _player.dispose();
     super.dispose();
   }

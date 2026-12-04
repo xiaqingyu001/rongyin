@@ -112,6 +112,32 @@ void main() {
     settings.dispose();
   });
 
+  testWidgets('pure black and pure white themes apply to the full Material surface', (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 550));
+
+    var app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(app.theme!.colorScheme.surface, const Color(0xFF000000));
+
+    await tester.tap(find.byTooltip('外观与效果'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.tap(find.text('纯白'));
+    await tester.pump();
+
+    app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.scaffoldBackgroundColor, const Color(0xFFFFFFFF));
+    expect(app.theme!.colorScheme.surface, const Color(0xFFFFFFFF));
+    expect(app.theme!.cardTheme.color, const Color(0xFFFFFFFF));
+
+    await tester.tap(find.text('纯黑'));
+    await tester.pump();
+    app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(app.theme!.colorScheme.surface, const Color(0xFF000000));
+  });
+
   testWidgets('app opens visual settings and previews the unified mask',
       (tester) async {
     // Use bounded pumps because the visual background has a repeating meteor animation.

@@ -202,7 +202,7 @@ class RongYinSplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080B13),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.82, end: 1),
@@ -220,7 +220,7 @@ class RongYinSplashPage extends StatelessWidget {
               const Text(
                 '绒音',
                 style: TextStyle(
-                  color: Color(0xFFF1F4FF),
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 27,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 5,
@@ -230,7 +230,7 @@ class RongYinSplashPage extends StatelessWidget {
               Text(
                 '让音乐，自由生长。',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.62),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
                   fontSize: 12,
                   letterSpacing: 1.4,
                 ),
@@ -240,7 +240,7 @@ class RongYinSplashPage extends StatelessWidget {
                 width: 34,
                 height: 2,
                 child: LinearProgressIndicator(
-                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
                   color: const Color(0xFF9BBCFF),
                 ),
               ),

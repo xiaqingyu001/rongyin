@@ -24,7 +24,7 @@ class VisualSettingsPage extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               '设置会保存在当前设备。重力感应数据只用于本机背景视差，不会上传。',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             Card(

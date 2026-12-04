@@ -395,7 +395,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text('导入的音频会复制到绒音自己的应用目录，删除绒音副本不会影响手机原文件。',
+                Text('导入的音频会复制到绒音自己的应用目录，删除绒音副本不会影响手机原文件。',
                     style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 12),
                 SizedBox(

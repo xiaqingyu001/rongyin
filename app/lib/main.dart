@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
+import 'music/music_home_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
 import 'visual/visual_settings_page.dart';
@@ -291,46 +292,6 @@ class _RongYinShellState extends State<RongYinShell> {
               NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class MusicHomePage extends StatelessWidget {
-  const MusicHomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: const [
-        SizedBox(height: 12),
-        RongYinMark(size: 66),
-        SizedBox(height: 14),
-        Text(
-          '让音乐，自由生长。',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-        ),
-        SizedBox(height: 8),
-        Text(
-          'RongYin 跨平台工程骨架已启动。现有 Web 版本保持独立运行，功能会在验证后逐步迁移。',
-          textAlign: TextAlign.center,
-        ),
-        SizedBox(height: 22),
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('第一阶段：安全搭建底座', style: TextStyle(fontWeight: FontWeight.bold)),
-                SizedBox(height: 8),
-                Text('Flutter 负责跨平台界面；C++ 核心先建立可测试的接口；真正的音频设备接入将在后续实现。'),
-              ],
-            ),
           ),
         ),
       ],

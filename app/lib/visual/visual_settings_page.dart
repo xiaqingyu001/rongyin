@@ -173,7 +173,7 @@ Future<void> showRongYinMaskPreview(
                 style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 9),
-              const Text(
+              Text(
                 settings.maskEnabled
                     ? '蒙版已开启：这里展示背景模糊、半透明遮罩与轻量过渡动画。'
                     : '蒙版当前关闭：开启设置后重新预览，即可看到背景模糊与半透明遮罩。',

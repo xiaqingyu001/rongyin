@@ -12,8 +12,8 @@ Future<String> saveAudioFile({
   if (bytes == null || bytes.isEmpty) {
     throw const FormatException('浏览器未提供音频数据，请重新选择文件。');
   }
-  if (bytes.length > 8 * 1024 * 1024) {
-    throw const FormatException('Flutter 网页预览暂限制单首歌曲 8 MB；请使用原 Web 版导入较大的音乐文件。');
+  if (bytes.length > 3 * 1024 * 1024) {
+    throw const FormatException('Flutter 网页预览暂限制单首歌曲 3 MB；请使用原 Web 版导入较大的音乐文件。');
   }
   final ext = name.split('.').last.toLowerCase();
   final mime = switch (ext) {

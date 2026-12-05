@@ -59,6 +59,11 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter create --platforms=android --org com.rongyin .
+      - name: Install official Android launcher icon
+        working-directory: app
+        run: |
+          python3 -m pip install --user pillow
+          python3 tool/install_platform_icons.py
       - name: Restore persistent internal-test Android signing key
         uses: actions/cache@v4
         with:
@@ -152,6 +157,11 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter create --platforms=ios --org com.rongyin .
+      - name: Install official iOS app icon
+        working-directory: app
+        run: |
+          python3 -m pip install --user pillow
+          python3 tool/install_platform_icons.py
       - working-directory: app
         run: python3 tool/patch_ios_info.py
       - working-directory: app

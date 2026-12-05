@@ -12,8 +12,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "branding" / "rongyin_icon.png"
 if not SOURCE.is_file():
-    print(f"RongYin icon source not present yet: {SOURCE}")
-    raise SystemExit(0)
+    raise SystemExit(
+        "Official RongYin icon is missing. Add the approved 512x512 PNG at "
+        "app/assets/branding/rongyin_icon.png before building mobile apps."
+    )
 
 image = Image.open(SOURCE).convert("RGBA")
 if image.width != image.height:

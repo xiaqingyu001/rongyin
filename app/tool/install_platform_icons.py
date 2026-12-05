@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Install the official RongYin icon into freshly generated Android and iOS projects.
+
+Input: app/assets/branding/rongyin_icon.png (the approved 512x512 master).
+Run after `flutter create` has generated the native platform folders.
+"""
+from pathlib import Path
+import json
+import shutil
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "assets" / "branding" / "rongyin_icon.png"
+if not SOURCE.is_file():
+    print(f"RongYin icon source not present yet: {SOURCE}")
+    raise SystemExit(0)
+
+image = Image.open(SOURCE).convert("RGBA")
+if image.width != image.height:
+    raise SystemExit("RongYin app icon must be square.")
+if image.width < 512:
+    raise SystemExit("RongYin master icon must be at least 512x512.")
+
+# Android legacy launcher icons plus Android 8+ adaptive icon.
+android_res = ROOT / "android" / "app" / "src" / "main" / "res"
+for density, size in {
+    "mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192
+}.items():
+    folder = android_res / f"mipmap-{density}"
+    folder.mkdir(parents=True, exist_ok=True)
+    image.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png")
+
+foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+safe = image.resize((368, 368), Image.Resampling.LANCZOS)
+foreground.alpha_composite(safe, ((432 - 368) // 2, (432 - 368) // 2))
+drawable = android_res / "drawable"
+drawable.mkdir(parents=True, exist_ok=True)
+foreground.save(drawable / "ic_launcher_foreground.png")
+
+adaptive = android_res / "mipmap-anydpi-v26"
+adaptive.mkdir(parents=True, exist_ok=True)
+(adaptive / "ic_launcher.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+    '    <background android:drawable="@color/ic_launcher_background" />\\n'
+    '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\\n'
+    '</adaptive-icon>\\n',
+    encoding="utf-8",
+)
+values = android_res / "values"
+values.mkdir(parents=True, exist_ok=True)
+(values / "ic_launcher_background.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<resources><color name="ic_launcher_background">#10082A</color></resources>\\n',
+    encoding="utf-8",
+)
+manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+if manifest.exists():
+    text = manifest.read_text(encoding="utf-8")
+    if 'android:icon="@mipmap/ic_launcher"' not in text:
+        text = text.replace('<application', '<application\\n        android:icon="@mipmap/ic_launcher"', 1)
+        manifest.write_text(text, encoding="utf-8")
+
+# iOS universal AppIcon asset catalog.
+app_icon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
+app_icon.mkdir(parents=True, exist_ok=True)
+for child in app_icon.iterdir():
+    if child.is_file():
+        child.unlink()
+entries = []
+for points, scale in [
+    (20, 2), (20, 3), (29, 2), (29, 3), (40, 2), (40, 3),
+    (60, 2), (60, 3), (76, 1), (76, 2), (83.5, 2), (1024, 1)
+]:
+    pixels = round(points * scale)
+    filename = f"Icon-{str(points).replace('.', '_')}pt@{scale}x.png"
+    image.resize((pixels, pixels), Image.Resampling.LANCZOS).save(app_icon / filename)
+    entry = {
+        "filename": filename, "idiom": "universal",
+        "platform": "ios", "size": f"{points}x{points}", "scale": f"{scale}x"
+    }
+    if points == 1024:
+        entry = {"filename": filename, "idiom": "ios-marketing", "size": "1024x1024"}
+    entries.append(entry)
+(app_icon / "Contents.json").write_text(
+    json.dumps({"images": entries, "info": {"author": "xcode", "version": 1}},
+               ensure_ascii=False, indent=2) + "\\n",
+    encoding="utf-8",
+)
+print("Installed the official RongYin icon into Android and iOS native resources.")

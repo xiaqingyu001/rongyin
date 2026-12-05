@@ -40,25 +40,25 @@ foreground.save(drawable / "ic_launcher_foreground.png")
 adaptive = android_res / "mipmap-anydpi-v26"
 adaptive.mkdir(parents=True, exist_ok=True)
 (adaptive / "ic_launcher.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-    '    <background android:drawable="@color/ic_launcher_background" />\\n'
-    '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\\n'
-    '</adaptive-icon>\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <background android:drawable="@color/ic_launcher_background" />\n'
+    '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+    '</adaptive-icon>\n',
     encoding="utf-8",
 )
 values = android_res / "values"
 values.mkdir(parents=True, exist_ok=True)
 (values / "ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<resources><color name="ic_launcher_background">#10082A</color></resources>\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources><color name="ic_launcher_background">#10082A</color></resources>\n',
     encoding="utf-8",
 )
 manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 if manifest.exists():
     text = manifest.read_text(encoding="utf-8")
     if 'android:icon="@mipmap/ic_launcher"' not in text:
-        text = text.replace('<application', '<application\\n        android:icon="@mipmap/ic_launcher"', 1)
+        text = text.replace('<application', '<application\n        android:icon="@mipmap/ic_launcher"', 1)
         manifest.write_text(text, encoding="utf-8")
 
 # iOS universal AppIcon asset catalog.
@@ -84,7 +84,7 @@ for points, scale in [
     entries.append(entry)
 (app_icon / "Contents.json").write_text(
     json.dumps({"images": entries, "info": {"author": "xcode", "version": 1}},
-               ensure_ascii=False, indent=2) + "\\n",
+               ensure_ascii=False, indent=2) + "\n",
     encoding="utf-8",
 )
 print("Installed the official RongYin icon into Android and iOS native resources.")

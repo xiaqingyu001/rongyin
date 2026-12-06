@@ -24,4 +24,4 @@ with info_path.open("rb") as source:
 if verified.get("NSMotionUsageDescription") != info["NSMotionUsageDescription"]:
     raise SystemExit("NSMotionUsageDescription verification failed")
 
-print("Verified NSMotionUsageDescription in generated iOS Info.plist.")
+print("Verified motion usage description and background audio mode in iOS Info.plist.")

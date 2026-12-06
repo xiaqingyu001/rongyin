@@ -59,12 +59,19 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter create --platforms=android --org com.rongyin .
-      - name: Install official Android launcher icon
+      - name: Configure Android background audio service
+        working-directory: app
+        run: python3 tool/patch_android_audio.py
+      - name: Install official Android launcher icon when available
         working-directory: app
         run: |
-          python3 -m venv .icon-venv
-          .icon-venv/bin/python -m pip install --disable-pip-version-check pillow
-          .icon-venv/bin/python tool/install_platform_icons.py
+          if [ -f assets/branding/rongyin_icon.png ]; then
+            python3 -m venv .icon-venv
+            .icon-venv/bin/python -m pip install --disable-pip-version-check pillow
+            .icon-venv/bin/python tool/install_platform_icons.py
+          else
+            echo '::warning::Official icon is not in the repository yet. This CI APK is not a release build.'
+          fi
       - name: Restore persistent internal-test Android signing key
         uses: actions/cache@v4
         with:
@@ -158,12 +165,16 @@ jobs:
           cache: true
       - working-directory: app
         run: flutter create --platforms=ios --org com.rongyin .
-      - name: Install official iOS app icon
+      - name: Install official iOS app icon when available
         working-directory: app
         run: |
-          python3 -m venv .icon-venv
-          .icon-venv/bin/python -m pip install --disable-pip-version-check pillow
-          .icon-venv/bin/python tool/install_platform_icons.py
+          if [ -f assets/branding/rongyin_icon.png ]; then
+            python3 -m venv .icon-venv
+            .icon-venv/bin/python -m pip install --disable-pip-version-check pillow
+            .icon-venv/bin/python tool/install_platform_icons.py
+          else
+            echo '::warning::Official icon is not in the repository yet. This unsigned iOS build is not a release build.'
+          fi
       - working-directory: app
         run: python3 tool/patch_ios_info.py
       - working-directory: app

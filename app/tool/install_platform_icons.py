@@ -6,7 +6,6 @@ Run after `flutter create` has generated the native platform folders.
 """
 from pathlib import Path
 import json
-import shutil
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +23,7 @@ if image.width < 512:
     raise SystemExit("RongYin master icon must be at least 512x512.")
 
 # Android legacy launcher icons plus Android 8+ adaptive icon.
+# Keep the complete approved artwork inside Android's adaptive-icon safe zone.
 android_res = ROOT / "android" / "app" / "src" / "main" / "res"
 for density, size in {
     "mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192
@@ -33,8 +33,11 @@ for density, size in {
     image.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png")
 
 foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-safe = image.resize((368, 368), Image.Resampling.LANCZOS)
-foreground.alpha_composite(safe, ((432 - 368) // 2, (432 - 368) // 2))
+safe_size = 280  # 64.8% of the 432px canvas; stays inside the 66% mask-safe area.
+safe = image.resize((safe_size, safe_size), Image.Resampling.LANCZOS)
+foreground.alpha_composite(
+    safe, ((432 - safe_size) // 2, (432 - safe_size) // 2)
+)
 drawable = android_res / "drawable"
 drawable.mkdir(parents=True, exist_ok=True)
 foreground.save(drawable / "ic_launcher_foreground.png")

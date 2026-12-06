@@ -99,3 +99,7 @@
 ## Local data protection
 
 The local-first backup and disaster-recovery requirements are documented in [docs/LOCAL_DATA_PROTECTION.md](docs/LOCAL_DATA_PROTECTION.md). The encrypted backup service is a foundation only; account-flow integration and independent user-selected File Manager backup are not yet complete.
+
+## 多平台开发路线
+
+- [2026 年末—2027 年 Android、HarmonyOS 与 iOS 阶段规划](docs/PLATFORM_MIGRATION_ROADMAP_2026_2027.md)

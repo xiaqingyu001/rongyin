@@ -1,26 +1,45 @@
 #!/usr/bin/env python3
 """Install the official RongYin icon into freshly generated Android and iOS projects.
 
-Input: app/assets/branding/rongyin_icon.png (the approved 512x512 master).
-Run after `flutter create` has generated the native platform folders.
+Preferred input: app/assets/branding/rongyin_icon.png.
+A single uploaded JPG/JPEG in this folder is also accepted and converted to that
+PNG filename during the build, so mobile builds do not depend on the upload name.
 """
 from pathlib import Path
 import json
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "assets" / "branding" / "rongyin_icon.png"
+BRANDING = ROOT / "assets" / "branding"
+SOURCE = BRANDING / "rongyin_icon.png"
+
+# Accept the user's uploaded JPG when the canonical PNG has not been supplied.
+if not SOURCE.is_file():
+    candidates = sorted(
+        path for pattern in ("*.jpg", "*.jpeg", "*.JPG", "*.JPEG")
+        for path in BRANDING.glob(pattern)
+        if path.is_file()
+    )
+    if len(candidates) != 1:
+        raise SystemExit(
+            "Expected app/assets/branding/rongyin_icon.png, or exactly one "
+            "JPG/JPEG image to convert. Found " + str(len(candidates)) + "."
+        )
+    with Image.open(candidates[0]) as uploaded:
+        uploaded.convert("RGBA").save(SOURCE, format="PNG")
+    print(f"Converted {candidates[0].name} to {SOURCE.name}.")
+
 if not SOURCE.is_file():
     raise SystemExit(
-        "Official RongYin icon is missing. Add the approved 512x512 PNG at "
-        "app/assets/branding/rongyin_icon.png before building mobile apps."
+        "Official RongYin icon conversion failed: "
+        "app/assets/branding/rongyin_icon.png was not created."
     )
 
 image = Image.open(SOURCE).convert("RGBA")
 if image.width != image.height:
-    raise SystemExit("RongYin app icon must be square.")
+    raise SystemExit(f"RongYin app icon must be square; got {image.width}x{image.height}.")
 if image.width < 512:
-    raise SystemExit("RongYin master icon must be at least 512x512.")
+    raise SystemExit(f"RongYin master icon must be at least 512x512; got {image.width}x{image.height}.")
 
 # Android legacy launcher icons plus Android 8+ adaptive icon.
 # Keep the complete approved artwork inside Android's adaptive-icon safe zone.
@@ -61,10 +80,10 @@ values.mkdir(parents=True, exist_ok=True)
 )
 manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 if manifest.exists():
-    text = manifest.read_text(encoding="utf-8")
-    if 'android:icon="@mipmap/ic_launcher"' not in text:
-        text = text.replace('<application', '<application\n        android:icon="@mipmap/ic_launcher"', 1)
-        manifest.write_text(text, encoding="utf-8")
+    manifest_text = manifest.read_text(encoding="utf-8")
+    if 'android:icon="@mipmap/ic_launcher"' not in manifest_text:
+        manifest_text = manifest_text.replace('<application', '<application\n        android:icon="@mipmap/ic_launcher"', 1)
+        manifest.write_text(manifest_text, encoding="utf-8")
 
 # iOS universal AppIcon asset catalog.
 app_icon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"

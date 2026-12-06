@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'visual_settings_controller.dart';
@@ -91,10 +93,49 @@ class _StarFieldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Pure black/white themes keep the page canvas completely uniform.
-    // Only the explicitly enabled meteor animation is painted over it.
+    if (size.width <= 0 || size.height <= 0) return;
 
-    if (meteorEnabled && size.width > 0 && size.height > 0) {
+    // A deterministic star field keeps the background stable between frames.
+    // Each depth layer responds differently to the accelerometer offset.
+    final starColor =
+        lightMode ? const Color(0xFF58658B) : const Color(0xFFDDE5FF);
+    for (var index = 0; index < 56; index++) {
+      final xSeed = (index * 0.61803398875) % 1;
+      final ySeed = (index * 0.75487766625 + 0.17) % 1;
+      final depth = 0.18 + (index % 5) * 0.16;
+      final point = Offset(
+        (xSeed * size.width + offset.dx * depth) % size.width,
+        (ySeed * size.height + offset.dy * depth) % size.height,
+      );
+      final pulse = meteorEnabled
+          ? 0.72 + 0.28 * math.sin(meteorProgress * math.pi * 2 + index)
+          : 0.82;
+      final radius = index % 11 == 0 ? 1.65 : 0.85 + (index % 3) * 0.22;
+      final paint = Paint()
+        ..color = starColor.withValues(
+          alpha: (0.16 + (index % 4) * 0.055) * pulse,
+        );
+      canvas.drawCircle(point, radius, paint);
+
+      if (index % 11 == 0) {
+        final rayPaint = Paint()
+          ..color = starColor.withValues(alpha: 0.18 * pulse)
+          ..strokeWidth = 0.7
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(
+          point.translate(-3.2, 0),
+          point.translate(3.2, 0),
+          rayPaint,
+        );
+        canvas.drawLine(
+          point.translate(0, -3.2),
+          point.translate(0, 3.2),
+          rayPaint,
+        );
+      }
+    }
+
+    if (meteorEnabled) {
       final progress = meteorProgress;
       final start = Offset(
         size.width * (0.08 + progress * 0.95),
@@ -104,10 +145,8 @@ class _StarFieldPainter extends CustomPainter {
       final meteorPaint = Paint()
         ..shader = LinearGradient(
           colors: [
-            (lightMode ? const Color(0xFF526A91) : const Color(0xFFDCE8FF))
-                .withValues(alpha: 0.0),
-            (lightMode ? const Color(0xFF526A91) : const Color(0xFFDCE8FF))
-                .withValues(alpha: 0.85),
+            starColor.withValues(alpha: 0.0),
+            starColor.withValues(alpha: 0.85),
           ],
         ).createShader(Rect.fromPoints(end, start))
         ..strokeWidth = 1.5

@@ -97,10 +97,10 @@ class VisualSettingsController extends ChangeNotifier {
           (_themeMode == 'light' ? 0xFFFFFFFF : 0xFF000000);
       _textColorValue = prefs.getInt(_textColorKey) ??
           (_themeMode == 'light' ? 0xFF151515 : 0xFFF5F5F5);
-      _cardOpacity = (prefs.getDouble(_cardOpacityKey) ?? 1.0).clamp(0.25, 1.0);
-      _navigationOpacity = (prefs.getDouble(_navigationOpacityKey) ?? 1.0).clamp(0.25, 1.0);
-      _playerOpacity = (prefs.getDouble(_playerOpacityKey) ?? 1.0).clamp(0.25, 1.0);
-      _maskOpacity = (prefs.getDouble(_maskOpacityKey) ?? 0.48).clamp(0.15, 0.85);
+      _cardOpacity = (prefs.getDouble(_cardOpacityKey) ?? 1.0).clamp(0.25, 1.0).toDouble();
+      _navigationOpacity = (prefs.getDouble(_navigationOpacityKey) ?? 1.0).clamp(0.25, 1.0).toDouble();
+      _playerOpacity = (prefs.getDouble(_playerOpacityKey) ?? 1.0).clamp(0.25, 1.0).toDouble();
+      _maskOpacity = (prefs.getDouble(_maskOpacityKey) ?? 0.48).clamp(0.15, 0.85).toDouble();
       _themeModeNotifier.value = _themeMode;
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
@@ -229,7 +229,7 @@ class VisualSettingsController extends ChangeNotifier {
         _playerOpacity = bounded;
         break;
       case 'mask':
-        _maskOpacity = bounded.clamp(0.15, 0.85);
+        _maskOpacity = bounded.clamp(0.15, 0.85).toDouble();
         break;
     }
     try {

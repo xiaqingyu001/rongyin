@@ -130,3 +130,35 @@ Android 与纯血鸿蒙分别验证窗口/折叠 API、布局和生命周期；�
 - 不把 CI 通过、模拟器启动或单一设备运行等同于正式发布就绪。
 - 不为赶进度牺牲账号安全、用户隐私、音乐数据完整性和后台播放可靠性。
 - 所有代码变更继续先进入迁移分支；经审核和测试后再决定是否合并。
+
+
+## 9. 仓库实况校准（2026-12-06）
+
+本节以当前分支实际 Git tree 与 CI 配置为准，优先于早期对目录状态的推测。
+
+### 9.1 当前自动化基线
+
+- 分支：`migration/flutter-cpp-web`
+- 基线提交：`09264836990d41a5fafe037540ae177157e4c6ed`
+- CI：`47661557315`，结论为 `success`
+- 已完成任务：`backend-admin-auth`、`web-static-check`、`cpp-core`、`flutter-android`、`flutter-web`、`flutter-ios`
+- 已生成 Android APK、Android ARM32/ARM64 APK、Flutter Web 构建产物和 iOS 未签名构建产物。
+- 这些构建产物只证明对应 CI 构建步骤成功，不等同于真机验收、商店签名或正式发布。
+
+### 9.2 平台工程目录的真实状态
+
+当前 Git tree 中没有提交 `app/android/` 或 `app/ios/` 目录。CI 工作流在构建时分别执行 `flutter create --platforms=android` 与 `flutter create --platforms=ios`，生成临时平台工程，再应用 Android 音频配置和 iOS Info.plist 补丁。
+
+因此：
+- iOS 并未从 Flutter 公共工程中移除：`pubspec.yaml`、Dart 代码、插件依赖、iOS 补丁脚本和 iOS CI 构建步骤仍然存在。
+- 当前仓库并没有一套已提交的完整 iOS 原生工程目录。冻结期间必须保留现有 iOS 依赖声明、补丁脚本、CI 哨兵和可复现构建能力；如果未来提交平台工程，也必须保留其 iOS 目录与配置。
+- Android 目前同样通过 CI 临时生成平台目录，Android 专属定制主要由工作流脚本在构建时应用。后续需要评估哪些配置应转为可审查、可版本控制的工程文件，避免构建逻辑只存在于 CI 脚本。
+- 当前没有纯血 HarmonyOS 原生工程，也没有 HAP 构建产物。纯血鸿蒙仍处于技术验证准备阶段。
+
+### 9.3 下一步工程任务
+
+1. 保持当前 CI 全部任务为基线哨兵；iOS job 暂时只负责公共代码兼容性与可复现构建，不安排 iOS 新功能。
+2. 优先审查 Android 音频、文件选择、持久化、传感器和后台生命周期的插件依赖与平台定制。
+3. 对 C++ 核心建立明确的平台边界和稳定接口；当前 `native/` 中的 AudioEngine 仅为播放状态控制原型，不是真正的音频输出引擎。
+4. 单独建立 HarmonyOS 原生技术验证工程前，先确认官方 SDK、DevEco 工具链、目标 API 版本、C++ ABI/桥接方式和可用测试设备。
+5. 不把 Android APK 兼容运行称为纯血鸿蒙原生支持；不在没有真实构建与设备验证时宣称二折叠、三折叠已适配。

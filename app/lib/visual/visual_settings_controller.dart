@@ -26,6 +26,13 @@ class VisualSettingsController extends ChangeNotifier {
   static const _reduceMotionKey = 'visual.reduce_motion';
   static const _themeKey = 'visual.theme';
   static const _maskKey = 'visual.mask.enabled';
+  static const _primaryColorKey = 'visual.color.primary';
+  static const _surfaceColorKey = 'visual.color.surface';
+  static const _textColorKey = 'visual.color.text';
+  static const _cardOpacityKey = 'visual.opacity.card';
+  static const _navigationOpacityKey = 'visual.opacity.navigation';
+  static const _playerOpacityKey = 'visual.opacity.player';
+  static const _maskOpacityKey = 'visual.opacity.mask';
 
   final Stream<AccelerometerEvent> Function()? _sensorStreamFactory;
   SharedPreferences? _preferences;
@@ -43,11 +50,25 @@ class VisualSettingsController extends ChangeNotifier {
   bool _reduceMotion = false;
   bool _maskEnabled = true;
   String _themeMode = 'dark';
+  int _primaryColorValue = 0xFF5946C8;
+  int _surfaceColorValue = 0xFF000000;
+  int _textColorValue = 0xFFF5F5F5;
+  double _cardOpacity = 0.92;
+  double _navigationOpacity = 0.96;
+  double _playerOpacity = 0.96;
+  double _maskOpacity = 0.48;
   bool _hasSensorData = false;
   String _motionStatus = '重力感应尚未启用。';
   Offset _motionOffset = Offset.zero;
 
   bool get loaded => _loaded;
+  Color get primaryColor => Color(_primaryColorValue);
+  Color get surfaceColor => Color(_surfaceColorValue);
+  Color get textColor => Color(_textColorValue);
+  double get cardOpacity => _cardOpacity;
+  double get navigationOpacity => _navigationOpacity;
+  double get playerOpacity => _playerOpacity;
+  double get maskOpacity => _maskOpacity;
   bool get motionEnabled => _motionEnabled;
   bool get meteorEnabled => _meteorEnabled;
   bool get parallaxEnabled => _parallaxEnabled;
@@ -71,6 +92,15 @@ class VisualSettingsController extends ChangeNotifier {
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
       _themeMode = prefs.getString(_themeKey) == 'light' ? 'light' : 'dark';
       _maskEnabled = prefs.getBool(_maskKey) ?? true;
+      _primaryColorValue = prefs.getInt(_primaryColorKey) ?? 0xFF5946C8;
+      _surfaceColorValue = prefs.getInt(_surfaceColorKey) ??
+          (_themeMode == 'light' ? 0xFFFFFFFF : 0xFF000000);
+      _textColorValue = prefs.getInt(_textColorKey) ??
+          (_themeMode == 'light' ? 0xFF151515 : 0xFFF5F5F5);
+      _cardOpacity = (prefs.getDouble(_cardOpacityKey) ?? 0.92).clamp(0.25, 1.0);
+      _navigationOpacity = (prefs.getDouble(_navigationOpacityKey) ?? 0.96).clamp(0.25, 1.0);
+      _playerOpacity = (prefs.getDouble(_playerOpacityKey) ?? 0.96).clamp(0.25, 1.0);
+      _maskOpacity = (prefs.getDouble(_maskOpacityKey) ?? 0.48).clamp(0.15, 0.85);
       _themeModeNotifier.value = _themeMode;
       _loaded = true;
       if (_motionEnabled && !_reduceMotion) {
@@ -145,6 +175,87 @@ class VisualSettingsController extends ChangeNotifier {
     }
     await _saveBool(_motionKey, _motionEnabled);
     await _saveBool(_reduceMotionKey, enabled);
+    notifyListeners();
+  }
+
+  Future<void> setCustomColor(String target, Color color) async {
+    final value = color.toARGB32();
+    final key = switch (target) {
+      'primary' => _primaryColorKey,
+      'surface' => _surfaceColorKey,
+      'text' => _textColorKey,
+      _ => null,
+    };
+    if (key == null) return;
+    switch (target) {
+      case 'primary':
+        _primaryColorValue = value;
+      case 'surface':
+        _surfaceColorValue = value;
+      case 'text':
+        _textColorValue = value;
+    }
+    try {
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      _preferences = prefs;
+      await prefs.setInt(key, value);
+    } catch (error) {
+      _motionStatus = '颜色设置保存失败：$error';
+    }
+    notifyListeners();
+  }
+
+  Future<void> setOpacity(String target, double value) async {
+    final bounded = value.clamp(0.25, 1.0).toDouble();
+    final key = switch (target) {
+      'card' => _cardOpacityKey,
+      'navigation' => _navigationOpacityKey,
+      'player' => _playerOpacityKey,
+      'mask' => _maskOpacityKey,
+      _ => null,
+    };
+    if (key == null) return;
+    switch (target) {
+      case 'card':
+        _cardOpacity = bounded;
+      case 'navigation':
+        _navigationOpacity = bounded;
+      case 'player':
+        _playerOpacity = bounded;
+      case 'mask':
+        _maskOpacity = bounded.clamp(0.15, 0.85);
+    }
+    try {
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      _preferences = prefs;
+      await prefs.setDouble(key, target == 'mask' ? _maskOpacity : bounded);
+    } catch (error) {
+      _motionStatus = '透明度设置保存失败：$error';
+    }
+    notifyListeners();
+  }
+
+  Future<void> resetThemeCustomization() async {
+    _primaryColorValue = 0xFF5946C8;
+    _surfaceColorValue = _themeMode == 'light' ? 0xFFFFFFFF : 0xFF000000;
+    _textColorValue = _themeMode == 'light' ? 0xFF151515 : 0xFFF5F5F5;
+    _cardOpacity = 0.92;
+    _navigationOpacity = 0.96;
+    _playerOpacity = 0.96;
+    _maskOpacity = 0.48;
+    try {
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      _preferences = prefs;
+      await prefs.remove(_primaryColorKey);
+      await prefs.remove(_surfaceColorKey);
+      await prefs.remove(_textColorKey);
+      await prefs.remove(_cardOpacityKey);
+      await prefs.remove(_navigationOpacityKey);
+      await prefs.remove(_playerOpacityKey);
+      await prefs.remove(_maskOpacityKey);
+    } catch (error) {
+      _motionStatus = '恢复默认外观失败：$error';
+    }
     notifyListeners();
   }
 

@@ -278,44 +278,16 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _createPlaylist() async {
-    final controller = TextEditingController();
     String? name;
     try {
       name = await showDialog<String>(
         context: context,
         useRootNavigator: true,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('新建歌单'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 30,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: '输入歌单名称'),
-            onSubmitted: (value) {
-              Navigator.of(dialogContext, rootNavigator: true)
-                  .pop<String>(value.trim());
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext, rootNavigator: true)
-                  .pop<String?>(null),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext, rootNavigator: true)
-                  .pop<String>(controller.text.trim()),
-              child: const Text('创建'),
-            ),
-          ],
-        ),
+        builder: (_) => const _CreatePlaylistDialog(),
       );
     } catch (error) {
       _showPlaylistMessage('打开创建歌单窗口失败：$error');
       return;
-    } finally {
-      controller.dispose();
     }
 
     if (!mounted || name == null) return;
@@ -655,6 +627,55 @@ class _MusicHomePageState extends State<MusicHomePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _CreatePlaylistDialog extends StatefulWidget {
+  const _CreatePlaylistDialog();
+
+  @override
+  State<_CreatePlaylistDialog> createState() => _CreatePlaylistDialogState();
+}
+
+class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  void _submit() {
+    Navigator.of(context, rootNavigator: true)
+        .pop<String>(_controller.text.trim());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('新建歌单'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 30,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(hintText: '输入歌单名称'),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context, rootNavigator: true)
+              .pop<String?>(null),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('创建'),
+        ),
+      ],
     );
   }
 }

@@ -1,0 +1,87 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rongyin_app/music/music_home_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Future<void> openMusicPage(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: MusicHomePage()));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openCreateDialog(WidgetTester tester) async {
+    await tester.tap(find.text('新建'));
+    await tester.pumpAndSettle();
+    expect(find.text('新建歌单'), findsOneWidget);
+  }
+
+  testWidgets('cancelling playlist creation closes the dialog without an error',
+      (tester) async {
+    await openMusicPage(tester);
+    await openCreateDialog(tester);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('新建歌单'), findsNothing);
+    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('rongyin.music.playlists.v1'), isNull);
+  });
+
+  testWidgets('creating a playlist trims and persists its name',
+      (tester) async {
+    await openMusicPage(tester);
+    await openCreateDialog(tester);
+
+    await tester.enterText(find.byType(TextField).last, '  夜航歌单  ');
+    await tester.tap(find.text('创建'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('夜航歌单'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(saved, hasLength(1));
+    expect(saved.single['name'], '夜航歌单');
+    expect(saved.single['trackIds'], isEmpty);
+  });
+
+  testWidgets('empty playlist name is rejected', (tester) async {
+    await openMusicPage(tester);
+    await openCreateDialog(tester);
+
+    await tester.tap(find.text('创建'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('歌单名称不能为空。'), findsOneWidget);
+    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
+  });
+
+  testWidgets('duplicate playlist names are rejected', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'existing', 'name': '夜航', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+    await openCreateDialog(tester);
+
+    await tester.enterText(find.byType(TextField).last, '夜航');
+    await tester.tap(find.text('创建'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已经存在同名歌单，请换一个名称。'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(saved, hasLength(1));
+  });
+}

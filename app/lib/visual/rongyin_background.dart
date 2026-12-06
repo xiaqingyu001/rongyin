@@ -16,16 +16,26 @@ class RongYinBackground extends StatefulWidget {
 class _RongYinBackgroundState extends State<RongYinBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _meteorAnimation;
+  int _meteorCycle = 0;
+  double _lastMeteorProgress = 0;
 
   @override
   void initState() {
     super.initState();
     _meteorAnimation = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 7),
-    );
+      duration: const Duration(seconds: 12),
+    )..addListener(_trackMeteorCycle);
     widget.settings.addListener(_syncAnimation);
     _syncAnimation();
+  }
+
+  void _trackMeteorCycle() {
+    final progress = _meteorAnimation.value;
+    if (progress + 0.5 < _lastMeteorProgress) {
+      _meteorCycle++;
+    }
+    _lastMeteorProgress = progress;
   }
 
   @override
@@ -50,6 +60,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
   @override
   void dispose() {
     widget.settings.removeListener(_syncAnimation);
+    _meteorAnimation.removeListener(_trackMeteorCycle);
     _meteorAnimation.dispose();
     super.dispose();
   }
@@ -67,6 +78,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
           painter: _StarFieldPainter(
             offset: widget.settings.motionOffset,
             meteorProgress: _meteorAnimation.value,
+            meteorCycle: _meteorCycle,
             meteorEnabled:
                 widget.settings.meteorEnabled && !widget.settings.reduceMotion,
             lightMode: widget.settings.themeMode == 'light',
@@ -82,12 +94,14 @@ class _StarFieldPainter extends CustomPainter {
   const _StarFieldPainter({
     required this.offset,
     required this.meteorProgress,
+    required this.meteorCycle,
     required this.meteorEnabled,
     required this.lightMode,
   });
 
   final Offset offset;
   final double meteorProgress;
+  final int meteorCycle;
   final bool meteorEnabled;
   final bool lightMode;
 
@@ -136,29 +150,127 @@ class _StarFieldPainter extends CustomPainter {
     }
 
     if (meteorEnabled) {
-      final progress = meteorProgress;
-      final start = Offset(
-        size.width * (0.08 + progress * 0.95),
-        size.height * (0.04 + progress * 0.34),
+      _paintMeteors(canvas, size, starColor);
+    }
+  }
+
+  void _paintMeteors(Canvas canvas, Size size, Color starColor) {
+    // The schedule is stable within a cycle, then reshuffled for the next one.
+    // Most cycles have scattered meteors; occasional cycles create a short burst.
+    final random = math.Random(meteorCycle);
+    final events = <_MeteorEvent>[];
+    final burst = random.nextDouble() < 0.24;
+
+    if (burst) {
+      final clusterStart = 0.18 + random.nextDouble() * 0.55;
+      final count = 4 + random.nextInt(3);
+      for (var index = 0; index < count; index++) {
+        events.add(
+          _MeteorEvent(
+            start: clusterStart + random.nextDouble() * 0.10 - 0.05,
+            duration: 0.15 + random.nextDouble() * 0.13,
+            angle: 0.38 + random.nextDouble() * 0.78,
+            signX: random.nextBool() ? 1 : -1,
+            signY: random.nextBool() ? 1 : -1,
+            travel: 0.20 + random.nextDouble() * 0.24,
+            tail: 0.045 + random.nextDouble() * 0.055,
+            width: 1.1 + random.nextDouble() * 1.2,
+            alpha: 0.62 + random.nextDouble() * 0.32,
+            x: random.nextDouble(),
+            y: random.nextDouble(),
+          ),
+        );
+      }
+    } else {
+      final count = 6 + random.nextInt(4);
+      for (var index = 0; index < count; index++) {
+        events.add(
+          _MeteorEvent(
+            start: random.nextDouble() * 0.94,
+            duration: 0.10 + random.nextDouble() * 0.16,
+            angle: 0.38 + random.nextDouble() * 0.78,
+            signX: random.nextBool() ? 1 : -1,
+            signY: random.nextBool() ? 1 : -1,
+            travel: 0.16 + random.nextDouble() * 0.24,
+            tail: 0.035 + random.nextDouble() * 0.055,
+            width: 0.9 + random.nextDouble() * 1.2,
+            alpha: 0.52 + random.nextDouble() * 0.36,
+            x: random.nextDouble(),
+            y: random.nextDouble(),
+          ),
+        );
+      }
+    }
+
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    for (final event in events) {
+      final elapsed = meteorProgress - event.start;
+      if (elapsed < 0 || elapsed > event.duration) continue;
+
+      final progress = (elapsed / event.duration).clamp(0.0, 1.0);
+      final direction = Offset(
+        math.cos(event.angle) * event.signX,
+        math.sin(event.angle) * event.signY,
       );
-      final end = Offset(start.dx - 54, start.dy - 22);
+      final origin = Offset(event.x * size.width, event.y * size.height);
+      final travelDistance = size.longestSide * event.travel;
+      final head = origin + direction * (travelDistance * progress);
+      final tail = head - direction * (size.longestSide * event.tail);
       final meteorPaint = Paint()
         ..shader = LinearGradient(
           colors: [
-            starColor.withValues(alpha: 0.0),
-            starColor.withValues(alpha: 0.85),
+            starColor.withValues(alpha: 0),
+            starColor.withValues(alpha: event.alpha * 0.45),
+            starColor.withValues(alpha: event.alpha),
           ],
-        ).createShader(Rect.fromPoints(end, start))
-        ..strokeWidth = 1.5
+          stops: const [0, 0.72, 1],
+        ).createShader(Rect.fromPoints(tail, head))
+        ..strokeWidth = event.width
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(end, start, meteorPaint);
+      canvas.drawLine(tail, head, meteorPaint);
+      canvas.drawCircle(
+        head,
+        event.width * 0.9,
+        Paint()..color = starColor.withValues(alpha: event.alpha * 0.72),
+      );
     }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _StarFieldPainter oldDelegate) =>
       oldDelegate.offset != offset ||
       oldDelegate.meteorProgress != meteorProgress ||
+      oldDelegate.meteorCycle != meteorCycle ||
       oldDelegate.meteorEnabled != meteorEnabled ||
       oldDelegate.lightMode != lightMode;
+}
+
+class _MeteorEvent {
+  const _MeteorEvent({
+    required this.start,
+    required this.duration,
+    required this.angle,
+    required this.signX,
+    required this.signY,
+    required this.travel,
+    required this.tail,
+    required this.width,
+    required this.alpha,
+    required this.x,
+    required this.y,
+  });
+
+  final double start;
+  final double duration;
+  final double angle;
+  final int signX;
+  final int signY;
+  final double travel;
+  final double tail;
+  final double width;
+  final double alpha;
+  final double x;
+  final double y;
 }

@@ -16,6 +16,8 @@ dependencies:
   path_provider: ^2.1.5
   sensors_plus: ^7.1.1
   shared_preferences: ^2.5.3
+  cryptography: ^2.7.0
+  flutter_secure_storage: ^9.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

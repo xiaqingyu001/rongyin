@@ -135,7 +135,14 @@ class LocalBackupService {
 
   Future<List<int>> _encryptionKey() async {
     final existing = await _keyStore.readKey();
-    if (existing != null && existing.length == 32) return existing;
+    if (existing != null) {
+      if (existing.length != 32) {
+        throw const LocalBackupException(
+          '本地备份密钥异常，已停止写入以保护旧备份。',
+        );
+      }
+      return existing;
+    }
 
     final random = Random.secure();
     final generated = List<int>.generate(32, (_) => random.nextInt(256));
@@ -148,7 +155,8 @@ class LocalBackupService {
       throw const LocalBackupException('账号标识不能为空。');
     }
 
-    final createdAt = _clock().toUtc().toIso8601String();
+    final now = _clock().toUtc();
+    final createdAt = now.toIso8601String();
     final aad = utf8.encode('rongyin-backup-v$schemaVersion:$createdAt');
     final nonce = List<int>.generate(12, (_) => Random.secure().nextInt(256));
     final secretBox = await _cipher.encrypt(
@@ -168,7 +176,7 @@ class LocalBackupService {
     };
 
     final directory = await _directory();
-    final stamp = _clock().toUtc().microsecondsSinceEpoch;
+    final stamp = now.microsecondsSinceEpoch;
     final target = File(
       '${directory.path}${Platform.pathSeparator}'
       '$filePrefix$stamp.json',

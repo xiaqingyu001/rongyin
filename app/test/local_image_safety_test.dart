@@ -29,23 +29,27 @@ void main() {
         status: LocalImageSafetyStatus.needsReview,
       );
 
+      expect(result.isBlocked, isFalse);
+      expect(result.requiresAcknowledgement, isTrue);
       expect(result.canApply(userAcknowledged: false), isFalse);
       expect(result.canApply(userAcknowledged: true), isTrue);
+      expect(result.isPassed, isFalse);
     });
 
-    test('failed result shows the exact approved warning and is not a pass', () {
+    test('failed detection is fail-closed even if acknowledged', () {
       const result = LocalImageSafetyResult(
         status: LocalImageSafetyStatus.failed,
       );
 
       expect(result.isPassed, isFalse);
-      expect(result.requiresAcknowledgement, isTrue);
+      expect(result.isBlocked, isTrue);
+      expect(result.requiresAcknowledgement, isFalse);
       expect(
         result.message,
         '当前图片检测失败，请用户您注意审核上传的图片是否存在违反绒音APP内的规则。',
       );
       expect(result.canApply(userAcknowledged: false), isFalse);
-      expect(result.canApply(userAcknowledged: true), isTrue);
+      expect(result.canApply(userAcknowledged: true), isFalse);
     });
   });
 }

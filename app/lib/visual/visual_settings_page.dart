@@ -348,3 +348,12 @@ Future<void> showRongYinMaskPreview(
     ),
   );
 }
+
+
+double uiContrastRatio(Color first, Color second) {
+  final a = first.computeLuminance();
+  final b = second.computeLuminance();
+  final lighter = a > b ? a : b;
+  final darker = a > b ? b : a;
+  return (lighter + 0.05) / (darker + 0.05);
+}

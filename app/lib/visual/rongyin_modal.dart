@@ -7,6 +7,7 @@ Future<T?> showRongYinDialog<T>({
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool maskEnabled = true,
+  double maskOpacity = 0.48,
 }) {
   return showGeneralDialog<T>(
     context: context,
@@ -24,7 +25,7 @@ Future<T?> showRongYinDialog<T>({
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: ColoredBox(
-                    color: Colors.black.withValues(alpha: maskOpacity.clamp(0.15, 0.85)),
+                    color: Colors.black.withValues(alpha: maskOpacity.clamp(0.15, 0.85).toDouble()),
                   ),
                 ),
               ),

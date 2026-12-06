@@ -150,6 +150,21 @@ class LocalBackupService {
     return generated;
   }
 
+  Future<List<int>> _existingEncryptionKey() async {
+    final existing = await _keyStore.readKey();
+    if (existing == null) {
+      throw const LocalBackupException(
+        '此设备没有对应的备份密钥。为避免生成新密钥造成误导，已停止恢复。',
+      );
+    }
+    if (existing.length != 32) {
+      throw const LocalBackupException(
+        '本地备份密钥异常，无法验证备份。',
+      );
+    }
+    return existing;
+  }
+
   Future<File> createBackup(RongYinBackupData data) async {
     if (data.accountId.trim().isEmpty) {
       throw const LocalBackupException('账号标识不能为空。');
@@ -206,7 +221,7 @@ class LocalBackupService {
       );
       final clearText = await _cipher.decrypt(
         box,
-        secretKey: SecretKey(await _encryptionKey()),
+        secretKey: SecretKey(await _existingEncryptionKey()),
         aad: aad,
       );
       final payload =

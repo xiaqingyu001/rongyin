@@ -199,6 +199,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('外观与效果'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('重力感应'),
+      320,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('重力感应'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('预览蒙版效果'),

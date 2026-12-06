@@ -42,6 +42,12 @@ Do not put local media paths or binary file contents into the archive.
 
 The default archive location is the app's private application-support directory. This is an initial safety copy, **not yet the independent user-visible File Manager backup requested for the final product**.
 
+## Key portability warning
+
+The current AES-256 data key is stored only in the device secure-storage facility. This protects the archive from being readable as plain text, but it also means the archive is currently restorable only while the original device key remains available. A restore on a different device must fail closed; it must never silently generate a replacement key and pretend that recovery is possible.
+
+Before enabling user-visible export/import as a cross-device backup, implement and review a user-controlled recovery mechanism (for example, a high-entropy recovery key or a carefully designed passphrase-based key-wrapping flow). The recovery secret must never be sent to the server or stored beside the encrypted archive. Provide clear recovery and loss warnings, and test recovery on a clean second device.
+
 ## Not yet integrated / required before public release
 
 - The current app has a temporary administrator login only; ordinary user registration and account login do not exist yet.

@@ -58,6 +58,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   final AudioPlayer _player = AudioPlayer();
   StreamSubscription<PlayerState>? _playerStateSubscription;
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   final List<MusicTrack> _tracks = [];
   final Set<String> _favorites = {};
   final List<Map<String, dynamic>> _playlists = [];
@@ -278,6 +279,13 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (mounted) setState(() {});
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) setState(() => _query = value);
+    });
+  }
+
   void _showPlaylistMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -428,6 +436,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     unawaited(_playerStateSubscription?.cancel());
     unawaited(_player.dispose());
@@ -495,7 +504,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
         const SizedBox(height: 12),
         TextField(
           controller: _searchController,
-          onChanged: (value) => setState(() => _query = value),
+          onChanged: _onSearchChanged,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
             hintText: '搜索歌曲名称',
@@ -686,6 +695,15 @@ class _CreatePlaylistDialog extends StatefulWidget {
 
 class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
 
   void _submit() {
     Navigator.of(context, rootNavigator: true)
@@ -695,6 +713,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -704,7 +723,8 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
       title: const Text('新建歌单'),
       content: TextField(
         controller: _controller,
-        autofocus: true,
+        focusNode: _focusNode,
+        textInputAction: TextInputAction.done,
         maxLength: 30,
         textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(hintText: '输入歌单名称'),

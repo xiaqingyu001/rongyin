@@ -255,4 +255,23 @@ void main() {
     expect(find.text('欢迎回到绒音'), findsOneWidget);
     expect(find.byTooltip('退出预览模式'), findsNothing);
   });
+
+  testWidgets('wide windows use a navigation rail and narrow windows use bottom navigation',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pump();
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
 }

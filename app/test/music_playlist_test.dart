@@ -11,7 +11,7 @@ void main() {
   });
 
   Future<void> openMusicPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: MusicHomePage()));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MusicHomePage())));
     await tester.pumpAndSettle();
   }
 

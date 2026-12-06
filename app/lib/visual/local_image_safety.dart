@@ -1,8 +1,7 @@
 /// Explicit outcomes for on-device background-image checks.
 ///
-/// A failed or uncertain check is never treated as a pass. This model does
-/// not perform image classification; it only keeps the UI/policy states
-/// unambiguous until a real on-device detector is integrated.
+/// This is a policy/state model only. It does not classify image pixels or
+/// extract text; a real on-device detector must be integrated separately.
 enum LocalImageSafetyStatus {
   passed,
   flagged,
@@ -19,17 +18,17 @@ class LocalImageSafetyResult {
   final LocalImageSafetyStatus status;
   final String? reasonCode;
 
-  /// Only a completed check with no detected signal is a pass.
   bool get isPassed => status == LocalImageSafetyStatus.passed;
 
-  /// Explicitly flagged content must never be applied as a background.
-  bool get isBlocked => status == LocalImageSafetyStatus.flagged;
-
-  /// A failed or uncertain check requires the user to read and acknowledge
-  /// the warning before local-only use. Acknowledgement is not a pass.
-  bool get requiresAcknowledgement =>
-      status == LocalImageSafetyStatus.needsReview ||
+  /// Explicitly flagged content is always blocked.
+  bool get isBlocked =>
+      status == LocalImageSafetyStatus.flagged ||
       status == LocalImageSafetyStatus.failed;
+
+  /// Only uncertain-but-successfully-evaluated results can be acknowledged.
+  /// A technical failure cannot be bypassed by tapping "I understand".
+  bool get requiresAcknowledgement =>
+      status == LocalImageSafetyStatus.needsReview;
 
   bool get canApplyWithoutAcknowledgement => isPassed;
 

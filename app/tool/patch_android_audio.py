@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Configure Android components required by just_audio_background."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+activity = ROOT / "android" / "app" / "src" / "main" / "kotlin" / "com" / "rongyin" / "rongyin_app" / "MainActivity.kt"
+
+if not manifest.is_file():
+    raise SystemExit(f"Expected generated Android manifest at {manifest}")
+if not activity.is_file():
+    raise SystemExit(f"Expected generated Kotlin MainActivity at {activity}")
+
+activity_text = activity.read_text(encoding="utf-8")
+activity_text = activity_text.replace(
+    "import io.flutter.embedding.android.FlutterActivity",
+    "import com.ryanheise.audioservice.AudioServiceActivity",
+)
+activity_text = activity_text.replace(
+    "class MainActivity : FlutterActivity()",
+    "class MainActivity : AudioServiceActivity()",
+)
+if "AudioServiceActivity" not in activity_text:
+    raise SystemExit("Could not configure MainActivity for audio_service.")
+activity.write_text(activity_text, encoding="utf-8")
+
+text = manifest.read_text(encoding="utf-8")
+if "xmlns:tools=" not in text:
+    text = text.replace(
+        "xmlns:android=\"http://schemas.android.com/apk/res/android\"",
+        "xmlns:android=\"http://schemas.android.com/apk/res/android\" "
+        "xmlns:tools=\"http://schemas.android.com/tools\"",
+        1,
+    )
+
+permissions = [
+    "android.permission.WAKE_LOCK",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+]
+for permission in permissions:
+    marker = f'<uses-permission android:name="{permission}"'
+    if marker not in text:
+        text = text.replace(
+            "<application",
+            f'    <uses-permission android:name="{permission}" />\\n    <application',
+            1,
+        )
+
+service = """        <service
+            android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true"
+            tools:ignore="Instantiable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true"
+            tools:ignore="Instantiable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+"""
+if "com.ryanheise.audioservice.AudioService" not in text:
+    text = text.replace("</application>", service + "    </application>", 1)
+
+manifest.write_text(text, encoding="utf-8")
+
+verified = manifest.read_text(encoding="utf-8")
+for permission in permissions:
+    if f'android:name="{permission}"' not in verified:
+        raise SystemExit(f"Missing Android permission: {permission}")
+if "com.ryanheise.audioservice.AudioService" not in verified:
+    raise SystemExit("AudioService registration verification failed")
+if "com.ryanheise.audioservice.MediaButtonReceiver" not in verified:
+    raise SystemExit("MediaButtonReceiver registration verification failed")
+
+print("Verified Android background audio activity, service, receiver and permissions.")

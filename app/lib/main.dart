@@ -72,14 +72,14 @@ class _RongYinAppState extends State<RongYinApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: settings.themeModeListenable,
-      builder: (context, themeMode, _) {
-        final light = themeMode == 'light';
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) {
+        final light = settings.themeMode == 'light';
         return MaterialApp(
           title: '绒音',
           debugShowCheckedModeBanner: false,
-          theme: _buildRongYinTheme(light: light),
+          theme: _buildRongYinTheme(settings: settings, light: light),
           home: FutureBuilder<void>(
             future: _boot,
             builder: (context, snapshot) {
@@ -113,16 +113,16 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 }
 
-ThemeData _buildRongYinTheme({required bool light}) {
+ThemeData _buildRongYinTheme({required VisualSettingsController settings, required bool light}) {
   const white = Color(0xFFFFFFFF);
   const black = Color(0xFF000000);
   const lightText = Color(0xFF151515);
   const darkText = Color(0xFFF5F5F5);
   const lightAccent = Color(0xFF5946C8);
   const darkAccent = Color(0xFFB8A9FF);
-  final surface = light ? white : black;
-  final foreground = light ? lightText : darkText;
-  final accent = light ? lightAccent : darkAccent;
+  final surface = settings.surfaceColor;
+  final foreground = settings.textColor;
+  final accent = settings.primaryColor;
   final outline = light ? const Color(0xFFE5E5E5) : const Color(0xFF303030);
   final scheme = ColorScheme.fromSeed(
     seedColor: accent,
@@ -148,7 +148,7 @@ ThemeData _buildRongYinTheme({required bool light}) {
     colorScheme: scheme,
     scaffoldBackgroundColor: surface,
     canvasColor: surface,
-    cardColor: surface,
+    cardColor: surface.withValues(alpha: settings.cardOpacity),
     dividerColor: outline,
     appBarTheme: AppBarTheme(
       backgroundColor: surface,

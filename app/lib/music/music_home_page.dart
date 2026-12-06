@@ -124,6 +124,14 @@ class _MusicHomePageState extends State<MusicHomePage> {
     await prefs.setStringList(_historyKey, _history.take(100).toList());
   }
 
+  Future<void> _savePlaylists(List<Map<String, dynamic>> playlists) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(_playlistsKey, jsonEncode(playlists));
+    if (!saved) {
+      throw StateError('SharedPreferences rejected playlist persistence');
+    }
+  }
+
   Future<void> _importMusic() async {
     if (_importing) return;
     setState(() {
@@ -278,45 +286,48 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _createPlaylist() async {
-    String? name;
-    try {
-      name = await showDialog<String>(
-        context: context,
-        useRootNavigator: true,
-        builder: (_) => const _CreatePlaylistDialog(),
-      );
-    } catch (error) {
-      _showPlaylistMessage('打开创建歌单窗口失败：$error');
-      return;
-    }
-
+    final name = await showDialog<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (_) => const _CreatePlaylistDialog(),
+    );
     if (!mounted || name == null) return;
-    name = name.trim();
-    if (name.isEmpty) {
+
+    final normalizedName = name.trim();
+    if (normalizedName.isEmpty) {
       _showPlaylistMessage('歌单名称不能为空。');
       return;
     }
+    final normalizedKey = normalizedName.toLowerCase();
     if (_playlists.any((playlist) =>
         (playlist['name'] as String? ?? '').trim().toLowerCase() ==
-        name!.toLowerCase())) {
+        normalizedKey)) {
       _showPlaylistMessage('已经存在同名歌单，请换一个名称。');
       return;
     }
 
     final playlist = <String, dynamic>{
       'id': DateTime.now().microsecondsSinceEpoch.toString(),
-      'name': name,
+      'name': normalizedName,
       'trackIds': <String>[],
     };
-    _playlists.add(playlist);
+    final updatedPlaylists = [..._playlists, playlist];
     try {
-      await _saveLibrary();
-    } catch (error) {
-      _playlists.removeWhere((item) => item['id'] == playlist['id']);
-      _showPlaylistMessage('歌单保存失败，请稍后重试。');
+      await _savePlaylists(updatedPlaylists);
+    } catch (error, stackTrace) {
+      debugPrint('Playlist creation persistence failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) _showPlaylistMessage('歌单保存失败，请稍后重试。');
       return;
     }
-    if (mounted) setState(() {});
+
+    if (!mounted) return;
+    setState(() {
+      _playlists
+        ..clear()
+        ..addAll(updatedPlaylists);
+    });
+    _showPlaylistMessage('歌单已创建。');
   }
 
   Future<void> _addToPlaylist(MusicTrack track) async {
@@ -347,9 +358,43 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _deletePlaylist(int index) async {
-    _playlists.removeAt(index);
-    await _saveLibrary();
-    if (mounted) setState(() {});
+    if (index < 0 || index >= _playlists.length) return;
+    final playlist = _playlists[index];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除歌单？'),
+        content: Text('确定删除“${playlist['name']}”吗？歌曲文件不会被删除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final updatedPlaylists = [..._playlists]..removeWhere(
+        (item) => item['id'] == playlist['id']);
+    try {
+      await _savePlaylists(updatedPlaylists);
+    } catch (error, stackTrace) {
+      debugPrint('Playlist deletion persistence failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) _showPlaylistMessage('删除失败，原歌单已保留。');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _playlists
+        ..clear()
+        ..addAll(updatedPlaylists);
+    });
   }
 
   List<MusicTrack> get _visibleTracks {

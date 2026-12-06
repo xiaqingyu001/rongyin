@@ -119,15 +119,16 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
   final surface = settings.surfaceColor;
   final foreground = settings.textColor;
   final accent = settings.primaryColor;
+  final onAccent = accent.computeLuminance() > 0.45 ? black : white;
   final outline = light ? const Color(0xFFE5E5E5) : const Color(0xFF303030);
   final scheme = ColorScheme.fromSeed(
     seedColor: accent,
     brightness: light ? Brightness.light : Brightness.dark,
   ).copyWith(
     primary: accent,
-    onPrimary: light ? white : black,
+    onPrimary: onAccent,
     secondary: accent,
-    onSecondary: light ? white : black,
+    onSecondary: onAccent,
     surface: surface,
     onSurface: foreground,
     surfaceContainerLowest: surface,

@@ -112,6 +112,42 @@ void main() {
     settings.dispose();
   });
 
+
+  test('custom colors and opacity values persist locally and are clamped', () async {
+    final settings = VisualSettingsController();
+    await settings.load();
+    await settings.setCustomColor('primary', const Color(0xFF12ABEF));
+    await settings.setCustomColor('surface', const Color(0xFF202830));
+    await settings.setCustomColor('text', const Color(0xFFF0E0D0));
+    await settings.setOpacity('card', 0.63);
+    await settings.setOpacity('navigation', 1.2);
+    await settings.setOpacity('player', 0.41);
+    await settings.setOpacity('mask', 0.9);
+
+    expect(settings.primaryColor, const Color(0xFF12ABEF));
+    expect(settings.surfaceColor, const Color(0xFF202830));
+    expect(settings.textColor, const Color(0xFFF0E0D0));
+    expect(settings.cardOpacity, closeTo(0.63, 0.001));
+    expect(settings.navigationOpacity, 1.0);
+    expect(settings.playerOpacity, closeTo(0.41, 0.001));
+    expect(settings.maskOpacity, 0.85);
+
+    settings.dispose();
+    final restored = VisualSettingsController();
+    await restored.load();
+    expect(restored.primaryColor, const Color(0xFF12ABEF));
+    expect(restored.surfaceColor, const Color(0xFF202830));
+    expect(restored.textColor, const Color(0xFFF0E0D0));
+    expect(restored.cardOpacity, closeTo(0.63, 0.001));
+    expect(restored.navigationOpacity, 1.0);
+    expect(restored.playerOpacity, closeTo(0.41, 0.001));
+    expect(restored.maskOpacity, 0.85);
+    await restored.resetThemeCustomization();
+    expect(restored.primaryColor, const Color(0xFF5946C8));
+    expect(restored.cardOpacity, 1.0);
+    restored.dispose();
+  });
+
   testWidgets('pure black and pure white themes apply to the full Material surface', (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));

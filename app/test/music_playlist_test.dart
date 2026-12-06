@@ -54,6 +54,45 @@ void main() {
     expect(saved.single['trackIds'], isEmpty);
   });
 
+  testWidgets('created playlist is restored after recreating the page',
+      (tester) async {
+    await openMusicPage(tester);
+    await openCreateDialog(tester);
+    await tester.enterText(find.byType(TextField).last, '重启恢复测试');
+    await tester.tap(find.text('创建'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: MusicHomePage()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('重启恢复测试'), findsOneWidget);
+  });
+
+  testWidgets('cancelling playlist deletion keeps the playlist', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'keep-me', 'name': '保留歌单', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await tester.tap(find.byTooltip('删除歌单'));
+    await tester.pumpAndSettle();
+    expect(find.text('删除歌单？'), findsOneWidget);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('保留歌单'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(saved, hasLength(1));
+    expect(saved.single['id'], 'keep-me');
+  });
+
   testWidgets('empty playlist name is rejected', (tester) async {
     await openMusicPage(tester);
     await openCreateDialog(tester);

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'visual_settings_controller.dart';
+import 'visual_settings_controller.dart';\nimport 'dart:ui' as ui;
 import 'rongyin_modal.dart';
 
 class VisualSettingsPage extends StatelessWidget {
@@ -142,6 +142,161 @@ class VisualSettingsPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class ThemeCustomizationPanel extends StatefulWidget {
+  const ThemeCustomizationPanel({required this.settings, super.key});
+
+  final VisualSettingsController settings;
+
+  @override
+  State<ThemeCustomizationPanel> createState() => _ThemeCustomizationPanelState();
+}
+
+class _ThemeCustomizationPanelState extends State<ThemeCustomizationPanel> {
+  String _target = 'primary';
+  double _hue = 260;
+  double _saturation = 0.72;
+  double _brightness = 0.78;
+
+  Color get _selectedColor => switch (_target) {
+        'surface' => widget.settings.surfaceColor,
+        'text' => widget.settings.textColor,
+        _ => widget.settings.primaryColor,
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFromColor(_selectedColor);
+  }
+
+  void _syncFromColor(Color color) {
+    final hsv = HSVColor.fromColor(color);
+    _hue = hsv.hue;
+    _saturation = hsv.saturation;
+    _brightness = hsv.value;
+  }
+
+  Future<void> _applyColor() async {
+    await widget.settings.setCustomColor(
+      _target,
+      HSVColor.fromAHSV(1, _hue, _saturation, _brightness).toColor(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _selectedColor;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('自定义颜色', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('选择要调整的颜色，再通过色相、饱和度和明度微调。更改会即时预览并保存在本机。'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _target,
+              decoration: const InputDecoration(labelText: '调整项目'),
+              items: const [
+                DropdownMenuItem(value: 'primary', child: Text('主色 / 强调色')),
+                DropdownMenuItem(value: 'surface', child: Text('页面底色')),
+                DropdownMenuItem(value: 'text', child: Text('主要文字颜色')),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  _target = value;
+                  _syncFromColor(_selectedColor);
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Theme.of(context).colorScheme.outline),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text('#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}')),
+            ]),
+            _colorSlider('色相', _hue, 0, 360, (v) => setState(() => _hue = v)),
+            _colorSlider('饱和度', _saturation, 0, 1, (v) => setState(() => _saturation = v)),
+            _colorSlider('明度', _brightness, 0.05, 1, (v) => setState(() => _brightness = v)),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: _applyColor,
+                child: const Text('应用颜色'),
+              ),
+            ),
+            const Divider(height: 28),
+            const Text('透明度', style: TextStyle(fontWeight: FontWeight.bold)),
+            _opacitySlider('卡片与内容面板', 'card', widget.settings.cardOpacity),
+            _opacitySlider('底部导航栏', 'navigation', widget.settings.navigationOpacity),
+            _opacitySlider('播放器 / 底部面板', 'player', widget.settings.playerOpacity),
+            _opacitySlider('弹窗蒙版', 'mask', widget.settings.maskOpacity),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: widget.settings.resetThemeCustomization,
+                icon: const Icon(Icons.restart_alt),
+                label: const Text('恢复默认颜色与透明度'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _colorSlider(String label, double value, double min, double max, ValueChanged<double> onChanged) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Expanded(child: Text(label)),
+          Text(value.toStringAsFixed(2)),
+        ]),
+        Slider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          onChanged: (next) {
+            onChanged(next);
+            _applyColor();
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _opacitySlider(String label, String target, double value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Expanded(child: Text(label)),
+          Text('${(value * 100).round()}%'),
+        ]),
+        Slider(
+          value: value,
+          min: target == 'mask' ? 0.15 : 0.25,
+          max: target == 'mask' ? 0.85 : 1,
+          onChanged: (next) => widget.settings.setOpacity(target, next),
+        ),
+      ],
     );
   }
 }

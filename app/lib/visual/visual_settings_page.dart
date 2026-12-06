@@ -221,7 +221,7 @@ class _ThemeCustomizationPanelState extends State<ThemeCustomizationPanel> {
             const Text('选择要调整的颜色，再通过色相、饱和度和明度微调。更改会即时预览并保存在本机。'),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _target,
+              initialValue: _target,
               decoration: const InputDecoration(labelText: '调整项目'),
               items: const [
                 DropdownMenuItem(value: 'primary', child: Text('主色 / 强调色')),

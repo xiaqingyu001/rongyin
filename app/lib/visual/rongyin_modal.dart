@@ -24,7 +24,7 @@ Future<T?> showRongYinDialog<T>({
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.48),
+                    color: Colors.black.withValues(alpha: maskOpacity.clamp(0.15, 0.85)),
                   ),
                 ),
               ),

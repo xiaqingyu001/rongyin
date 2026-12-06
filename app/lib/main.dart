@@ -116,10 +116,6 @@ class _RongYinAppState extends State<RongYinApp> {
 ThemeData _buildRongYinTheme({required VisualSettingsController settings, required bool light}) {
   const white = Color(0xFFFFFFFF);
   const black = Color(0xFF000000);
-  const lightText = Color(0xFF151515);
-  const darkText = Color(0xFFF5F5F5);
-  const lightAccent = Color(0xFF5946C8);
-  const darkAccent = Color(0xFFB8A9FF);
   final surface = settings.surfaceColor;
   final foreground = settings.textColor;
   final accent = settings.primaryColor;
@@ -157,21 +153,21 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       elevation: 0,
     ),
     cardTheme: CardThemeData(
-      color: surface,
+      color: surface.withValues(alpha: settings.cardOpacity),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 6),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: surface,
+      backgroundColor: surface.withValues(alpha: settings.cardOpacity),
       surfaceTintColor: Colors.transparent,
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: surface,
+      backgroundColor: surface.withValues(alpha: settings.playerOpacity),
       surfaceTintColor: Colors.transparent,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: surface,
+      backgroundColor: surface.withValues(alpha: settings.navigationOpacity),
       surfaceTintColor: Colors.transparent,
       indicatorColor: accent.withValues(alpha: light ? 0.12 : 0.28),
       labelTextStyle: WidgetStatePropertyAll(

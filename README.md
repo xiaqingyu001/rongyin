@@ -94,3 +94,8 @@
 
 让音乐被听见，让创意被创造。 🎵# rongyin
 一个专注于兽兽的音乐软件
+
+
+## Local data protection
+
+The local-first backup and disaster-recovery requirements are documented in [docs/LOCAL_DATA_PROTECTION.md](docs/LOCAL_DATA_PROTECTION.md). The encrypted backup service is a foundation only; account-flow integration and independent user-selected File Manager backup are not yet complete.

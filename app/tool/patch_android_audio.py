@@ -44,7 +44,7 @@ for permission in permissions:
     if marker not in text:
         text = text.replace(
             "<application",
-            f'    <uses-permission android:name="{permission}" />\\n    <application',
+            f'    <uses-permission android:name="{permission}" />' + chr(10) + '    <application',
             1,
         )
 

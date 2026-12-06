@@ -53,9 +53,9 @@ class VisualSettingsController extends ChangeNotifier {
   int _primaryColorValue = 0xFF5946C8;
   int _surfaceColorValue = 0xFF000000;
   int _textColorValue = 0xFFF5F5F5;
-  double _cardOpacity = 0.92;
-  double _navigationOpacity = 0.96;
-  double _playerOpacity = 0.96;
+  double _cardOpacity = 1.0;
+  double _navigationOpacity = 1.0;
+  double _playerOpacity = 1.0;
   double _maskOpacity = 0.48;
   bool _hasSensorData = false;
   String _motionStatus = '重力感应尚未启用。';

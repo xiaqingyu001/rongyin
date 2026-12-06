@@ -237,6 +237,12 @@ class _ThemeCustomizationPanelState extends State<ThemeCustomizationPanel> {
               },
             ),
             const SizedBox(height: 12),
+            if (uiContrastRatio(widget.settings.textColor, widget.settings.surfaceColor) < 4.5)
+              const Text(
+                '提示：当前文字与页面底色的对比度偏低，可能影响阅读。建议调整文字颜色或底色。',
+                style: TextStyle(color: Colors.orange),
+              ),
+            const SizedBox(height: 8),
             Row(children: [
               Container(
                 width: 48,
@@ -290,7 +296,7 @@ class _ThemeCustomizationPanelState extends State<ThemeCustomizationPanel> {
           Text(value.toStringAsFixed(2)),
         ]),
         Slider(
-          value: value.clamp(min, max),
+          value: value.clamp(min, max).toDouble(),
           min: min,
           max: max,
           onChanged: (next) {

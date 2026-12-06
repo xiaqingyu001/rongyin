@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
@@ -183,9 +184,15 @@ class _MusicHomePageState extends State<MusicHomePage> {
         _playingId = track.id;
       });
       if (kIsWeb) {
-        await _player.setAudioSource(AudioSource.uri(Uri.parse(track.location)));
+        await _player.setAudioSource(AudioSource.uri(
+          Uri.parse(track.location),
+          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
+        ));
       } else {
-        await _player.setFilePath(track.location);
+        await _player.setAudioSource(AudioSource.file(
+          track.location,
+          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
+        ));
       }
       await _player.play();
       _history.remove(track.id);

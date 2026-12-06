@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'visual_settings_controller.dart';\nimport 'dart:ui' as ui;
+import 'visual_settings_controller.dart';
 import 'rongyin_modal.dart';
 
 class VisualSettingsPage extends StatelessWidget {
@@ -43,6 +43,26 @@ class VisualSettingsPage extends StatelessWidget {
                       selected: {settings.themeMode},
                       onSelectionChanged: (value) => settings.setThemeMode(value.first),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            ThemeCustomizationPanel(settings: settings),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(Icons.verified_user_outlined),
+                      SizedBox(width: 9),
+                      Text('安全与隐私机制', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ]),
+                    SizedBox(height: 8),
+                    Text('本阶段先建立本地安全规则与状态处理：检测通过、明确拦截、需要确认、检测失败不会混为一谈。检测失败不会伪装成审核通过。'),
+                    SizedBox(height: 8),
+                    Text('背景图片导入暂未开放，因此当前没有实际图片检测器运行；未来接入时优先使用设备端检测，不会为了检测而静默上传图片或调用第三方云端服务。'),
                   ],
                 ),
               ),
@@ -308,6 +328,7 @@ Future<void> showRongYinMaskPreview(
   await showRongYinDialog<void>(
     context: context,
     maskEnabled: settings.maskEnabled,
+    maskOpacity: settings.maskOpacity,
     builder: (dialogContext) => ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 380),
       child: Material(

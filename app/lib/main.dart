@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -13,11 +14,13 @@ import 'visual/visual_settings_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.rongyin.audio',
-    androidNotificationChannelName: '绒音音乐播放',
-    androidNotificationOngoing: true,
-  );
+  if (!kIsWeb) {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.rongyin.audio',
+      androidNotificationChannelName: '绒音音乐播放',
+      androidNotificationOngoing: true,
+    );
+  }
   runApp(const RongYinApp());
 }
 

@@ -190,10 +190,13 @@ class VisualSettingsController extends ChangeNotifier {
     switch (target) {
       case 'primary':
         _primaryColorValue = value;
+        break;
       case 'surface':
         _surfaceColorValue = value;
+        break;
       case 'text':
         _textColorValue = value;
+        break;
     }
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();
@@ -218,12 +221,16 @@ class VisualSettingsController extends ChangeNotifier {
     switch (target) {
       case 'card':
         _cardOpacity = bounded;
+        break;
       case 'navigation':
         _navigationOpacity = bounded;
+        break;
       case 'player':
         _playerOpacity = bounded;
+        break;
       case 'mask':
         _maskOpacity = bounded.clamp(0.15, 0.85);
+        break;
     }
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();
@@ -239,9 +246,9 @@ class VisualSettingsController extends ChangeNotifier {
     _primaryColorValue = 0xFF5946C8;
     _surfaceColorValue = _themeMode == 'light' ? 0xFFFFFFFF : 0xFF000000;
     _textColorValue = _themeMode == 'light' ? 0xFF151515 : 0xFFF5F5F5;
-    _cardOpacity = 0.92;
-    _navigationOpacity = 0.96;
-    _playerOpacity = 0.96;
+    _cardOpacity = 1.0;
+    _navigationOpacity = 1.0;
+    _playerOpacity = 1.0;
     _maskOpacity = 0.48;
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();
@@ -260,7 +267,17 @@ class VisualSettingsController extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(String mode) async {
+    final wasLight = _themeMode == 'light';
     _themeMode = mode == 'light' ? 'light' : 'dark';
+    if (wasLight != (_themeMode == 'light')) {
+      final newLight = _themeMode == 'light';
+      if (_surfaceColorValue == (wasLight ? 0xFFFFFFFF : 0xFF000000)) {
+        _surfaceColorValue = newLight ? 0xFFFFFFFF : 0xFF000000;
+      }
+      if (_textColorValue == (wasLight ? 0xFF151515 : 0xFFF5F5F5)) {
+        _textColorValue = newLight ? 0xFF151515 : 0xFFF5F5F5;
+      }
+    }
     _themeModeNotifier.value = _themeMode;
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();

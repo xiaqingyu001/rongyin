@@ -59,6 +59,29 @@ void main() {
     expect(restored.favoriteTrackIds, ['track-1', 'track-2']);
   });
 
+  test('restore does not silently generate a new key on another device', () async {
+    final originalService = LocalBackupService(
+      keyStore: keyStore,
+      backupDirectory: temporaryDirectory,
+    );
+    final archive = await originalService.createBackup(
+      const RongYinBackupData(accountId: 'test-account'),
+    );
+
+    final otherDeviceKeyStore = MemoryBackupKeyStore();
+    final otherDeviceService = LocalBackupService(
+      keyStore: otherDeviceKeyStore,
+      backupDirectory: temporaryDirectory,
+    );
+
+    await expectLater(
+      otherDeviceService.restoreBackup(archive),
+      throwsA(isA<LocalBackupException>()),
+    );
+    expect(otherDeviceKeyStore.value, isNull);
+    expect(await archive.exists(), isTrue);
+  });
+
   test('backup archive never stores music file bytes or file paths', () async {
     const data = RongYinBackupData(
       accountId: 'test-account',

@@ -347,43 +347,84 @@ class _RongYinShellState extends State<RongYinShell> {
     return Stack(
       children: [
         Positioned.fill(child: RongYinBackground(settings: widget.settings)),
-        Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            title: Text(titles[selectedIndex]),
-            backgroundColor: Colors.transparent,
-            actions: [
-              if (widget.previewMode)
-                IconButton(
-                  tooltip: '退出预览模式',
-                  onPressed: widget.onExitPreview,
-                  icon: const Icon(Icons.visibility_off_outlined),
-                )
-              else
-                IconButton(
-                  tooltip: '退出管理员登录',
-                  onPressed: widget.onLogout,
-                  icon: const Icon(Icons.logout),
-                ),
-              IconButton(
-                tooltip: '外观与效果',
-                onPressed: _openVisualSettings,
-                icon: const Icon(Icons.tune),
-              ),
-            ],
-          ),
-          body: IndexedStack(index: selectedIndex, children: pages),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: selectedIndex,
-            onDestinationSelected: (index) => setState(() => selectedIndex = index),
-            destinations: const [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Use window width rather than device model: foldables and freeform
+            // windows can change size while the app remains running.
+            final useNavigationRail = constraints.maxWidth >= 840;
+            final destinations = const [
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
               NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
               NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
-            ],
-          ),
+            ];
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                title: Text(titles[selectedIndex]),
+                backgroundColor: Colors.transparent,
+                actions: [
+                  if (widget.previewMode)
+                    IconButton(
+                      tooltip: '退出预览模式',
+                      onPressed: widget.onExitPreview,
+                      icon: const Icon(Icons.visibility_off_outlined),
+                    )
+                  else
+                    IconButton(
+                      tooltip: '退出管理员登录',
+                      onPressed: widget.onLogout,
+                      icon: const Icon(Icons.logout),
+                    ),
+                  IconButton(
+                    tooltip: '外观与效果',
+                    onPressed: _openVisualSettings,
+                    icon: const Icon(Icons.tune),
+                  ),
+                ],
+              ),
+              body: Row(
+                children: [
+                  if (useNavigationRail) ...[
+                    NavigationRail(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: (index) =>
+                          setState(() => selectedIndex = index),
+                      labelType: NavigationRailLabelType.all,
+                      destinations: [
+                        for (final destination in destinations)
+                          NavigationRailDestination(
+                            icon: destination.icon,
+                            label: Text(destination.label),
+                          ),
+                      ],
+                    ),
+                    const VerticalDivider(width: 1),
+                  ],
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1440),
+                        child: IndexedStack(
+                          index: selectedIndex,
+                          children: pages,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: useNavigationRail
+                  ? null
+                  : NavigationBar(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: (index) =>
+                          setState(() => selectedIndex = index),
+                      destinations: destinations,
+                    ),
+            );
+          },
         ),
       ],
     );

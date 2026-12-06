@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
@@ -10,7 +11,15 @@ import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
 import 'visual/visual_settings_page.dart';
 
-void main() => runApp(const RongYinApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.rongyin.audio',
+    androidNotificationChannelName: '绒音音乐播放',
+    androidNotificationOngoing: true,
+  );
+  runApp(const RongYinApp());
+}
 
 class RongYinApp extends StatefulWidget {
   const RongYinApp({this.authenticate, this.previewMode, super.key});

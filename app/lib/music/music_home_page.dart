@@ -270,36 +270,80 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (mounted) setState(() {});
   }
 
+  void _showPlaylistMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _createPlaylist() async {
     final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('新建歌单'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 30,
-          decoration: const InputDecoration(hintText: '输入歌单名称'),
+    String? name;
+    try {
+      name = await showDialog<String>(
+        context: context,
+        useRootNavigator: true,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('新建歌单'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 30,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: '输入歌单名称'),
+            onSubmitted: (value) {
+              Navigator.of(dialogContext, rootNavigator: true)
+                  .pop<String>(value.trim());
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext, rootNavigator: true)
+                  .pop<String?>(null),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext, rootNavigator: true)
+                  .pop<String>(controller.text.trim()),
+              child: const Text('创建'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('取消')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('创建')),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (name == null || name.isEmpty) return;
-    _playlists.add({
+      );
+    } catch (error) {
+      _showPlaylistMessage('打开创建歌单窗口失败：$error');
+      return;
+    } finally {
+      controller.dispose();
+    }
+
+    if (!mounted || name == null) return;
+    name = name.trim();
+    if (name.isEmpty) {
+      _showPlaylistMessage('歌单名称不能为空。');
+      return;
+    }
+    if (_playlists.any((playlist) =>
+        (playlist['name'] as String? ?? '').trim().toLowerCase() ==
+        name!.toLowerCase())) {
+      _showPlaylistMessage('已经存在同名歌单，请换一个名称。');
+      return;
+    }
+
+    final playlist = <String, dynamic>{
       'id': DateTime.now().microsecondsSinceEpoch.toString(),
       'name': name,
       'trackIds': <String>[],
-    });
-    await _saveLibrary();
+    };
+    _playlists.add(playlist);
+    try {
+      await _saveLibrary();
+    } catch (error) {
+      _playlists.removeWhere((item) => item['id'] == playlist['id']);
+      _showPlaylistMessage('歌单保存失败，请稍后重试。');
+      return;
+    }
     if (mounted) setState(() {});
   }
 

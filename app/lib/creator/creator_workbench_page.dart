@@ -24,7 +24,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   late List<List<bool>> _piano;
   List<double> _volumes = [.8, .5, .2, .3];
   double _bpm = 110, _pianoBpm = 110;
-  bool _loaded = false, _rendering = false;
+  bool _loaded = false, _rendering = false, _isPlaying = false;
   String? _message, _error;
 
   @override
@@ -83,19 +83,59 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   Future<void> _playSequence({required bool drums}) async {
     if (_rendering) return;
-    setState(() { _rendering = true; _error = null; _message = drums ? '正在生成鼓机试听……' : '正在生成旋律试听……'; });
+    setState(() {
+      _rendering = true;
+      _isPlaying = false;
+      _error = null;
+      _message = drums ? '正在生成鼓机试听……' : '正在生成旋律试听……';
+    });
     try {
+      // Stop and release the previous source before replacing its temporary WAV.
+      await _player.stop();
       final bytes = _renderWav(drums: drums);
       final directory = await getTemporaryDirectory();
       final wav = File('${directory.path}/rongyin_preview_${DateTime.now().microsecondsSinceEpoch}.wav');
       await wav.writeAsBytes(bytes, flush: true);
       await _player.setFilePath(wav.path);
+      await _player.setVolume(1.0);
+      await _player.seek(Duration.zero);
+      if (!mounted) return;
+      setState(() {
+        _rendering = false;
+        _isPlaying = true;
+        _message = drums ? '鼓机试听播放中。' : '旋律试听播放中。';
+      });
+      // Keep the UI responsive while audio plays; the stop control remains usable.
       await _player.play();
-      if (mounted) setState(() => _message = '正在播放本地生成的试听音频。');
+      if (mounted) {
+        setState(() {
+          _isPlaying = false;
+          _message = '试听播放完成。';
+        });
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = '试听失败：$error');
-    } finally {
-      if (mounted) setState(() => _rendering = false);
+      if (mounted) {
+        setState(() {
+          _rendering = false;
+          _isPlaying = false;
+          _error = '试听失败：$error';
+        });
+      }
+    }
+  }
+
+  Future<void> _stopPreview() async {
+    try {
+      await _player.stop();
+      if (mounted) {
+        setState(() {
+          _isPlaying = false;
+          _rendering = false;
+          _message = '试听已停止。';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = '停止试听失败：$error');
     }
   }
 
@@ -211,7 +251,19 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
               Expanded(child: Slider(value: _volumes[row], min: 0, max: 1, onChanged: (v) => setState(() { _volumes[row] = v; }))),
               SizedBox(width: 34, child: Text('${(_volumes[row] * 100).round()}%')),
             ]),
-          FilledButton.icon(onPressed: _rendering ? null : () => _playSequence(drums: true), icon: const Icon(Icons.play_arrow), label: const Text('试听鼓机')),
+          Row(children: [
+            Expanded(child: FilledButton.icon(
+              onPressed: _rendering || _isPlaying ? null : () => _playSequence(drums: true),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(_isPlaying ? '正在试听' : '试听鼓机'),
+            )),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _isPlaying ? _stopPreview : null,
+              icon: const Icon(Icons.stop),
+              label: const Text('停止'),
+            ),
+          ]),
         ]))),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('🎹 Piano Roll', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -238,7 +290,19 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
             Expanded(child: Slider(value: _pianoBpm, min: 60, max: 180, divisions: 120, onChanged: (v) => setState(() => _pianoBpm = v))),
             Text(_pianoBpm.round().toString()),
           ]),
-          FilledButton.icon(onPressed: _rendering ? null : () => _playSequence(drums: false), icon: const Icon(Icons.play_arrow), label: const Text('试听旋律')),
+          Row(children: [
+            Expanded(child: FilledButton.icon(
+              onPressed: _rendering || _isPlaying ? null : () => _playSequence(drums: false),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(_isPlaying ? '正在试听' : '试听旋律'),
+            )),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _isPlaying ? _stopPreview : null,
+              icon: const Icon(Icons.stop),
+              label: const Text('停止'),
+            ),
+          ]),
         ]))),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _saveProject, icon: const Icon(Icons.save_outlined), label: const Text('保存本地工程'))),
@@ -248,6 +312,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
         if (_message != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_message!)),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         if (_rendering) const LinearProgressIndicator(),
+        if (_isPlaying) const LinearProgressIndicator(),
       ],
     );
   }

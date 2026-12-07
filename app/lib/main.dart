@@ -304,6 +304,7 @@ class RongYinShell extends StatefulWidget {
 
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
+  bool _showAccountPage = false;
 
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   static const pages = <Widget>[
@@ -323,18 +324,11 @@ class _RongYinShellState extends State<RongYinShell> {
   ];
 
   void _onDestinationSelected(int index) {
-    if (index != 4) {
-      setState(() => selectedIndex = index);
+    if (index == 4) {
+      setState(() => _showAccountPage = true);
       return;
     }
-
-    // Keep the current tab mounted underneath the account route. Closing the
-    // route (close button or Android system back) restores the exact prior page.
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const UserAuthPage(),
-      ),
-    );
+    setState(() => selectedIndex = index);
   }
 
   void _openVisualSettings() {
@@ -347,7 +341,14 @@ class _RongYinShellState extends State<RongYinShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return PopScope(
+      canPop: !_showAccountPage,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _showAccountPage) {
+          setState(() => _showAccountPage = false);
+        }
+      },
+      child: Stack(
       children: [
         Positioned.fill(child: RongYinBackground(settings: widget.settings)),
         LayoutBuilder(
@@ -415,7 +416,14 @@ class _RongYinShellState extends State<RongYinShell> {
             );
           },
         ),
+        if (_showAccountPage)
+          Positioned.fill(
+            child: UserAuthPage(
+              onClose: () => setState(() => _showAccountPage = false),
+            ),
+          ),
       ],
+      ),
     );
   }
 }

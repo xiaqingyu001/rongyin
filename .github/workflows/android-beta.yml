@@ -1,0 +1,53 @@
+name: RongYin Android Beta CI
+
+on:
+  push:
+    branches:
+      - test/android-beta
+  pull_request:
+    branches:
+      - test/android-beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rongyin-android-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-checks:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android platform scaffolding
+        run: flutter create --platforms=android --org com.rongyin .
+      - name: Configure background audio integration
+        run: python3 tool/patch_android_audio.py
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --fatal-infos
+      - name: Run Flutter tests
+        run: flutter test
+
+  native-cpp:
+    name: Shared C++ core tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/native --parallel 2
+      - run: ctest --test-dir build/native --output-on-failure
+
+# No APK is signed or published by this workflow.
+# Release builds must use the project's previously approved signing identity.

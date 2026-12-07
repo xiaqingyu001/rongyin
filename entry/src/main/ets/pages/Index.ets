@@ -8,11 +8,17 @@ struct Index {
   @State private currentTrack: string = '尚未选择歌曲';
   @State private playbackMessage: string = '选择本地音频开始测试';
   @State private isPlaying: boolean = false;
+  @State private positionMs: number = 0;
+  @State private durationMs: number = 0;
   private audioService: RongYinAudioService | undefined;
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.audioService = new RongYinAudioService(context);
+    this.audioService.onProgress = (positionMs: number, durationMs: number): void => {
+      this.positionMs = positionMs;
+      this.durationMs = durationMs;
+    };
     this.audioService.onChange = (playing: boolean, title: string, message: string): void => {
       this.isPlaying = playing;
       this.currentTrack = title;
@@ -30,6 +36,18 @@ struct Index {
     } else {
       await this.audioService?.play();
     }
+  }
+
+  private async seekBy(offsetMs: number): Promise<void> {
+    const target = Math.max(0, Math.min(this.positionMs + offsetMs, this.durationMs));
+    await this.audioService?.seekTo(target);
+  }
+
+  private formatTime(valueMs: number): string {
+    const totalSeconds = Math.max(0, Math.floor(valueMs / 1000));
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+    return minutes + ':' + seconds;
   }
 
   private async stopPlayback(): Promise<void> {
@@ -81,6 +99,31 @@ struct Index {
               Text(this.playbackMessage)
                 .fontSize(12)
                 .fontColor('#B8B5C7')
+
+              Row() {
+                Text(this.formatTime(this.positionMs))
+                  .fontSize(11)
+                  .fontColor('#B8B5C7')
+                Blank()
+                Text(this.durationMs > 0 ? this.formatTime(this.durationMs) : '--:--')
+                  .fontSize(11)
+                  .fontColor('#B8B5C7')
+              }
+              .width('100%')
+              Progress({ value: this.positionMs, total: Math.max(this.durationMs, 1), type: ProgressType.Linear })
+                .width('100%')
+                .color('#B9A2FF')
+
+              Row({ space: 10 }) {
+                Button('后退 10 秒')
+                  .enabled(this.durationMs > 0)
+                  .onClick(() => { this.seekBy(-10000); })
+                Button('前进 10 秒')
+                  .enabled(this.durationMs > 0)
+                  .onClick(() => { this.seekBy(10000); })
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
 
               Row({ space: 10 }) {
                 Button('选择本地音乐')

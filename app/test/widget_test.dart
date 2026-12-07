@@ -158,6 +158,7 @@ void main() {
     expect(app.theme!.colorScheme.surface, const Color(0xFF000000));
 
     await tester.tap(find.byTooltip('外观与效果'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('纯白'));
     await tester.pump();
@@ -184,20 +185,24 @@ void main() {
     expect(find.text('管理员专属入口'), findsNothing);
 
     await tester.tap(find.text('我的'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('绒音账号'), findsOneWidget);
     expect(find.text('登录'), findsWidgets);
     expect(find.text('注册'), findsOneWidget);
 
     await tester.tap(find.byTooltip('关闭登录页面'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
     expect(find.text('绒音账号'), findsNothing);
 
     await tester.tap(find.text('我的'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('绒音账号'), findsOneWidget);
     await tester.binding.handlePopRoute();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('绒音账号'), findsNothing);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);

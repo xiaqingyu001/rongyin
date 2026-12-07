@@ -186,7 +186,13 @@ void main() {
     await tester.tap(find.text('可打开的歌单'));
     await tester.pumpAndSettle();
 
-    expect(find.text('歌单里的歌曲'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('歌单里的歌曲'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('关闭'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });

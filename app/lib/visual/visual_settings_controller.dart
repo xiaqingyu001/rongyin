@@ -209,7 +209,7 @@ class VisualSettingsController extends ChangeNotifier {
   }
 
   Future<void> setOpacity(String target, double value) async {
-    final bounded = value.clamp(0.25, 1.0).toDouble();
+    final bounded = (target == 'mask' ? value.clamp(0.15, 0.85) : value.clamp(0.25, 1.0)).toDouble();
     final key = switch (target) {
       'card' => _cardOpacityKey,
       'navigation' => _navigationOpacityKey,

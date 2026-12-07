@@ -15,10 +15,12 @@
 - 在获得平台明确支持/授权前，先完成 AVSession 系统媒体播控；若设备和应用资格允许，再增加 Live View 展示。
 - 如果 Live View 不适用于当前音乐播放场景，则采用 AVSession 系统媒体播控与经平台允许的动态卡片能力，不伪装成实况窗。
 
-## 当前仓库状态
-- `entry/src/main/ets/pages/Index.ets` 目前仍是页面骨架，音乐选择入口尚未接入。
-- `native/src/rongyin_audio_engine.cpp` 目前只维护播放状态和音量，不输出真实音频。
-- 因此当前不能启动真实音乐实况窗，也不能声称鸿蒙后台播放或胶囊适配已经完成。
+## 当前仓库状态（2026-12-07）
+- 新增 `entry/src/main/ets/service/RongYinAudioService.ets`：接入 AudioViewPicker、文件描述符、AVPlayer、AVSession 播控事件，以及 AUDIO_PLAYBACK 长时任务申请/取消。
+- `entry/src/main/ets/pages/Index.ets` 的音乐页已接入本地选歌、播放、暂停和停止按钮；本地选择的音频只在设备端播放，不会自动上传。
+- `entry/src/main/module.json5` 已声明 `ohos.permission.KEEP_BACKGROUND_RUNNING` 和 `audioPlayback` 后台模式。
+- 旧的 `native/src/rongyin_audio_engine.cpp` 仍只维护播放状态和音量，不输出真实音频；本轮真实音频输出由 ArkTS Media Kit AVPlayer 承担。
+- 目前属于代码接入阶段。GitHub CI 只做结构检查和可移植 C++ 测试，不等同于 HarmonyOS SDK 编译或真机播放验证；尚不能宣称后台播放已经在设备上验收通过。
 
 ## 验收要求
 - DevEco Studio / HarmonyOS SDK 实际编译。

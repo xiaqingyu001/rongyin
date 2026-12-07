@@ -77,7 +77,15 @@ jobs:
           assert 'INTERRUPT_HINT_PAUSE' in source and 'INTERRUPT_HINT_RESUME' in source, 'pause/resume focus handling missing'
           assert 'this.interruptedBySystem' in source, 'system-interruption resume guard missing'
           assert 'cancelBackgroundTask()' in source, 'background task cleanup missing'
-          print('Playback lifecycle and audio-focus source checks passed.')
+          assert "player.on('timeUpdate'" in source, 'AVPlayer timeUpdate listener missing'
+          assert "player.on('durationUpdate'" in source, 'AVPlayer durationUpdate listener missing'
+          assert "player.on('seekDone'" in source, 'AVPlayer seekDone listener missing'
+          assert 'async seekTo(positionMs: number)' in source, 'seek API missing'
+          assert 'position: { elapsedTime: this.currentPositionMs, updateTime: Date.now() }' in source, 'AVSession position sync missing'
+          page = Path('entry/src/main/ets/pages/Index.ets').read_text()
+          assert 'Progress({ value: this.positionMs' in page, 'playback progress UI missing'
+          assert 'seekBy(-10000)' in page and 'seekBy(10000)' in page, 'seek controls missing'
+          print('Playback lifecycle, audio-focus, and progress-sync checks passed.')
           PY
 
   portable-cpp-tests:

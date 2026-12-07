@@ -29,7 +29,7 @@ class _UserAuthPageState extends State<UserAuthPage> {
         title: const Text('绒音账号'),
         leading: IconButton(
           tooltip: '关闭登录页面',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
           icon: const Icon(Icons.close),
         ),
       ),

@@ -2,6 +2,7 @@
   "string": [
     { "name": "module_desc", "value": "绒音原生鸿蒙入口模块" },
     { "name": "EntryAbility_desc", "value": "绒音音乐与社区" },
-    { "name": "EntryAbility_label", "value": "绒音" }
+    { "name": "EntryAbility_label", "value": "绒音" },
+    { "name": "background_audio_reason", "value": "用于用户主动播放音乐时维持后台音频播放和系统媒体控制。" }
   ]
 }

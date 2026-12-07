@@ -7,6 +7,7 @@ PNG filename during the build, so mobile builds do not depend on the upload name
 """
 from pathlib import Path
 import json
+import re
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,9 +82,33 @@ values.mkdir(parents=True, exist_ok=True)
 manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 if manifest.exists():
     manifest_text = manifest.read_text(encoding="utf-8")
-    if 'android:icon="@mipmap/ic_launcher"' not in manifest_text:
-        manifest_text = manifest_text.replace('<application', '<application\n        android:icon="@mipmap/ic_launcher"', 1)
-        manifest.write_text(manifest_text, encoding="utf-8")
+    application = re.search(r"<application\\b[^>]*>", manifest_text, flags=re.DOTALL)
+    if application is None:
+        raise SystemExit("AndroidManifest.xml has no application element.")
+    application_tag = application.group(0)
+
+    def set_android_attribute(tag, name, value):
+        pattern = rf'\\s+android:{name}="[^"]*"'
+        replacement = f' android:{name}="{value}"'
+        if re.search(pattern, tag):
+            return re.sub(pattern, replacement, tag, count=1)
+        return tag[:-1] + replacement + ">"
+
+    application_tag = set_android_attribute(
+        application_tag, "label", "绒音"
+    )
+    application_tag = set_android_attribute(
+        application_tag, "icon", "@mipmap/ic_launcher"
+    )
+    manifest_text = (
+        manifest_text[:application.start()]
+        + application_tag
+        + manifest_text[application.end():]
+    )
+    manifest.write_text(manifest_text, encoding="utf-8")
+    print("Set Android launcher label to 绒音 and icon to @mipmap/ic_launcher.")
+else:
+    raise SystemExit("AndroidManifest.xml was not generated before icon installation.")
 
 # iOS universal AppIcon asset catalog.
 app_icon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"

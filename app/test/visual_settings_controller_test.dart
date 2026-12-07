@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rongyin/visual/visual_settings_controller.dart';
+import 'package:rongyin_app/visual/visual_settings_controller.dart';
 
 void main() {
   group('MotionOffset', () {

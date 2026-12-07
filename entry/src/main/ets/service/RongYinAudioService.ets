@@ -78,6 +78,8 @@ export class RongYinAudioService {
       };
       player.on('error', (error: BusinessError) => {
         this.playing = false;
+        void this.cancelBackgroundTask();
+        void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
         this.notify('播放器错误：' + error.message);
       });
       player.on('stateChange', (state: string) => {
@@ -115,6 +117,7 @@ export class RongYinAudioService {
       });
       await this.play();
     } catch (error) {
+      await this.releaseCurrentPlayer();
       const message = (error as BusinessError).message || '无法打开所选音频';
       this.notify('选歌失败：' + message);
     }

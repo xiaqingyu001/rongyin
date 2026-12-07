@@ -31,6 +31,8 @@ jobs:
           cache: true
       - name: Generate Android platform scaffolding
         run: flutter create --platforms=android --org com.rongyin .
+      - name: Test Android audio integration patch
+        run: python3 -m unittest discover -s tool -p 'test_*.py'
       - name: Configure background audio integration
         run: python3 tool/patch_android_audio.py
       - name: Resolve dependencies

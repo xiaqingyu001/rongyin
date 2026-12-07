@@ -93,6 +93,41 @@ void main() {
     expect(saved.single['id'], 'keep-me');
   });
 
+  testWidgets('adding a track to a playlist persists by playlist ID',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'track-1',
+          'name': '示例歌曲',
+          'location': '/music/example.mp3',
+          'size': 1024,
+          'importedAt': 1,
+        },
+      ]),
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'playlist-1', 'name': '收藏歌单', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加到歌单'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('收藏歌单'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(saved, hasLength(1));
+    expect(saved.single['id'], 'playlist-1');
+    expect(saved.single['trackIds'], ['track-1']);
+    expect(find.text('已添加到歌单。'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
   testWidgets('empty playlist name is rejected', (tester) async {
     await openMusicPage(tester);
     await openCreateDialog(tester);

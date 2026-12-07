@@ -128,10 +128,17 @@ export class RongYinAudioService {
     try {
       await this.ensureSession();
       await this.player.play();
-      await this.startBackgroundTask();
       this.playing = true;
       await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_PLAY);
-      this.notify('正在播放');
+      try {
+        await this.startBackgroundTask();
+        this.notify('正在播放，后台播放任务已申请');
+      } catch (error) {
+        // Foreground playback remains available, but background continuity is
+        // not guaranteed when the system rejects the continuous task.
+        this.notify('正在播放；后台任务申请失败，退到后台可能暂停：' +
+          ((error as BusinessError).message || '未知错误'));
+      }
     } catch (error) {
       this.notify('播放失败：' + ((error as BusinessError).message || '未知错误'));
     }
@@ -156,14 +163,42 @@ export class RongYinAudioService {
     if (this.player) {
       try {
         await this.player.stop();
+        await this.player.reset();
+        await this.prepareCurrentTrack();
       } catch (_) {
-        // stop may be rejected if the player has already completed.
+        // The player may already be idle or completed; keep stop best-effort.
       }
     }
     this.playing = false;
     await this.cancelBackgroundTask();
     await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
     this.notify('已停止');
+  }
+
+  private async prepareCurrentTrack(): Promise<void> {
+    const player = this.player;
+    const audioFile = this.audioFile;
+    if (!player || !audioFile) {
+      return;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const onInitialized = (state: string): void => {
+        if (state === 'initialized') {
+          player.off('stateChange', onInitialized);
+          player.off('error', onError);
+          resolve();
+        }
+      };
+      const onError = (error: BusinessError): void => {
+        player.off('stateChange', onInitialized);
+        player.off('error', onError);
+        reject(error);
+      };
+      player.on('stateChange', onInitialized);
+      player.on('error', onError);
+      player.url = 'fd://' + audioFile.fd;
+    });
+    await player.prepare();
   }
 
   private async publishPlaybackState(state: avSession.PlaybackState): Promise<void> {

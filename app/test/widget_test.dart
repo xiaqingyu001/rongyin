@@ -203,21 +203,14 @@ void main() {
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
   });
 
-  testWidgets('preview mode can be exited and does not leave a permanent banner',
+  testWidgets('preview flag never blocks the normal guest experience',
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));
     await tester.pump(const Duration(milliseconds: 550));
 
-    expect(find.text('欢迎回到绒音'), findsNothing);
-    expect(find.text('内部预览模式 · 登录服务与云端数据尚未接入'), findsNothing);
-    expect(find.byTooltip('退出预览模式'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('退出预览模式'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('欢迎回到绒音'), findsOneWidget);
+    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('管理员专属入口'), findsNothing);
     expect(find.byTooltip('退出预览模式'), findsNothing);
   });
 

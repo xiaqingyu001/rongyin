@@ -161,4 +161,50 @@ void main() {
         prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
     expect(saved, hasLength(1));
   });
+
+  testWidgets('tapping a playlist opens its track list', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'track-in-playlist',
+          'name': '歌单里的歌曲',
+          'location': '/music/playlist-track.mp3',
+          'size': 2048,
+          'importedAt': 1,
+        },
+      ]),
+      'rongyin.music.playlists.v1': jsonEncode([
+        {
+          'id': 'playlist-open',
+          'name': '可打开的歌单',
+          'trackIds': ['track-in-playlist'],
+        },
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await tester.tap(find.text('可打开的歌单'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('歌单里的歌曲'), findsOneWidget);
+    expect(find.text('关闭'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
+  testWidgets('an empty playlist opens with an empty-state message',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'empty-playlist', 'name': '空歌单', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await tester.tap(find.text('空歌单'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('这个歌单还没有歌曲。'), findsOneWidget);
+    expect(find.text('关闭'), findsOneWidget);
+  });
+
 }

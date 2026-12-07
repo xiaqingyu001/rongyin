@@ -64,127 +64,169 @@ export class RongYinAudioService {
     this.session.on('stop', async () => {
       await this.stop();
     });
+    this.session.on('playNext', async () => {
+      await this.playNext();
+    });
+    this.session.on('playPrevious', async () => {
+      await this.playPrevious();
+    });
   }
+
+  private queueUris: string[] = [];
+  private queueIndex: number = -1;
 
   async chooseAndPlay(): Promise<void> {
     try {
       const options = new picker.AudioSelectOptions();
+      options.maxSelectNumber = 50;
       const audioPicker = new picker.AudioViewPicker(this.context);
       const uris: string[] = await audioPicker.select(options);
       if (uris.length === 0) {
         this.notify('未选择音频文件');
         return;
       }
-
-      await this.releaseCurrentPlayer();
-
-      // Picker grants temporary read access. Keep the opened FD alive while
-      // AVPlayer is using it rather than relying on the URI after backgrounding.
-      this.audioFile = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
-      this.currentTitle = uris[0].substring(uris[0].lastIndexOf('/') + 1) || '本地音乐';
-      this.currentTitle = this.currentTitle.replace(/%20/g, ' ');
-
-      const player = await media.createAVPlayer();
-      this.player = player;
-      player.on('audioInterrupt', async (info: audio.InterruptEvent) => {
-        if (info.forceType === audio.InterruptForceType.INTERRUPT_FORCE) {
-          if (info.hintType === audio.InterruptHint.INTERRUPT_HINT_PAUSE ||
-              info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP) {
-            this.interruptedBySystem = this.playing;
-            this.playing = false;
-            await this.cancelBackgroundTask();
-            const nextState = info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP
-              ? avSession.PlaybackState.PLAYBACK_STATE_STOP
-              : avSession.PlaybackState.PLAYBACK_STATE_PAUSE;
-            await this.publishPlaybackState(nextState);
-            this.notify('系统音频焦点被占用，播放已按系统要求暂停');
-          }
-          return;
-        }
-        if (info.forceType === audio.InterruptForceType.INTERRUPT_SHARE &&
-            info.hintType === audio.InterruptHint.INTERRUPT_HINT_RESUME &&
-            this.interruptedBySystem) {
-          this.interruptedBySystem = false;
-          await this.play();
-        }
-      });
-      player.on('timeUpdate', (time: number) => {
-        this.currentPositionMs = time;
-        this.publishProgress();
-        // AVPlayer may emit timeUpdate about every 100 ms. Keep the UI smooth,
-        // but avoid flooding AVSession with overlapping metadata updates.
-        const now = Date.now();
-        if (now - RongYinAudioService.lastPlaybackSyncAt >= 1000) {
-          RongYinAudioService.lastPlaybackSyncAt = now;
-          void this.publishPlaybackState(this.playing
-            ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
-            : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
-        }
-      });
-      player.on('durationUpdate', (duration: number) => {
-        this.durationMs = duration;
-        this.publishProgress();
-        void this.publishPlaybackState(this.playing
-          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
-          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
-      });
-      player.on('seekDone', (time: number) => {
-        this.currentPositionMs = time;
-        this.publishProgress();
-        void this.publishPlaybackState(this.playing
-          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
-          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
-      });
-      player.on('error', (error: BusinessError) => {
-        this.playing = false;
-        void this.cancelBackgroundTask();
-        void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
-        this.notify('播放器错误：' + error.message);
-      });
-      player.on('stateChange', (state: string) => {
-        if (state === 'completed') {
-          this.playing = false;
-          void this.cancelBackgroundTask();
-          void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
-          this.notify('播放完成');
-        }
-      });
-
-      await new Promise<void>((resolve, reject) => {
-        const onInitialized = (state: string): void => {
-          if (state === 'initialized') {
-            player.off('stateChange', onInitialized);
-            // HarmonyOS requires renderer information to be configured only
-            // after the source enters initialized state and before prepare().
-            player.audioRendererInfo = {
-              usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
-              rendererFlags: 0
-            };
-            resolve();
-          }
-        };
-        const onInitError = (error: BusinessError): void => {
-          player.off('error', onInitError);
-          player.off('stateChange', onInitialized);
-          reject(error);
-        };
-        player.on('stateChange', onInitialized);
-        player.on('error', onInitError);
-        player.url = 'fd://' + this.audioFile.fd;
-      });
-
-      await player.prepare();
-      await this.ensureSession();
-      await this.session?.setAVMetadata({
-        assetId: this.currentTitle,
-        title: this.currentTitle,
-        artist: '本地音乐'
-      });
-      await this.play();
+      this.queueUris = uris;
+      this.queueIndex = 0;
+      await this.loadQueueTrack(this.queueIndex);
     } catch (error) {
       await this.releaseCurrentPlayer();
       const message = (error as BusinessError).message || '无法打开所选音频';
       this.notify('选歌失败：' + message);
+    }
+  }
+
+  private async loadQueueTrack(index: number): Promise<void> {
+    if (index < 0 || index >= this.queueUris.length) return;
+    await this.releaseCurrentPlayer();
+    this.queueIndex = index;
+    const uri = this.queueUris[index];
+    this.audioFile = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+    this.currentTitle = uri.substring(uri.lastIndexOf('/') + 1) || '本地音乐';
+    this.currentTitle = this.currentTitle.replace(/%20/g, ' ');
+
+    const player = await media.createAVPlayer();
+    this.player = player;
+    player.on('audioInterrupt', async (info: audio.InterruptEvent) => {
+      if (info.forceType === audio.InterruptForceType.INTERRUPT_FORCE) {
+        if (info.hintType === audio.InterruptHint.INTERRUPT_HINT_PAUSE ||
+            info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP) {
+          this.interruptedBySystem = this.playing;
+          this.playing = false;
+          await this.cancelBackgroundTask();
+          const nextState = info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP
+            ? avSession.PlaybackState.PLAYBACK_STATE_STOP
+            : avSession.PlaybackState.PLAYBACK_STATE_PAUSE;
+          await this.publishPlaybackState(nextState);
+          this.notify('系统音频焦点被占用，播放已按系统要求暂停');
+        }
+        return;
+      }
+      if (info.forceType === audio.InterruptForceType.INTERRUPT_SHARE &&
+          info.hintType === audio.InterruptHint.INTERRUPT_HINT_RESUME &&
+          this.interruptedBySystem) {
+        this.interruptedBySystem = false;
+        await this.play();
+      }
+    });
+    player.on('timeUpdate', (time: number) => {
+      this.currentPositionMs = time;
+      this.publishProgress();
+      const now = Date.now();
+      if (now - RongYinAudioService.lastPlaybackSyncAt >= 1000) {
+        RongYinAudioService.lastPlaybackSyncAt = now;
+        void this.publishPlaybackState(this.playing
+          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+      }
+    });
+    player.on('durationUpdate', (duration: number) => {
+      this.durationMs = duration;
+      this.publishProgress();
+      void this.publishPlaybackState(this.playing
+        ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+        : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+    });
+    player.on('seekDone', (time: number) => {
+      this.currentPositionMs = time;
+      this.publishProgress();
+      void this.publishPlaybackState(this.playing
+        ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+        : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+    });
+    player.on('error', (error: BusinessError) => {
+      this.playing = false;
+      void this.cancelBackgroundTask();
+      void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
+      this.notify('播放器错误：' + error.message);
+    });
+    player.on('stateChange', (state: string) => {
+      if (state === 'completed') {
+        if (this.queueIndex + 1 < this.queueUris.length) {
+          void this.playNext();
+        } else {
+          this.playing = false;
+          void this.cancelBackgroundTask();
+          void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
+          this.notify('播放队列已结束');
+        }
+      }
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const onInitialized = (state: string): void => {
+        if (state === 'initialized') {
+          player.off('stateChange', onInitialized);
+          player.off('error', onInitError);
+          player.audioRendererInfo = {
+            usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
+            rendererFlags: 0
+          };
+          resolve();
+        }
+      };
+      const onInitError = (error: BusinessError): void => {
+        player.off('error', onInitError);
+        player.off('stateChange', onInitialized);
+        reject(error);
+      };
+      player.on('stateChange', onInitialized);
+      player.on('error', onInitError);
+      player.url = 'fd://' + this.audioFile?.fd;
+    });
+
+    await player.prepare();
+    await this.ensureSession();
+    await this.session?.setAVMetadata({
+      assetId: this.currentTitle,
+      title: this.currentTitle,
+      artist: '本地音乐'
+    });
+    await this.play();
+  }
+
+  async playNext(): Promise<void> {
+    if (this.queueUris.length === 0) {
+      this.notify('播放队列为空');
+      return;
+    }
+    const nextIndex = (this.queueIndex + 1) % this.queueUris.length;
+    try {
+      await this.loadQueueTrack(nextIndex);
+    } catch (error) {
+      this.notify('切换下一首失败：' + ((error as BusinessError).message || '未知错误'));
+    }
+  }
+
+  async playPrevious(): Promise<void> {
+    if (this.queueUris.length === 0) {
+      this.notify('播放队列为空');
+      return;
+    }
+    const previousIndex = this.queueIndex <= 0 ? this.queueUris.length - 1 : this.queueIndex - 1;
+    try {
+      await this.loadQueueTrack(previousIndex);
+    } catch (error) {
+      this.notify('切换上一首失败：' + ((error as BusinessError).message || '未知错误'));
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -25,6 +26,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   List<double> _volumes = [.8, .5, .2, .3];
   double _bpm = 110, _pianoBpm = 110;
   bool _loaded = false, _rendering = false, _isPlaying = false;
+  int _previewRunId = 0;
   String? _message, _error;
 
   @override
@@ -82,7 +84,8 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   Future<void> _playSequence({required bool drums}) async {
-    if (_rendering) return;
+    if (_rendering || _isPlaying) return;
+    final runId = ++_previewRunId;
     setState(() {
       _rendering = true;
       _isPlaying = false;
@@ -90,31 +93,28 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       _message = drums ? '正在生成鼓机试听……' : '正在生成旋律试听……';
     });
     try {
-      // Stop and release the previous source before replacing its temporary WAV.
+      // Release the previous source before creating a new temporary WAV.
       await _player.stop();
+      if (!mounted || runId != _previewRunId) return;
       final bytes = _renderWav(drums: drums);
       final directory = await getTemporaryDirectory();
       final wav = File('${directory.path}/rongyin_preview_${DateTime.now().microsecondsSinceEpoch}.wav');
       await wav.writeAsBytes(bytes, flush: true);
+      if (!mounted || runId != _previewRunId) return;
       await _player.setFilePath(wav.path);
       await _player.setVolume(1.0);
       await _player.seek(Duration.zero);
-      if (!mounted) return;
+      if (!mounted || runId != _previewRunId) return;
       setState(() {
         _rendering = false;
         _isPlaying = true;
         _message = drums ? '鼓机试听播放中。' : '旋律试听播放中。';
       });
-      // Keep the UI responsive while audio plays; the stop control remains usable.
-      await _player.play();
-      if (mounted) {
-        setState(() {
-          _isPlaying = false;
-          _message = '试听播放完成。';
-        });
-      }
+      // Do not wait for the entire track here: playback completion is handled
+      // separately so stop/cancel can update the UI immediately.
+      unawaited(_finishPreviewPlayback(runId));
     } catch (error) {
-      if (mounted) {
+      if (mounted && runId == _previewRunId) {
         setState(() {
           _rendering = false;
           _isPlaying = false;
@@ -124,7 +124,28 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
     }
   }
 
+  Future<void> _finishPreviewPlayback(int runId) async {
+    try {
+      await _player.play();
+      if (mounted && runId == _previewRunId) {
+        setState(() {
+          _isPlaying = false;
+          _message = '试听播放完成。';
+        });
+      }
+    } catch (error) {
+      if (mounted && runId == _previewRunId) {
+        setState(() {
+          _isPlaying = false;
+          _error = '试听播放失败：$error';
+        });
+      }
+    }
+  }
+
   Future<void> _stopPreview() async {
+    // Invalidate any pending render/play completion before stopping the player.
+    ++_previewRunId;
     try {
       await _player.stop();
       if (mounted) {
@@ -205,7 +226,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   @override
-  void dispose() { _player.dispose(); super.dispose(); }
+  void dispose() { ++_previewRunId; _player.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -259,7 +280,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
             )),
             const SizedBox(width: 8),
             OutlinedButton.icon(
-              onPressed: _isPlaying ? _stopPreview : null,
+              onPressed: (_isPlaying || _rendering) ? _stopPreview : null,
               icon: const Icon(Icons.stop),
               label: const Text('停止'),
             ),

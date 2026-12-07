@@ -66,6 +66,11 @@ jobs:
       - name: Generate Android platform scaffolding
         working-directory: app
         run: flutter create --platforms=android --org com.rongyin .
+      - name: Install official RongYin app icon and display name
+        working-directory: app
+        run: |
+          python3 -m pip install --user Pillow
+          python3 tool/install_platform_icons.py
       - name: Configure background audio integration
         working-directory: app
         run: python3 tool/patch_android_audio.py

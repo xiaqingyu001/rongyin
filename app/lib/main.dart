@@ -86,25 +86,14 @@ class _RongYinAppState extends State<RongYinApp> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const RongYinSplashPage();
               }
-              if (_previewMode) {
-                return RongYinShell(
-                  settings: settings,
-                  onLogout: _logout,
-                  previewMode: true,
-                  onExitPreview: () => setState(() => _previewMode = false),
-                );
-              }
-              return _adminAccessToken == null
-                  ? LoginPage(
-                      settings: settings,
-                      authenticate: widget.authenticate ?? _authService.login,
-                      onAuthenticated: (token) =>
-                          setState(() => _adminAccessToken = token),
-                    )
-                  : RongYinShell(
-                      settings: settings,
-                      onLogout: _logout,
-                    );
+              // The app opens in guest experience mode. Admin authentication
+              // must never block music, community, calendar, creator or profile
+              // browsing. A separate admin entry will be added inside "我的".
+              return RongYinShell(
+                settings: settings,
+                onLogout: _logout,
+                previewMode: true,
+              );
             },
           ),
         );
@@ -365,18 +354,6 @@ class _RongYinShellState extends State<RongYinShell> {
                 title: Text(titles[selectedIndex]),
                 backgroundColor: Colors.transparent,
                 actions: [
-                  if (widget.previewMode)
-                    IconButton(
-                      tooltip: '退出预览模式',
-                      onPressed: widget.onExitPreview,
-                      icon: const Icon(Icons.visibility_off_outlined),
-                    )
-                  else
-                    IconButton(
-                      tooltip: '退出管理员登录',
-                      onPressed: widget.onLogout,
-                      icon: const Icon(Icons.logout),
-                    ),
                   IconButton(
                     tooltip: '外观与效果',
                     onPressed: _openVisualSettings,

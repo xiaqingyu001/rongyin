@@ -26,7 +26,7 @@ def configure_android_audio(root: Path) -> None:
         r"\1AudioServiceActivity()",
         activity_text,
     )
-    if replacements == 0 and "class MainActivity : AudioServiceActivity()" not in activity_text:
+    if replacements == 0 and not re.search(r"class\\s+MainActivity\\s*:\\s*AudioServiceActivity\\s*\\(\\s*\\)", activity_text):
         raise SystemExit("Could not configure MainActivity to extend AudioServiceActivity.")
     if "import com.ryanheise.audioservice.AudioServiceActivity" not in activity_text:
         raise SystemExit("Missing AudioServiceActivity import.")

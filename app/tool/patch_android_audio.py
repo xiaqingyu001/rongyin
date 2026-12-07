@@ -3,7 +3,6 @@
 
 from pathlib import Path
 import re
-import sys
 
 
 def configure_android_audio(root: Path) -> None:
@@ -26,7 +25,10 @@ def configure_android_audio(root: Path) -> None:
         r"\1AudioServiceActivity()",
         activity_text,
     )
-    if replacements == 0 and not re.search(r"class\\s+MainActivity\\s*:\\s*AudioServiceActivity\\s*\\(\\s*\\)", activity_text):
+    if replacements == 0 and not re.search(
+        r"class\s+MainActivity\s*:\s*AudioServiceActivity\s*\(\s*\)",
+        activity_text,
+    ):
         raise SystemExit("Could not configure MainActivity to extend AudioServiceActivity.")
     if "import com.ryanheise.audioservice.AudioServiceActivity" not in activity_text:
         raise SystemExit("Missing AudioServiceActivity import.")
@@ -79,7 +81,6 @@ def configure_android_audio(root: Path) -> None:
         text = text.replace("</application>", service + "    </application>", 1)
 
     manifest.write_text(text, encoding="utf-8")
-
     verified = manifest.read_text(encoding="utf-8")
     for permission in permissions:
         if f'android:name="{permission}"' not in verified:

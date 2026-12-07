@@ -82,10 +82,18 @@ jobs:
           assert "player.on('seekDone'" in source, 'AVPlayer seekDone listener missing'
           assert 'async seekTo(positionMs: number)' in source, 'seek API missing'
           assert 'position: { elapsedTime: this.currentPositionMs, updateTime: Date.now() }' in source, 'AVSession position sync missing'
+          assert 'options.maxSelectNumber = 50' in source, 'multi-select queue limit missing'
+          assert 'private queueUris: string[] = []' in source, 'queue storage missing'
+          assert 'private async loadQueueTrack(index: number)' in source, 'queue track loader missing'
+          assert 'async playNext(): Promise<void>' in source, 'next-track action missing'
+          assert 'async playPrevious(): Promise<void>' in source, 'previous-track action missing'
+          assert "if (state === 'completed')" in source and 'void this.playNext()' in source, 'automatic queue advance missing'
+          assert "this.session.on('playNext'" in source and "this.session.on('playPrevious'" in source, 'AVSession queue controls missing'
           page = Path('entry/src/main/ets/pages/Index.ets').read_text()
           assert 'Progress({ value: this.positionMs' in page, 'playback progress UI missing'
           assert 'seekBy(-10000)' in page and 'seekBy(10000)' in page, 'seek controls missing'
-          print('Playback lifecycle, audio-focus, and progress-sync checks passed.')
+          assert "Button('上一首')" in page and "Button('下一首')" in page, 'queue navigation UI missing'
+          print('Playback lifecycle, audio-focus, progress-sync, and queue checks passed.')
           PY
 
   portable-cpp-tests:

@@ -21,6 +21,7 @@ export class RongYinAudioService {
   private backgroundTaskActive: boolean = false;
   private currentTitle: string = '尚未选择歌曲';
   private playing: boolean = false;
+  private interruptedBySystem: boolean = false;
   onChange?: (playing: boolean, title: string, message: string) => void;
 
   constructor(context: common.UIAbilityContext) {
@@ -72,10 +73,28 @@ export class RongYinAudioService {
 
       const player = await media.createAVPlayer();
       this.player = player;
-      player.audioRendererInfo = {
-        usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
-        rendererFlags: 0
-      };
+      player.on('audioInterrupt', async (info: audio.InterruptEvent) => {
+        if (info.forceType === audio.InterruptForceType.INTERRUPT_FORCE) {
+          if (info.hintType === audio.InterruptHint.INTERRUPT_HINT_PAUSE ||
+              info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP) {
+            this.interruptedBySystem = this.playing;
+            this.playing = false;
+            await this.cancelBackgroundTask();
+            const nextState = info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP
+              ? avSession.PlaybackState.PLAYBACK_STATE_STOP
+              : avSession.PlaybackState.PLAYBACK_STATE_PAUSE;
+            await this.publishPlaybackState(nextState);
+            this.notify('系统音频焦点被占用，播放已按系统要求暂停');
+          }
+          return;
+        }
+        if (info.forceType === audio.InterruptForceType.INTERRUPT_SHARE &&
+            info.hintType === audio.InterruptHint.INTERRUPT_HINT_RESUME &&
+            this.interruptedBySystem) {
+          this.interruptedBySystem = false;
+          await this.play();
+        }
+      });
       player.on('error', (error: BusinessError) => {
         this.playing = false;
         void this.cancelBackgroundTask();
@@ -95,6 +114,12 @@ export class RongYinAudioService {
         const onInitialized = (state: string): void => {
           if (state === 'initialized') {
             player.off('stateChange', onInitialized);
+            // HarmonyOS requires renderer information to be configured only
+            // after the source enters initialized state and before prepare().
+            player.audioRendererInfo = {
+              usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
+              rendererFlags: 0
+            };
             resolve();
           }
         };
@@ -173,6 +198,7 @@ export class RongYinAudioService {
       }
     }
     this.playing = false;
+    this.interruptedBySystem = false;
     await this.cancelBackgroundTask();
     await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
     this.notify('已停止');
@@ -270,5 +296,6 @@ export class RongYinAudioService {
       this.audioFile = undefined;
     }
     this.playing = false;
+    this.interruptedBySystem = false;
   }
 }

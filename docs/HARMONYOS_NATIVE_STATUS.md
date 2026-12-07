@@ -38,3 +38,13 @@
 ## 重要边界
 
 此目录是原生鸿蒙工程起点，不代表已经具备可安装 HAP。Android APK 与 HarmonyOS HAP 是不同平台产物；不得将 APK 改名为 HAP。当前 N-API 桥接和 C++ 控制核心均未经过 HarmonyOS 工具链验证。
+
+## CI 自动检查
+
+已添加 `.github/workflows/harmonyos-beta.yml`：
+- 检查 Stage 工程必要文件是否存在。
+- 检查 JSON5 配置语法。
+- 检查 ArkTS 入口与页面声明。
+- 编译并运行仓库可移植 C++ 控制核心的单元冒烟测试。
+
+该 CI 不会编译 ArkTS，也不会生成 HAP。它只验证工程结构、配置语法和共享 C++ 状态核心；鸿蒙 SDK/NDK、N-API 运行时与真机能力仍须在 DevEco Studio 环境验证。

@@ -82,13 +82,13 @@ values.mkdir(parents=True, exist_ok=True)
 manifest = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 if manifest.exists():
     manifest_text = manifest.read_text(encoding="utf-8")
-    application = re.search(r"<application\\b[^>]*>", manifest_text, flags=re.DOTALL)
+    application = re.search(r"<application\b[^>]*>", manifest_text, flags=re.DOTALL)
     if application is None:
         raise SystemExit("AndroidManifest.xml has no application element.")
     application_tag = application.group(0)
 
     def set_android_attribute(tag, name, value):
-        pattern = rf'\\s+android:{name}="[^"]*"'
+        pattern = rf'\s+android:{name}="[^"]*"'
         replacement = f' android:{name}="{value}"'
         if re.search(pattern, tag):
             return re.sub(pattern, replacement, tag, count=1)

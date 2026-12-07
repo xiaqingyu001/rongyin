@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "绒音原生鸿蒙入口模块" },
+    { "name": "EntryAbility_desc", "value": "绒音音乐与社区" },
+    { "name": "EntryAbility_label", "value": "绒音" }
+  ]
+}

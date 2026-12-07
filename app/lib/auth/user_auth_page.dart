@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// Public user account entry. This UI is intentionally separate from the
 /// administrator-only LoginPage; public account APIs are not deployed yet.
 class UserAuthPage extends StatefulWidget {
-  const UserAuthPage({super.key});
+  const UserAuthPage({required this.onClose, super.key});
+
+  final VoidCallback onClose;
 
   @override
   State<UserAuthPage> createState() => _UserAuthPageState();
@@ -29,7 +31,7 @@ class _UserAuthPageState extends State<UserAuthPage> {
         title: const Text('绒音账号'),
         leading: IconButton(
           tooltip: '关闭登录页面',
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+          onPressed: widget.onClose,
           icon: const Icon(Icons.close),
         ),
       ),

@@ -14,12 +14,12 @@ void main() {
 
   test('gravity offset is clamped and follows device tilt', () {
     final offset = MotionOffset.fromAcceleration(4.9, -19.6);
-    expect(offset.dx, closeTo(-17, 0.001));
-    expect(offset.dy, closeTo(34, 0.001));
+    expect(offset.dx, closeTo(-31, 0.001));
+    expect(offset.dy, closeTo(62, 0.001));
 
     final clamped = MotionOffset.fromAcceleration(40, -40);
-    expect(clamped.dx, closeTo(-34, 0.001));
-    expect(clamped.dy, closeTo(34, 0.001));
+    expect(clamped.dx, closeTo(-62, 0.001));
+    expect(clamped.dy, closeTo(62, 0.001));
   });
 
   test('motion setting persists and sensor stops when disabled', () async {

@@ -36,6 +36,7 @@ jobs:
           test -f entry/src/main/module.json5
           test -f entry/src/main/ets/entryability/EntryAbility.ets
           test -f entry/src/main/ets/pages/Index.ets
+          test -f entry/src/main/ets/service/RongYinAudioService.ets
           test -f entry/src/main/cpp/CMakeLists.txt
           test -f entry/src/main/cpp/napi_init.cpp
           echo "Required HarmonyOS Stage project files are present."
@@ -54,6 +55,12 @@ jobs:
           grep -q 'class EntryAbility extends UIAbility' entry/src/main/ets/entryability/EntryAbility.ets
           grep -q '@Entry' entry/src/main/ets/pages/Index.ets
           grep -q 'Tabs(' entry/src/main/ets/pages/Index.ets
+          grep -q 'AudioViewPicker' entry/src/main/ets/service/RongYinAudioService.ets
+          grep -q 'createAVPlayer' entry/src/main/ets/service/RongYinAudioService.ets
+          grep -q 'createAVSession' entry/src/main/ets/service/RongYinAudioService.ets
+          grep -q 'startBackgroundRunning' entry/src/main/ets/service/RongYinAudioService.ets
+          grep -q 'ohos.permission.KEEP_BACKGROUND_RUNNING' entry/src/main/module.json5
+          grep -q 'audioPlayback' entry/src/main/module.json5
 
   portable-cpp-tests:
     name: Portable C++ core tests

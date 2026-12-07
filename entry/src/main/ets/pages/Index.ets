@@ -14,7 +14,8 @@ struct Index {
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    this.audioService = new RongYinAudioService(context);
+    // Reuse the ability-lifetime service if this page is recreated.
+    this.audioService = RongYinAudioService.getInstance(context);
     this.audioService.onProgress = (positionMs: number, durationMs: number): void => {
       this.positionMs = positionMs;
       this.durationMs = durationMs;

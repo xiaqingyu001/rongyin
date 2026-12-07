@@ -14,6 +14,16 @@ import { media } from '@kit.MediaKit';
  * is temporary, so the file is opened immediately and its FD is retained.
  */
 export class RongYinAudioService {
+  private static instance: RongYinAudioService | undefined;
+  private static lastPlaybackSyncAt: number = 0;
+
+  static getInstance(context: common.UIAbilityContext): RongYinAudioService {
+    if (!RongYinAudioService.instance) {
+      RongYinAudioService.instance = new RongYinAudioService(context);
+    }
+    return RongYinAudioService.instance;
+  }
+
   private context: common.UIAbilityContext;
   private player: media.AVPlayer | undefined;
   private audioFile: fileIo.File | undefined;
@@ -101,9 +111,15 @@ export class RongYinAudioService {
       player.on('timeUpdate', (time: number) => {
         this.currentPositionMs = time;
         this.publishProgress();
-        void this.publishPlaybackState(this.playing
-          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
-          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+        // AVPlayer may emit timeUpdate about every 100 ms. Keep the UI smooth,
+        // but avoid flooding AVSession with overlapping metadata updates.
+        const now = Date.now();
+        if (now - RongYinAudioService.lastPlaybackSyncAt >= 1000) {
+          RongYinAudioService.lastPlaybackSyncAt = now;
+          void this.publishPlaybackState(this.playing
+            ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+            : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+        }
       });
       player.on('durationUpdate', (duration: number) => {
         this.durationMs = duration;

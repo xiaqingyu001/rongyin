@@ -62,6 +62,24 @@ jobs:
           grep -q 'ohos.permission.KEEP_BACKGROUND_RUNNING' entry/src/main/module.json5
           grep -q 'audioPlayback' entry/src/main/module.json5
 
+      - name: Check playback lifecycle and audio focus handling
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('entry/src/main/ets/service/RongYinAudioService.ets').read_text()
+          initialized = source.index("if (state === 'initialized')")
+          renderer_info = source.index('player.audioRendererInfo = {')
+          prepare = source.index('await player.prepare();')
+          assert initialized < renderer_info < prepare, 'audioRendererInfo must be set after initialized and before prepare'
+          assert "player.on('audioInterrupt'" in source, 'AVPlayer audio interruption listener missing'
+          assert 'INTERRUPT_HINT_PAUSE' in source and 'INTERRUPT_HINT_RESUME' in source, 'pause/resume focus handling missing'
+          assert 'this.interruptedBySystem' in source, 'system-interruption resume guard missing'
+          assert 'cancelBackgroundTask()' in source, 'background task cleanup missing'
+          print('Playback lifecycle and audio-focus source checks passed.')
+          PY
+
   portable-cpp-tests:
     name: Portable C++ core tests
     runs-on: ubuntu-latest

@@ -11,7 +11,7 @@ class MotionOffset {
   static Offset fromAcceleration(double x, double y) {
     final horizontal = (x / 9.8).clamp(-1.0, 1.0).toDouble();
     final vertical = (y / 9.8).clamp(-1.0, 1.0).toDouble();
-    return Offset(-horizontal * 34, -vertical * 34);
+    return Offset(-horizontal * 62, -vertical * 62);
   }
 }
 
@@ -339,8 +339,8 @@ class VisualSettingsController extends ChangeNotifier {
         final current = _motionOffset;
         final target = _pendingMotionOffset;
         final next = Offset(
-          current.dx + (target.dx - current.dx) * 0.28,
-          current.dy + (target.dy - current.dy) * 0.28,
+          current.dx + (target.dx - current.dx) * 0.55,
+          current.dy + (target.dy - current.dy) * 0.55,
         );
         if ((next - current).distance < 0.35) return;
         _motionOffset = next;

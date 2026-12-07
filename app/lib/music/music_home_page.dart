@@ -343,31 +343,69 @@ class _MusicHomePageState extends State<MusicHomePage> {
       await _createPlaylist();
       if (!mounted || _playlists.isEmpty) return;
     }
-    final selected = await showDialog<int>(
+
+    final selectedPlaylistId = await showDialog<String>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (dialogContext) => SimpleDialog(
         title: const Text('添加到歌单'),
         children: [
-          for (var i = 0; i < _playlists.length; i++)
+          for (final playlist in _playlists)
             SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, i),
-              child: Text(_playlists[i]['name'] as String),
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                playlist['id'] as String?,
+              ),
+              child: Text(playlist['name'] as String? ?? '未命名歌单'),
             ),
         ],
       ),
     );
-    if (selected == null) return;
-    final ids = List<String>.from(
-        _playlists[selected]['trackIds'] as List? ?? const []);
-    if (!ids.contains(track.id)) ids.add(track.id);
-    _playlists[selected]['trackIds'] = ids;
-    await _saveLibrary();
-    if (mounted) setState(() {});
+    if (selectedPlaylistId == null || !mounted) return;
+
+    final selectedExists = _playlists.any(
+      (playlist) => playlist['id'] == selectedPlaylistId,
+    );
+    if (!selectedExists) {
+      _showPlaylistMessage('该歌单已不存在，请重新选择。');
+      return;
+    }
+
+    final updatedPlaylists = _playlists.map((playlist) {
+      final updated = Map<String, dynamic>.from(playlist);
+      final ids = List<String>.from(
+        playlist['trackIds'] as List? ?? const [],
+      );
+      if (playlist['id'] == selectedPlaylistId && !ids.contains(track.id)) {
+        ids.add(track.id);
+      }
+      updated['trackIds'] = ids;
+      return updated;
+    }).toList();
+
+    try {
+      await _savePlaylists(updatedPlaylists);
+    } catch (error, stackTrace) {
+      debugPrint('Adding track to playlist failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) _showPlaylistMessage('添加失败，歌单内容未更改。');
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _playlists
+        ..clear()
+        ..addAll(updatedPlaylists);
+    });
+    _showPlaylistMessage('已添加到歌单。');
   }
 
-  Future<void> _deletePlaylist(int index) async {
-    if (index < 0 || index >= _playlists.length) return;
-    final playlist = _playlists[index];
+  Future<void> _deletePlaylist(String playlistId) async {
+    final playlistIndex = _playlists.indexWhere(
+      (item) => item['id'] == playlistId,
+    );
+    if (playlistIndex < 0) return;
+    final playlist = Map<String, dynamic>.from(_playlists[playlistIndex]);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -388,7 +426,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (confirmed != true || !mounted) return;
 
     final updatedPlaylists = [..._playlists]..removeWhere(
-        (item) => item['id'] == playlist['id']);
+        (item) => item['id'] == playlistId);
     try {
       await _savePlaylists(updatedPlaylists);
     } catch (error, stackTrace) {
@@ -601,7 +639,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
                 trailing: IconButton(
                   tooltip: '删除歌单',
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deletePlaylist(i),
+                  onPressed: () => _deletePlaylist(_playlists[i]['id'] as String),
                 ),
               ),
             ),

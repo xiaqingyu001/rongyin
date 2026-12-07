@@ -1,0 +1,236 @@
+import { avSession } from '@kit.AVSessionKit';
+import { common, wantAgent, WantAgent } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
+import { fileIo, picker } from '@kit.CoreFileKit';
+import { audio } from '@kit.AudioKit';
+import { media } from '@kit.MediaKit';
+
+/**
+ * Native HarmonyOS playback service.
+ *
+ * The selected file descriptor, AVPlayer, AVSession and background task are
+ * deliberately held for the lifetime of the playback session. The picker URI
+ * is temporary, so the file is opened immediately and its FD is retained.
+ */
+export class RongYinAudioService {
+  private context: common.UIAbilityContext;
+  private player: media.AVPlayer | undefined;
+  private audioFile: fileIo.File | undefined;
+  private session: avSession.AVSession | undefined;
+  private backgroundTaskActive: boolean = false;
+  private currentTitle: string = '尚未选择歌曲';
+  private playing: boolean = false;
+  onChange?: (playing: boolean, title: string, message: string) => void;
+
+  constructor(context: common.UIAbilityContext) {
+    this.context = context;
+  }
+
+  private notify(message: string): void {
+    if (this.onChange) {
+      this.onChange(this.playing, this.currentTitle, message);
+    }
+  }
+
+  private async ensureSession(): Promise<void> {
+    if (this.session) {
+      return;
+    }
+
+    this.session = await avSession.createAVSession(this.context, 'RongYinMusic', 'audio');
+    await this.session.activate();
+
+    this.session.on('play', async () => {
+      await this.play();
+    });
+    this.session.on('pause', async () => {
+      await this.pause();
+    });
+    this.session.on('stop', async () => {
+      await this.stop();
+    });
+  }
+
+  async chooseAndPlay(): Promise<void> {
+    try {
+      const options = new picker.AudioSelectOptions();
+      const audioPicker = new picker.AudioViewPicker(this.context);
+      const uris: string[] = await audioPicker.select(options);
+      if (uris.length === 0) {
+        this.notify('未选择音频文件');
+        return;
+      }
+
+      await this.releaseCurrentPlayer();
+
+      // Picker grants temporary read access. Keep the opened FD alive while
+      // AVPlayer is using it rather than relying on the URI after backgrounding.
+      this.audioFile = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
+      this.currentTitle = uris[0].substring(uris[0].lastIndexOf('/') + 1) || '本地音乐';
+      this.currentTitle = this.currentTitle.replace(/%20/g, ' ');
+
+      const player = await media.createAVPlayer();
+      this.player = player;
+      player.audioRendererInfo = {
+        usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
+        rendererFlags: 0
+      };
+      player.on('error', (error: BusinessError) => {
+        this.playing = false;
+        this.notify('播放器错误：' + error.message);
+      });
+      player.on('stateChange', (state: string) => {
+        if (state === 'completed') {
+          this.playing = false;
+          void this.cancelBackgroundTask();
+          void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
+          this.notify('播放完成');
+        }
+      });
+
+      await new Promise<void>((resolve, reject) => {
+        const onInitialized = (state: string): void => {
+          if (state === 'initialized') {
+            player.off('stateChange', onInitialized);
+            resolve();
+          }
+        };
+        const onInitError = (error: BusinessError): void => {
+          player.off('error', onInitError);
+          player.off('stateChange', onInitialized);
+          reject(error);
+        };
+        player.on('stateChange', onInitialized);
+        player.on('error', onInitError);
+        player.url = 'fd://' + this.audioFile.fd;
+      });
+
+      await player.prepare();
+      await this.ensureSession();
+      await this.session?.setAVMetadata({
+        assetId: this.currentTitle,
+        title: this.currentTitle,
+        artist: '本地音乐'
+      });
+      await this.play();
+    } catch (error) {
+      const message = (error as BusinessError).message || '无法打开所选音频';
+      this.notify('选歌失败：' + message);
+    }
+  }
+
+  async play(): Promise<void> {
+    if (!this.player) {
+      this.notify('请先选择本地音乐');
+      return;
+    }
+    try {
+      await this.ensureSession();
+      await this.player.play();
+      await this.startBackgroundTask();
+      this.playing = true;
+      await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_PLAY);
+      this.notify('正在播放');
+    } catch (error) {
+      this.notify('播放失败：' + ((error as BusinessError).message || '未知错误'));
+    }
+  }
+
+  async pause(): Promise<void> {
+    if (!this.player) {
+      return;
+    }
+    try {
+      await this.player.pause();
+      this.playing = false;
+      await this.cancelBackgroundTask();
+      await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+      this.notify('已暂停');
+    } catch (error) {
+      this.notify('暂停失败：' + ((error as BusinessError).message || '未知错误'));
+    }
+  }
+
+  async stop(): Promise<void> {
+    if (this.player) {
+      try {
+        await this.player.stop();
+      } catch (_) {
+        // stop may be rejected if the player has already completed.
+      }
+    }
+    this.playing = false;
+    await this.cancelBackgroundTask();
+    await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
+    this.notify('已停止');
+  }
+
+  private async publishPlaybackState(state: avSession.PlaybackState): Promise<void> {
+    if (this.session) {
+      try {
+        await this.session.setAVPlaybackState({ state, isFavorite: false });
+      } catch (error) {
+        this.notify('系统媒体状态同步失败：' + ((error as BusinessError).message || '未知错误'));
+      }
+    }
+  }
+
+  private async startBackgroundTask(): Promise<void> {
+    if (this.backgroundTaskActive) {
+      return;
+    }
+    const info: wantAgent.WantAgentInfo = {
+      wants: [{
+        bundleName: 'org.rongyin.app',
+        abilityName: 'EntryAbility'
+      }],
+      actionType: wantAgent.OperationType.START_ABILITY,
+      requestCode: 0
+    };
+    const agent: WantAgent = await wantAgent.getWantAgent(info);
+    await backgroundTaskManager.startBackgroundRunning(
+      this.context,
+      backgroundTaskManager.BackgroundMode.AUDIO_PLAYBACK,
+      agent
+    );
+    this.backgroundTaskActive = true;
+  }
+
+  private async cancelBackgroundTask(): Promise<void> {
+    if (!this.backgroundTaskActive) {
+      return;
+    }
+    try {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+    } finally {
+      this.backgroundTaskActive = false;
+    }
+  }
+
+  private async releaseCurrentPlayer(): Promise<void> {
+    await this.cancelBackgroundTask();
+    if (this.player) {
+      try {
+        await this.player.stop();
+      } catch (_) {
+        // The player may already be idle or completed.
+      }
+      try {
+        await this.player.release();
+      } catch (_) {
+        // Continue closing the retained file descriptor.
+      }
+      this.player = undefined;
+    }
+    if (this.audioFile) {
+      try {
+        fileIo.closeSync(this.audioFile);
+      } catch (_) {
+        // Ignore a descriptor that the platform has already closed.
+      }
+      this.audioFile = undefined;
+    }
+    this.playing = false;
+  }
+}

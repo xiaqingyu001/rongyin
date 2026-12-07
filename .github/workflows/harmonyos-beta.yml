@@ -1,0 +1,75 @@
+name: HarmonyOS Beta CI
+
+on:
+  push:
+    branches:
+      - test/harmonyos-beta
+  pull_request:
+    branches:
+      - test/harmonyos-beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmonyos-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project-structure:
+    name: Validate HarmonyOS project structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f build-profile.json5
+          test -f oh-package.json5
+          test -f AppScope/app.json5
+          test -f entry/oh-package.json5
+          test -f entry/build-profile.json5
+          test -f entry/src/main/module.json5
+          test -f entry/src/main/ets/entryability/EntryAbility.ets
+          test -f entry/src/main/ets/pages/Index.ets
+          test -f entry/src/main/cpp/CMakeLists.txt
+          test -f entry/src/main/cpp/napi_init.cpp
+          echo "Required HarmonyOS Stage project files are present."
+
+      - name: Validate JSON5 configuration syntax
+        run: |
+          npm install --global json5
+          for file in build-profile.json5 oh-package.json5 AppScope/app.json5 entry/oh-package.json5 entry/build-profile.json5 entry/src/main/module.json5; do
+            json5 "$file" >/dev/null
+          done
+
+      - name: Check ArkTS entry and page declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'class EntryAbility extends UIAbility' entry/src/main/ets/entryability/EntryAbility.ets
+          grep -q '@Entry' entry/src/main/ets/pages/Index.ets
+          grep -q 'Tabs(' entry/src/main/ets/pages/Index.ets
+
+  portable-cpp-tests:
+    name: Portable C++ core tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build portable C++ core
+        run: cmake --build build/native --parallel 2
+
+      - name: Run native tests
+        run: ctest --test-dir build/native --output-on-failure
+
+# This workflow does NOT build a HAP. A real HarmonyOS SDK/DevEco Studio
+# toolchain and device-level verification are still required.

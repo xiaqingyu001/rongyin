@@ -6,6 +6,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
+import 'auth/user_auth_page.dart';
 import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
 import 'visual/rongyin_background.dart';
@@ -323,6 +324,21 @@ class _RongYinShellState extends State<RongYinShell> {
     ),
   ];
 
+  void _onDestinationSelected(int index) {
+    if (index != 4) {
+      setState(() => selectedIndex = index);
+      return;
+    }
+
+    // Keep the current tab mounted underneath the account route. Closing the
+    // route (close button or Android system back) restores the exact prior page.
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const UserAuthPage(),
+      ),
+    );
+  }
+
   void _openVisualSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -366,8 +382,7 @@ class _RongYinShellState extends State<RongYinShell> {
                   if (useNavigationRail) ...[
                     NavigationRail(
                       selectedIndex: selectedIndex,
-                      onDestinationSelected: (index) =>
-                          setState(() => selectedIndex = index),
+                      onDestinationSelected: _onDestinationSelected,
                       labelType: NavigationRailLabelType.all,
                       destinations: [
                         for (final destination in destinations)
@@ -396,8 +411,7 @@ class _RongYinShellState extends State<RongYinShell> {
                   ? null
                   : NavigationBar(
                       selectedIndex: selectedIndex,
-                      onDestinationSelected: (index) =>
-                          setState(() => selectedIndex = index),
+                      onDestinationSelected: _onDestinationSelected,
                       destinations: destinations,
                     ),
             );

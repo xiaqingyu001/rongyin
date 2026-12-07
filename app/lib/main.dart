@@ -36,7 +36,6 @@ class RongYinApp extends StatefulWidget {
 }
 
 class _RongYinAppState extends State<RongYinApp> {
-  late bool _previewMode;
   late final VisualSettingsController settings;
   late final AdminAuthService _authService;
   late final Future<void> _boot;
@@ -45,7 +44,6 @@ class _RongYinAppState extends State<RongYinApp> {
   @override
   void initState() {
     super.initState();
-    _previewMode = widget.previewMode ?? const bool.fromEnvironment('RONGYIN_PREVIEW_MODE');
     settings = VisualSettingsController();
     _authService = AdminAuthService();
     _boot = _prepareApp();

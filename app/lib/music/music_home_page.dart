@@ -293,6 +293,69 @@ class _MusicHomePageState extends State<MusicHomePage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _openPlaylist(String playlistId) async {
+    final matches = _playlists.where((item) => item['id'] == playlistId);
+    if (matches.isEmpty) return;
+    final playlist = matches.first;
+    final trackIds = List<String>.from(
+      playlist['trackIds'] as List? ?? const [],
+    );
+    final playlistTracks = trackIds
+        .map((id) {
+          for (final track in _tracks) {
+            if (track.id == id) return track;
+          }
+          return null;
+        })
+        .whereType<MusicTrack>()
+        .toList();
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(playlist['name'] as String? ?? '未命名歌单'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: playlistTracks.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Text('这个歌单还没有歌曲。'),
+                )
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 360),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: playlistTracks.length,
+                    itemBuilder: (context, index) {
+                      final track = playlistTracks[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.music_note),
+                        title: Text(
+                          track.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(_formatSize(track.size)),
+                        onTap: () {
+                          Navigator.pop(dialogContext);
+                          _play(track);
+                        },
+                      );
+                    },
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _createPlaylist() async {
     final name = await showDialog<String>(
       context: context,
@@ -636,6 +699,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
                 leading: const Icon(Icons.queue_music),
                 title: Text(_playlists[i]['name'] as String),
                 subtitle: Text('${(_playlists[i]['trackIds'] as List? ?? const []).length} 首歌曲'),
+                onTap: () => _openPlaylist(_playlists[i]['id'] as String),
                 trailing: IconButton(
                   tooltip: '删除歌单',
                   icon: const Icon(Icons.delete_outline),

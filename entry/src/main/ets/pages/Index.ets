@@ -55,6 +55,14 @@ struct Index {
     await this.audioService?.stop();
   }
 
+  private async playNext(): Promise<void> {
+    await this.audioService?.playNext();
+  }
+
+  private async playPrevious(): Promise<void> {
+    await this.audioService?.playPrevious();
+  }
+
   @Builder
   private pageTitle(title: string, subtitle: string) {
     Column({ space: 8 }) {
@@ -122,6 +130,17 @@ struct Index {
                 Button('前进 10 秒')
                   .enabled(this.durationMs > 0)
                   .onClick(() => { this.seekBy(10000); })
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+
+              Row({ space: 10 }) {
+                Button('上一首')
+                  .enabled(this.currentTrack !== '尚未选择歌曲')
+                  .onClick(() => { this.playPrevious(); })
+                Button('下一首')
+                  .enabled(this.currentTrack !== '尚未选择歌曲')
+                  .onClick(() => { this.playNext(); })
               }
               .width('100%')
               .justifyContent(FlexAlign.Center)

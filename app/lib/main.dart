@@ -416,6 +416,7 @@ class _RongYinShellState extends State<RongYinShell> {
             );
           },
         ),
+        // Keep the shell and music subtree mounted while the account view is open.
         if (_showAccountPage)
           Positioned.fill(
             child: UserAuthPage(

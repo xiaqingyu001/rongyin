@@ -174,68 +174,33 @@ void main() {
     expect(app.theme!.colorScheme.surface, const Color(0xFF000000));
   });
 
-  testWidgets('app opens visual settings and previews the unified mask',
+  testWidgets('guest can open and close the public account page without losing the current tab',
       (tester) async {
-    // Use bounded pumps because the visual background has a repeating meteor animation.
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
-    await tester.pumpWidget(RongYinApp(authenticate: (_) async => 'test-admin-token'));
+    await tester.pumpWidget(const RongYinApp());
     await tester.pump(const Duration(milliseconds: 550));
 
-    expect(find.text('欢迎回到绒音'), findsOneWidget);
-    expect(find.text('注册暂未开放'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'test-admin-key');
-    await tester.tap(find.text('管理员登录'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('绒音'), findsOneWidget);
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('管理员专属入口'), findsNothing);
 
-    await tester.tap(find.text('社区'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Furry 社区'), findsWidgets);
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('绒音账号'), findsOneWidget);
+    expect(find.text('登录'), findsWidgets);
+    expect(find.text('注册'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('外观与效果'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('外观与效果'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('重力感应'),
-      320,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('重力感应'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('预览蒙版效果'),
-      320,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('统一窗口蒙版'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭登录页面'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('绒音账号'), findsNothing);
 
-    await tester.ensureVisible(find.text('预览蒙版效果'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('启用蒙版效果'), findsOneWidget);
-    final maskSwitch = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '启用蒙版效果'));
-    expect(maskSwitch.value, isTrue);
-    await tester.tap(find.text('启用蒙版效果'));
-    await tester.pump();
-    await tester.tap(find.text('预览蒙版效果'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('统一蒙版预览'), findsOneWidget);
-    expect(find.byType(BackdropFilter), findsNothing);
-
-    await tester.tap(find.text('关闭'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('启用蒙版效果'));
-    await tester.pump();
-    await tester.tap(find.text('预览蒙版效果'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(BackdropFilter), findsOneWidget);
-
-    await tester.tap(find.text('关闭'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('统一蒙版预览'), findsNothing);
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('绒音账号'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('绒音账号'), findsNothing);
+    expect(find.text('让音乐，自由生长。'), findsOneWidget);
   });
 
   testWidgets('preview mode can be exited and does not leave a permanent banner',

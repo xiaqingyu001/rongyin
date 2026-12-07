@@ -115,7 +115,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加到歌单'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('收藏歌单'));
+    await tester.tap(find.descendant(
+      of: find.byType(SimpleDialog),
+      matching: find.text('收藏歌单'),
+    ));
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();

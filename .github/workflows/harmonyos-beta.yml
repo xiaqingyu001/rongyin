@@ -46,82 +46,7 @@ jobs:
           grep -q "@ohos/hvigor-ohos-plugin" hvigorfile.ts
           grep -q "@ohos/hvigor-ohos-plugin" entry/hvigorfile.ts
           grep -q '"modelVersion": "5.0.0"' hvigor/hvigor-config.json5
-          grep -q '^@ohos:registry=https://repo.harmonyos.com/npm/
-
-      - name: Validate JSON5 configuration syntax
-        run: |
-          npm install --global json5
-          for file in build-profile.json5 oh-package.json5 hvigor/hvigor-config.json5 AppScope/app.json5 entry/oh-package.json5 entry/build-profile.json5 entry/src/main/module.json5; do
-            json5 "$file" >/dev/null
-          done
-
-      - name: Check ArkTS entry and page declarations
-        shell: bash
-        run: |
-          set -euo pipefail
-          grep -q 'class EntryAbility extends UIAbility' entry/src/main/ets/entryability/EntryAbility.ets
-          grep -q '@Entry' entry/src/main/ets/pages/Index.ets
-          grep -q 'Tabs(' entry/src/main/ets/pages/Index.ets
-          grep -q 'AudioViewPicker' entry/src/main/ets/service/RongYinAudioService.ets
-          grep -q 'createAVPlayer' entry/src/main/ets/service/RongYinAudioService.ets
-          grep -q 'createAVSession' entry/src/main/ets/service/RongYinAudioService.ets
-          grep -q 'startBackgroundRunning' entry/src/main/ets/service/RongYinAudioService.ets
-          grep -q 'ohos.permission.KEEP_BACKGROUND_RUNNING' entry/src/main/module.json5
-          grep -q 'audioPlayback' entry/src/main/module.json5
-
-      - name: Check playback lifecycle and audio focus handling
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          source = Path('entry/src/main/ets/service/RongYinAudioService.ets').read_text()
-          initialized = source.index("if (state === 'initialized')")
-          renderer_info = source.index('player.audioRendererInfo = {')
-          prepare = source.index('await player.prepare();')
-          assert initialized < renderer_info < prepare, 'audioRendererInfo must be set after initialized and before prepare'
-          assert "player.on('audioInterrupt'" in source, 'AVPlayer audio interruption listener missing'
-          assert 'INTERRUPT_HINT_PAUSE' in source and 'INTERRUPT_HINT_RESUME' in source, 'pause/resume focus handling missing'
-          assert 'this.interruptedBySystem' in source, 'system-interruption resume guard missing'
-          assert 'cancelBackgroundTask()' in source, 'background task cleanup missing'
-          assert "player.on('timeUpdate'" in source, 'AVPlayer timeUpdate listener missing'
-          assert "player.on('durationUpdate'" in source, 'AVPlayer durationUpdate listener missing'
-          assert "player.on('seekDone'" in source, 'AVPlayer seekDone listener missing'
-          assert 'async seekTo(positionMs: number)' in source, 'seek API missing'
-          assert 'position: { elapsedTime: this.currentPositionMs, updateTime: Date.now() }' in source, 'AVSession position sync missing'
-          assert 'options.maxSelectNumber = 50' in source, 'multi-select queue limit missing'
-          assert 'private queueUris: string[] = []' in source, 'queue storage missing'
-          assert 'private async loadQueueTrack(index: number)' in source, 'queue track loader missing'
-          assert 'async playNext(): Promise<void>' in source, 'next-track action missing'
-          assert 'async playPrevious(): Promise<void>' in source, 'previous-track action missing'
-          assert "if (state === 'completed')" in source and 'void this.playNext()' in source, 'automatic queue advance missing'
-          assert "this.session.on('playNext'" in source and "this.session.on('playPrevious'" in source, 'AVSession queue controls missing'
-          page = Path('entry/src/main/ets/pages/Index.ets').read_text()
-          assert 'Progress({ value: this.positionMs' in page, 'playback progress UI missing'
-          assert 'seekBy(-10000)' in page and 'seekBy(10000)' in page, 'seek controls missing'
-          assert "Button('上一首')" in page and "Button('下一首')" in page, 'queue navigation UI missing'
-          print('Playback lifecycle, audio-focus, progress-sync, and queue checks passed.')
-          PY
-
-  portable-cpp-tests:
-    name: Portable C++ core tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure CMake
-        run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build portable C++ core
-        run: cmake --build build/native --parallel 2
-
-      - name: Run native tests
-        run: ctest --test-dir build/native --output-on-failure
-
-# This workflow does NOT build a HAP. A real HarmonyOS SDK/DevEco Studio
-# toolchain and device-level verification are still required.
- .npmrc
+          grep -qF '@ohos:registry=https://repo.harmonyos.com/npm/' .npmrc
           echo "HarmonyOS Stage files and Hvigor project entry points are present."
 
       - name: Validate JSON5 configuration syntax
@@ -195,5 +120,5 @@ jobs:
       - name: Run native tests
         run: ctest --test-dir build/native --output-on-failure
 
-# This workflow does NOT build a HAP. A real HarmonyOS SDK/DevEco Studio
-# toolchain and device-level verification are still required.
+# This workflow validates project configuration and portable C++ only.
+# It does not build a HAP until a HarmonyOS SDK/DevEco command-line toolchain is provisioned.

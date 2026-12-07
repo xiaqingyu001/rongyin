@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "org.rongyin.app",
+    "vendor": "RongYin",
+    "versionCode": 1,
+    "versionName": "0.1.0-beta.1",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

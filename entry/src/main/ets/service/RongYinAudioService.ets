@@ -22,7 +22,10 @@ export class RongYinAudioService {
   private currentTitle: string = '尚未选择歌曲';
   private playing: boolean = false;
   private interruptedBySystem: boolean = false;
+  private currentPositionMs: number = 0;
+  private durationMs: number = 0;
   onChange?: (playing: boolean, title: string, message: string) => void;
+  onProgress?: (positionMs: number, durationMs: number) => void;
 
   constructor(context: common.UIAbilityContext) {
     this.context = context;
@@ -94,6 +97,27 @@ export class RongYinAudioService {
           this.interruptedBySystem = false;
           await this.play();
         }
+      });
+      player.on('timeUpdate', (time: number) => {
+        this.currentPositionMs = time;
+        this.publishProgress();
+        void this.publishPlaybackState(this.playing
+          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+      });
+      player.on('durationUpdate', (duration: number) => {
+        this.durationMs = duration;
+        this.publishProgress();
+        void this.publishPlaybackState(this.playing
+          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
+      });
+      player.on('seekDone', (time: number) => {
+        this.currentPositionMs = time;
+        this.publishProgress();
+        void this.publishPlaybackState(this.playing
+          ? avSession.PlaybackState.PLAYBACK_STATE_PLAY
+          : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
       });
       player.on('error', (error: BusinessError) => {
         this.playing = false;
@@ -199,6 +223,8 @@ export class RongYinAudioService {
     }
     this.playing = false;
     this.interruptedBySystem = false;
+    this.currentPositionMs = 0;
+    this.publishProgress();
     await this.cancelBackgroundTask();
     await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
     this.notify('已停止');
@@ -233,7 +259,13 @@ export class RongYinAudioService {
   private async publishPlaybackState(state: avSession.PlaybackState): Promise<void> {
     if (this.session) {
       try {
-        await this.session.setAVPlaybackState({ state, isFavorite: false });
+        await this.session.setAVPlaybackState({
+          state,
+          isFavorite: false,
+          position: { elapsedTime: this.currentPositionMs, updateTime: Date.now() },
+          duration: this.durationMs,
+          speed: this.playing ? 1.0 : 0.0
+        });
       } catch (error) {
         this.notify('系统媒体状态同步失败：' + ((error as BusinessError).message || '未知错误'));
       }
@@ -297,5 +329,26 @@ export class RongYinAudioService {
     }
     this.playing = false;
     this.interruptedBySystem = false;
+    this.currentPositionMs = 0;
+    this.durationMs = 0;
+    this.publishProgress();
+  }
+
+  private publishProgress(): void {
+    if (this.onProgress) {
+      this.onProgress(this.currentPositionMs, this.durationMs);
+    }
+  }
+
+  async seekTo(positionMs: number): Promise<void> {
+    if (!this.player || this.durationMs <= 0) {
+      return;
+    }
+    const target = Math.max(0, Math.min(positionMs, this.durationMs));
+    try {
+      await this.player.seek(target, media.SeekMode.SEEK_PREV_SYNC);
+    } catch (error) {
+      this.notify('调整播放进度失败：' + ((error as BusinessError).message || '未知错误'));
+    }
   }
 }

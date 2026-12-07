@@ -1,0 +1,54 @@
+name: RongYin iOS Beta CI
+
+on:
+  push:
+    branches:
+      - test/ios-beta
+  pull_request:
+    branches:
+      - test/ios-beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rongyin-ios-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-ios:
+    name: Flutter checks and unsigned iOS build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS platform scaffolding
+        run: flutter create --platforms=ios --org com.rongyin .
+      - name: Configure motion permission and background audio
+        run: python3 tool/patch_ios_info.py
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --fatal-infos
+      - name: Run Flutter tests
+        run: flutter test
+      - name: Build iOS without code signing
+        run: flutter build ios --no-codesign
+
+  native-cpp:
+    name: Shared C++ core tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/native --parallel 2
+      - run: ctest --test-dir build/native --output-on-failure
+
+# This workflow creates no signed IPA and does not change signing identities.

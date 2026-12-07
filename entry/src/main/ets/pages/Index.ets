@@ -1,7 +1,40 @@
+import { common } from '@kit.AbilityKit';
+import { RongYinAudioService } from '../service/RongYinAudioService';
+
 @Entry
 @Component
 struct Index {
   @State private activeTab: string = '音乐';
+  @State private currentTrack: string = '尚未选择歌曲';
+  @State private playbackMessage: string = '选择本地音频开始测试';
+  @State private isPlaying: boolean = false;
+  private audioService: RongYinAudioService | undefined;
+
+  aboutToAppear(): void {
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.audioService = new RongYinAudioService(context);
+    this.audioService.onChange = (playing: boolean, title: string, message: string): void => {
+      this.isPlaying = playing;
+      this.currentTrack = title;
+      this.playbackMessage = message;
+    };
+  }
+
+  private async chooseLocalAudio(): Promise<void> {
+    await this.audioService?.chooseAndPlay();
+  }
+
+  private async togglePlayback(): Promise<void> {
+    if (this.isPlaying) {
+      await this.audioService?.pause();
+    } else {
+      await this.audioService?.play();
+    }
+  }
+
+  private async stopPlayback(): Promise<void> {
+    await this.audioService?.stop();
+  }
 
   @Builder
   private pageTitle(title: string, subtitle: string) {
@@ -36,11 +69,49 @@ struct Index {
 
       Tabs({ barPosition: BarPosition.End }) {
         TabContent() {
-          Column() {
-            this.pageTitle('让音乐被听见', '原生鸿蒙工程骨架已启动。播放器、歌单与本地音乐能力待接入。')
-            Button('选择本地音乐（待接入）')
-              .enabled(false)
-              .margin({ top: 8 })
+          Column({ space: 14 }) {
+            this.pageTitle('让音乐被听见', '本地音乐播放与系统媒体会话测试')
+
+            Column({ space: 10 }) {
+              Text(this.currentTrack)
+                .fontSize(18)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#F4F0FF')
+                .maxLines(2)
+              Text(this.playbackMessage)
+                .fontSize(12)
+                .fontColor('#B8B5C7')
+
+              Row({ space: 10 }) {
+                Button('选择本地音乐')
+                  .onClick(() => {
+                    this.chooseLocalAudio();
+                  })
+                Button(this.isPlaying ? '暂停' : '播放')
+                  .enabled(this.currentTrack !== '尚未选择歌曲')
+                  .onClick(() => {
+                    this.togglePlayback();
+                  })
+                Button('停止')
+                  .enabled(this.currentTrack !== '尚未选择歌曲')
+                  .onClick(() => {
+                    this.stopPlayback();
+                  })
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+            }
+            .width('100%')
+            .padding(18)
+            .backgroundColor('#242638')
+            .borderRadius(18)
+            .margin({ left: 20, right: 20 })
+
+            Text('提示：选择的音频仅在本机播放，不会自动上传或公开。')
+              .fontSize(12)
+              .fontColor('#8F91A5')
+              .width('100%')
+              .padding({ left: 20, right: 20 })
           }
           .width('100%')
           .height('100%')

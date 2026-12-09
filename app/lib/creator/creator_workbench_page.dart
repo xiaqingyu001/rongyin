@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,6 +82,139 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       'bpm': _bpm, 'pianoBpm': _pianoBpm,
     }));
     if (mounted) setState(() => _message = '工程已保存在本机。');
+  }
+
+  Map<String, dynamic> _projectJsonData() => {
+    'format': 'rongyin-creator-project',
+    'formatVersion': 1,
+    'name': '绒音创作工程',
+    'schemaVersion': 1,
+    'createdAt': DateTime.now().millisecondsSinceEpoch,
+    'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    'beat': _beat,
+    'piano': _piano,
+    'volumes': _volumes,
+    'bpm': _bpm.round(),
+    'pianoBpm': _pianoBpm.round(),
+  };
+
+  String? _validateProjectJson(Map<String, dynamic> data) {
+    final beat = data['beat'] ?? data['pattern'];
+    final piano = data['piano'];
+    final volumes = data['volumes'];
+    final bpm = data['bpm'];
+    final pianoBpm = data['pianoBpm'];
+    if (beat is! List || beat.length != 4 ||
+        beat.any((row) => row is! List || row.length != 16 ||
+            row.any((value) => value is! bool))) {
+      return '鼓机数据必须是 4×16 布尔矩阵。';
+    }
+    if (piano is! List || piano.length != 8 ||
+        piano.any((row) => row is! List || row.length != 8 ||
+            row.any((value) => value is! bool))) {
+      return 'Piano Roll 数据必须是 8×8 布尔矩阵。';
+    }
+    if (volumes is! List || volumes.length != 4 ||
+        volumes.any((value) => value is! num || value < 0 || value > 1)) {
+      return '四个音色的音量必须在 0–1 之间。';
+    }
+    if (bpm is! num || bpm < 60 || bpm > 180) {
+      return '鼓机 BPM 必须在 60–180 之间。';
+    }
+    if (pianoBpm is! num || pianoBpm < 60 || pianoBpm > 180) {
+      return 'Piano Roll BPM 必须在 60–180 之间。';
+    }
+    return null;
+  }
+
+  Future<void> _exportProjectJson() async {
+    try {
+      final data = _projectJsonData();
+      final bytes = Uint8List.fromList(
+        utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
+      );
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: '导出绒音创作工程',
+        fileName: 'rongyin-creator-project.rongyin.json',
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      setState(() => _message = path == null ? '已取消导出。' : '创作工程 JSON 已导出。');
+    } catch (error) {
+      if (mounted) setState(() => _error = '导出工程失败：$error');
+    }
+  }
+
+  Future<void> _importProjectJson() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+        allowMultiple: false,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      if (file.size > 1024 * 1024) {
+        throw const FormatException('工程文件超过 1 MiB，已拒绝导入。');
+      }
+      final bytes = file.bytes ??
+          (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (bytes == null) {
+        throw const FormatException('无法读取所选工程文件。');
+      }
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('文件内容不是有效的工程对象。');
+      }
+      final format = decoded['format'];
+      if (format != null && format != 'rongyin-creator-project') {
+        throw const FormatException('这不是绒音创作工程文件。');
+      }
+      final validationError = _validateProjectJson(decoded);
+      if (validationError != null) throw FormatException(validationError);
+
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('导入创作工程'),
+          content: const Text('Android 当前版本使用单工程本地槽位。导入会替换当前本机创作工程，建议先导出备份。是否继续？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('继续导入'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      final beat = decoded['beat'] ?? decoded['pattern'] as List;
+      setState(() {
+        _beat = (beat as List)
+            .map((row) => (row as List).cast<bool>().toList())
+            .toList();
+        _piano = (decoded['piano'] as List)
+            .map((row) => (row as List).cast<bool>().toList())
+            .toList();
+        _volumes = (decoded['volumes'] as List)
+            .map((value) => (value as num).toDouble())
+            .toList();
+        _bpm = (decoded['bpm'] as num).toDouble();
+        _pianoBpm = (decoded['pianoBpm'] as num).toDouble();
+      });
+      await _saveProject();
+      if (mounted) setState(() => _message = '工程导入成功，并已保存到本机。');
+    } catch (error) {
+      if (mounted) setState(() => _error = '导入工程失败：$error');
+    }
   }
 
   Future<void> _playSequence({required bool drums}) async {
@@ -326,9 +460,15 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
           ]),
         ]))),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: _saveProject, icon: const Icon(Icons.save_outlined), label: const Text('保存本地工程'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _saveProject : null, icon: const Icon(Icons.save_outlined), label: const Text('保存本地工程'))),
           const SizedBox(width: 10),
-          Expanded(child: OutlinedButton.icon(onPressed: _loadProject, icon: const Icon(Icons.refresh), label: const Text('重新载入'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _loadProject : null, icon: const Icon(Icons.refresh), label: const Text('重新载入'))),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _importProjectJson : null, icon: const Icon(Icons.file_open_outlined), label: const Text('导入工程 JSON'))),
+          const SizedBox(width: 10),
+          Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _exportProjectJson : null, icon: const Icon(Icons.ios_share), label: const Text('导出工程 JSON'))),
         ]),
         if (_message != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_message!)),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),

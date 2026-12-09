@@ -39,7 +39,7 @@ void main() {
     );
   });
 
-  testWidgets('community likes and comments are saved locally', (tester) async {
+  testWidgets('community detail supports comment create/delete and post deletion', (tester) async {
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -58,22 +58,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('喜欢 1'), findsOneWidget);
 
-    await tester.tap(find.text('评论 0'));
+    await tester.tap(find.text('互动测试动态'));
     await tester.pumpAndSettle();
+    expect(find.text('动态详情'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField).last, '友善评论');
     await tester.tap(find.byTooltip('发布评论'));
     await tester.pumpAndSettle();
-
-    expect(find.text('友善评论'), findsNWidgets(2));
-    tester.testTextInput.hide();
-    await tester.pump();
-    Navigator.of(tester.element(find.text('评论'))).pop();
-    await tester.pumpAndSettle();
+    expect(find.text('友善评论'), findsOneWidget);
     expect(find.text('评论 1'), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
+
+    await tester.tap(find.byTooltip('删除评论 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('友善评论'), findsNothing);
+    expect(find.text('评论 0'), findsOneWidget);
+
+    final prefsAfterCommentDelete = await SharedPreferences.getInstance();
     expect(
-      prefs.getString('rongyin.community.local_posts.v1'),
-      contains('友善评论'),
+      prefsAfterCommentDelete.getString('rongyin.community.local_posts.v1'),
+      isNot(contains('友善评论')),
+    );
+
+    await tester.tap(find.byTooltip('删除动态'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('动态详情'), findsNothing);
+    expect(find.text('互动测试动态'), findsNothing);
+
+    final prefsAfterPostDelete = await SharedPreferences.getInstance();
+    expect(
+      prefsAfterPostDelete.getString('rongyin.community.local_posts.v1'),
+      isNot(contains('互动测试动态')),
     );
   });
 }

@@ -312,20 +312,23 @@ class _RongYinShellState extends State<RongYinShell> {
     _swipeStart = event.position;
   }
 
-  void _handleSwipeUp(PointerUpEvent event) {
+  void _handleSwipeUp(PointerUpEvent event, {bool allowMultiStep = false}) {
     final start = _swipeStart;
     _swipeStart = null;
     if (start == null || _showAccountPage) return;
     final delta = event.position - start;
     if (delta.dx.abs() < 85 || delta.dx.abs() < delta.dy.abs() * 1.5) return;
-    final nextIndex = (selectedIndex + (delta.dx < 0 ? 1 : -1)).clamp(0, 4);
+    final steps = allowMultiStep
+        ? (delta.dx.abs() / 64).round().clamp(1, 4)
+        : 1;
+    final nextIndex = (selectedIndex + (delta.dx < 0 ? steps : -steps)).clamp(0, 4);
     if (nextIndex != selectedIndex) _onDestinationSelected(nextIndex);
   }
 
-  Widget _withSwipeNavigation(Widget child) => Listener(
+  Widget _withSwipeNavigation(Widget child, {bool allowMultiStep = false}) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _handleSwipeDown,
-        onPointerUp: _handleSwipeUp,
+        onPointerUp: (event) => _handleSwipeUp(event, allowMultiStep: allowMultiStep),
         onPointerCancel: (_) => _swipeStart = null,
         child: child,
       );
@@ -436,6 +439,7 @@ class _RongYinShellState extends State<RongYinShell> {
                         onDestinationSelected: _onDestinationSelected,
                         destinations: destinations,
                       ),
+                      allowMultiStep: true,
                     ),
             );
           },

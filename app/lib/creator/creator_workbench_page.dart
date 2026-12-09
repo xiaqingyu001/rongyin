@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -227,6 +228,14 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       _message = drums ? '正在生成鼓机试听……' : '正在生成旋律试听……';
     });
     try {
+      // Explicitly request a media playback session before rendering/playing.
+      // This avoids relying on the platform's incidental default audio focus.
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      final sessionActive = await session.setActive(true);
+      if (!sessionActive) {
+        throw StateError('系统未能授予音频播放焦点，请检查媒体音量或其他正在播放的应用。');
+      }
       // Release the previous source before creating a new temporary WAV.
       await _player.stop();
       if (!mounted || runId != _previewRunId) return;
@@ -260,7 +269,13 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   Future<void> _finishPreviewPlayback(int runId) async {
     try {
+      // Subscribe before play so short clips and immediate platform errors
+      // cannot be missed by the UI state.
+      final completion = _player.processingStateStream.firstWhere(
+        (state) => state == ProcessingState.completed,
+      );
       await _player.play();
+      await completion;
       if (mounted && runId == _previewRunId) {
         setState(() {
           _isPlaying = false;

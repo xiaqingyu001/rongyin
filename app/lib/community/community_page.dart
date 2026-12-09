@@ -80,7 +80,7 @@ class _CommunityPageState extends State<CommunityPage> {
   Future<void> _toggleLike(_CommunityPost post) async {
     setState(() {
       post.liked = !post.liked;
-      post.likes = (post.likes + (post.liked ? 1 : -1)).clamp(0, 999999);
+      post.likes = (post.likes + (post.liked ? 1 : -1)).clamp(0, 999999).toInt();
     });
     await _savePosts();
   }

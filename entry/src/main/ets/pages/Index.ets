@@ -11,6 +11,23 @@ struct Index {
   @State private positionMs: number = 0;
   @State private durationMs: number = 0;
   private audioService: RongYinAudioService | undefined;
+  @State private isLightTheme: boolean = false;
+
+  private pageBackground(): string {
+    return this.isLightTheme ? '#F5F6FA' : '#171923';
+  }
+
+  private panelBackground(): string {
+    return this.isLightTheme ? '#FFFFFF' : '#242638';
+  }
+
+  private primaryText(): string {
+    return this.isLightTheme ? '#171923' : '#F4F0FF';
+  }
+
+  private secondaryText(): string {
+    return this.isLightTheme ? '#626779' : '#B8B5C7';
+  }
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -69,10 +86,10 @@ struct Index {
       Text(title)
         .fontSize(28)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#F4F0FF')
+        .fontColor(this.primaryText())
       Text(subtitle)
         .fontSize(14)
-        .fontColor('#B8B5C7')
+        .fontColor(this.secondaryText())
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
@@ -89,7 +106,12 @@ struct Index {
         Blank()
         Text('HarmonyOS 原生测试版')
           .fontSize(11)
-          .fontColor('#B9A2FF')
+          .fontColor(this.isLightTheme ? '#6654B8' : '#B9A2FF')
+        Button(this.isLightTheme ? '深色' : '浅色')
+          .fontSize(11)
+          .onClick(() => {
+            this.isLightTheme = !this.isLightTheme;
+          })
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 18, bottom: 12 })
@@ -166,19 +188,19 @@ struct Index {
             }
             .width('100%')
             .padding(18)
-            .backgroundColor('#242638')
+            .backgroundColor(this.panelBackground())
             .borderRadius(18)
             .margin({ left: 20, right: 20 })
 
             Text('提示：选择的音频仅在本机播放，不会自动上传或公开。')
               .fontSize(12)
-              .fontColor('#8F91A5')
+              .fontColor(this.secondaryText())
               .width('100%')
               .padding({ left: 20, right: 20 })
           }
           .width('100%')
           .height('100%')
-          .backgroundColor('#171923')
+          .backgroundColor(this.pageBackground())
         }.tabBar('音乐')
 
         TabContent() {

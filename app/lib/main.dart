@@ -306,6 +306,29 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
   bool _showAccountPage = false;
+  Offset? _swipeStart;
+
+  void _handleSwipeDown(PointerDownEvent event) {
+    _swipeStart = event.position;
+  }
+
+  void _handleSwipeUp(PointerUpEvent event) {
+    final start = _swipeStart;
+    _swipeStart = null;
+    if (start == null || _showAccountPage) return;
+    final delta = event.position - start;
+    if (delta.dx.abs() < 85 || delta.dx.abs() < delta.dy.abs() * 1.5) return;
+    final nextIndex = (selectedIndex + (delta.dx < 0 ? 1 : -1)).clamp(0, 4);
+    if (nextIndex != selectedIndex) _onDestinationSelected(nextIndex);
+  }
+
+  Widget _withSwipeNavigation(Widget child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _handleSwipeDown,
+        onPointerUp: _handleSwipeUp,
+        onPointerCancel: (_) => _swipeStart = null,
+        child: child,
+      );
 
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   List<Widget> get pages => <Widget>[
@@ -394,9 +417,11 @@ class _RongYinShellState extends State<RongYinShell> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1440),
-                        child: IndexedStack(
-                          index: selectedIndex,
-                          children: pages,
+                        child: _withSwipeNavigation(
+                          IndexedStack(
+                            index: selectedIndex,
+                            children: pages,
+                          ),
                         ),
                       ),
                     ),
@@ -405,10 +430,12 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
               bottomNavigationBar: useNavigationRail
                   ? null
-                  : NavigationBar(
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: _onDestinationSelected,
-                      destinations: destinations,
+                  : _withSwipeNavigation(
+                      NavigationBar(
+                        selectedIndex: selectedIndex,
+                        onDestinationSelected: _onDestinationSelected,
+                        destinations: destinations,
+                      ),
                     ),
             );
           },

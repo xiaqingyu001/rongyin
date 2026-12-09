@@ -86,7 +86,7 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _openComments(_CommunityPost post) async {
-    final controller = TextEditingController();
+    var draft = '';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -117,7 +117,7 @@ class _CommunityPageState extends State<CommunityPage> {
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: controller,
+                      onChanged: (value) => draft = value,
                       maxLength: 240,
                       decoration: const InputDecoration(
                         hintText: '写下友善的评论……',
@@ -129,10 +129,10 @@ class _CommunityPageState extends State<CommunityPage> {
                   IconButton(
                     tooltip: '发布评论',
                     onPressed: () async {
-                      final value = controller.text.trim();
+                      final value = draft.trim();
                       if (value.isEmpty) return;
                       post.comments.add(value);
-                      controller.clear();
+                      draft = '';
                       refresh(() {});
                       await _savePosts();
                     },
@@ -145,7 +145,6 @@ class _CommunityPageState extends State<CommunityPage> {
         ),
       ),
     );
-    controller.dispose();
     if (mounted) setState(() {});
   }
 

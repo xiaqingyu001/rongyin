@@ -91,7 +91,7 @@ class _CommunityPageState extends State<CommunityPage> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
+      builder: (_) => StatefulBuilder(
         builder: (context, refresh) => Padding(
           padding: EdgeInsets.fromLTRB(
             18, 8, 18, MediaQuery.of(context).viewInsets.bottom + 18,
@@ -146,6 +146,7 @@ class _CommunityPageState extends State<CommunityPage> {
       ),
     );
     controller.dispose();
+    if (mounted) setState(() {});
   }
 
   void _showLocalOnly(String feature) {

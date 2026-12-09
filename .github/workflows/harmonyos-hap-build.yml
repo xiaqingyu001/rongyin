@@ -41,7 +41,7 @@ jobs:
           java-version: "17"
 
       - name: Set up HarmonyOS command-line tools
-        uses: ErBWs/setup-ohos@v2
+        uses: ErBWs/setup-ohos@3a251d7e29546c19a9f5fbd3aa4614f6df196910
         with:
           version: 5.0.13.200
           cache: true
@@ -55,7 +55,7 @@ jobs:
       - name: Install project dependencies
         run: |
           ohpm install
-          ohpm install --all
+          (cd entry && ohpm install)
 
       - name: Build debug HAP
         run: |

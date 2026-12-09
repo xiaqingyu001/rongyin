@@ -400,6 +400,8 @@ dialog::backdrop{
   <div class="row" style="margin-top:9px;flex-wrap:wrap">
    <button class="btn small" onclick="saveCreatorProjectAsNew()">另存为新工程</button>
    <button class="btn secondary small" id="overwriteProjectBtn" onclick="overwriteCreatorProject()" disabled>保存当前工程</button>
+   <button class="btn secondary small" onclick="document.getElementById('creatorProjectImport').click()">导入工程 JSON</button>
+   <input id="creatorProjectImport" type="file" accept=".json,application/json" hidden onchange="importCreatorProjectFile(event)">
   </div>
   <p class="muted" id="creatorProjectStatus" aria-live="polite">工程只保存在当前浏览器，不会自动同步到其他设备。</p>
   <div class="section"><h3>已保存工程</h3><span class="muted" id="creatorProjectCount">0 个</span></div>
@@ -1120,6 +1122,7 @@ function renderCreatorProjects(){
     <div class="track-meta">${p.updatedAt?new Date(p.updatedAt).toLocaleString():"保存时间未知"} · BPM ${Number(p.bpm)||110}</div>
    </div>
    <button class="btn small" onclick="loadCreatorProject('${esc(p.id)}')">载入</button>
+   <button class="btn secondary small" onclick="exportCreatorProject('${esc(p.id)}')">导出</button>
    <button class="btn secondary small" onclick="deleteCreatorProject('${esc(p.id)}')">删除</button>
   </div>`).join(""):'<div class="empty">还没有保存的创作工程。</div>';
 }
@@ -1174,6 +1177,52 @@ async function loadCreatorProject(id){
  currentCreatorProjectId=project.id;
  renderSequencer();renderPiano();renderMixer();renderCreatorProjects();
  $("creatorProjectStatus").textContent="已载入工程："+(project.name||"未命名工程");
+}
+function validateCreatorProjectData(data){
+ if(!data||typeof data!=="object")return "文件内容不是有效的工程对象。";
+ const beat=Array.isArray(data.beat)?data.beat:data.pattern;
+ if(!Array.isArray(beat)||beat.length!==4||!beat.every(row=>Array.isArray(row)&&row.length===16))return "鼓机数据必须是 4×16。";
+ if(!Array.isArray(data.piano)||data.piano.length!==8||!data.piano.every(row=>Array.isArray(row)&&row.length===8))return "Piano Roll 数据必须是 8×8。";
+ if(!Array.isArray(data.volumes)||data.volumes.length!==4||!data.volumes.every(v=>Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1))return "音量数据不合法。";
+ if(!Number.isFinite(Number(data.bpm))||Number(data.bpm)<60||Number(data.bpm)>180)return "鼓机 BPM 必须在 60–180 之间。";
+ if(!Number.isFinite(Number(data.pianoBpm))||Number(data.pianoBpm)<60||Number(data.pianoBpm)>180)return "Piano Roll BPM 必须在 60–180 之间。";
+ if(![...beat.flat(),...data.piano.flat()].every(v=>typeof v==="boolean"))return "音符格数据必须为布尔值。";
+ return null;
+}
+function exportCreatorProject(id){
+ const project=creatorProjects.find(p=>p.id===id);
+ if(!project){alert("找不到要导出的工程。");return}
+ const data={format:"rongyin-creator-project",formatVersion:1,name:project.name||"未命名工程",schemaVersion:1,createdAt:project.createdAt||Date.now(),updatedAt:project.updatedAt||Date.now(),beat:(Array.isArray(project.beat)?project.beat:project.pattern).map(row=>row.map(Boolean)),piano:project.piano.map(row=>row.map(Boolean)),volumes:project.volumes.map(Number),bpm:Number(project.bpm),pianoBpm:Number(project.pianoBpm)};
+ const error=validateCreatorProjectData(data);
+ if(error){alert("工程无法导出："+error);return}
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ const safeName=(data.name||"rongyin-project").replace(/[\\/:*?"<>|]/g,"_").slice(0,50)||"rongyin-project";
+ a.href=url;a.download=safeName+".rongyin.json";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importCreatorProjectFile(event){
+ const input=event.target,file=input.files&&input.files[0];
+ if(!file)return;
+ try{
+  if(file.size>1024*1024)throw new Error("工程文件超过 1 MB，已拒绝导入。");
+  const data=JSON.parse(await file.text());
+  if(data.format&&data.format!=="rongyin-creator-project")throw new Error("这不是绒音创作工程文件。");
+  const error=validateCreatorProjectData(data);
+  if(error)throw new Error(error);
+  const name=String(data.name||file.name.replace(/\\.rongyin\\.json$|\\.json$/i,"")||"导入工程").trim().slice(0,40)||"导入工程";
+  const project={id:uid(),name,schemaVersion:1,createdAt:Date.now(),updatedAt:Date.now(),beat:(Array.isArray(data.beat)?data.beat:data.pattern).map(row=>row.map(Boolean)),piano:data.piano.map(row=>row.map(Boolean)),volumes:data.volumes.map(v=>Math.max(0,Math.min(1,Number(v)))),bpm:Number(data.bpm),pianoBpm:Number(data.pianoBpm)};
+  await storeRequest("projects","put",project);
+  creatorProjects=await storeRequest("projects","all");
+  currentCreatorProjectId=project.id;
+  $("creatorProjectName").value=project.name;
+  $("creatorProjectStatus").textContent="已导入为新工程："+project.name+"（不会覆盖原有工程）";
+  renderCreatorProjects();
+ }catch(error){
+  console.error("导入创作工程失败",error);
+  $("creatorProjectStatus").textContent="导入失败："+error.message;
+  alert("导入失败："+error.message);
+ }finally{input.value=""}
 }
 async function deleteCreatorProject(id){
  const project=creatorProjects.find(p=>p.id===id);

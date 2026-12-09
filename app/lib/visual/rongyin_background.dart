@@ -83,7 +83,13 @@ class _RongYinBackgroundState extends State<RongYinBackground>
                 widget.settings.meteorEnabled && !widget.settings.reduceMotion,
             lightMode: widget.settings.themeMode == 'light',
           ),
-          child: const SizedBox.expand(),
+          child: ColoredBox(
+            // The background painter only draws visual effects. Keep an
+            // explicit full-screen base layer so theme changes recolor the
+            // entire page, not just cards and Material surfaces.
+            color: widget.settings.surfaceColor,
+            child: const SizedBox.expand(),
+          ),
         ),
       ),
     );

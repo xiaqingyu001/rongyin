@@ -9,6 +9,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
+import '../visual/rongyin_modal.dart';
+import '../visual/visual_settings_controller.dart';
 
 class MusicTrack {
   const MusicTrack({
@@ -43,13 +45,28 @@ class MusicTrack {
 }
 
 class MusicHomePage extends StatefulWidget {
-  const MusicHomePage({super.key});
+  const MusicHomePage({this.settings, super.key});
+
+  final VisualSettingsController? settings;
 
   @override
   State<MusicHomePage> createState() => _MusicHomePageState();
 }
 
 class _MusicHomePageState extends State<MusicHomePage> {
+  Future<T?> _showMusicDialog<T>({
+    required WidgetBuilder builder,
+    bool barrierDismissible = true,
+  }) {
+    final settings = widget.settings;
+    return showRongYinDialog<T>(
+      builder: builder,
+      barrierDismissible: barrierDismissible,
+      maskEnabled: settings?.maskEnabled ?? true,
+      maskOpacity: settings?.maskOpacity ?? 0.48,
+    );
+  }
+
   static const _tracksKey = 'rongyin.music.tracks.v1';
   static const _favoritesKey = 'rongyin.music.favorites.v1';
   static const _playlistsKey = 'rongyin.music.playlists.v1';
@@ -246,8 +263,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _deleteTrack(MusicTrack track) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await _showMusicDialog<bool>(
       builder: (context) => AlertDialog(
         title: const Text('删除本地歌曲？'),
         content: const Text('只会删除绒音复制到应用目录中的文件，不会删除手机原始文件。'),
@@ -310,8 +326,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
         .whereType<MusicTrack>()
         .toList();
 
-    await showDialog<void>(
-      context: context,
+    await _showMusicDialog<void>(
       builder: (dialogContext) => AlertDialog(
         title: Text(playlist['name'] as String? ?? '未命名歌单'),
         content: SizedBox(
@@ -357,9 +372,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _createPlaylist() async {
-    final name = await showDialog<String>(
-      context: context,
-      useRootNavigator: true,
+    final name = await _showMusicDialog<String>(
       builder: (_) => const _CreatePlaylistDialog(),
     );
     if (!mounted || name == null) return;
@@ -407,8 +420,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       if (!mounted || _playlists.isEmpty) return;
     }
 
-    final selectedPlaylistId = await showDialog<String>(
-      context: context,
+    final selectedPlaylistId = await _showMusicDialog<String>(
       builder: (dialogContext) => SimpleDialog(
         title: const Text('添加到歌单'),
         children: [
@@ -469,8 +481,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     );
     if (playlistIndex < 0) return;
     final playlist = Map<String, dynamic>.from(_playlists[playlistIndex]);
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await _showMusicDialog<bool>(
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除歌单？'),
         content: Text('确定删除“${playlist['name']}”吗？歌曲文件不会被删除。'),

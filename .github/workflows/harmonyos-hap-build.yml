@@ -1,0 +1,78 @@
+name: HarmonyOS First HAP Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/harmonyos-beta
+    paths:
+      - "AppScope/**"
+      - "entry/**"
+      - "build-profile.json5"
+      - "oh-package.json5"
+      - "hvigorfile.ts"
+      - "hvigor/**"
+      - ".github/workflows/harmonyos-hap-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmonyos-hap-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-hap:
+    name: Compile HarmonyOS HAP (debug, unsigned)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up HarmonyOS command-line tools
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: 5.0.13.200
+          cache: true
+
+      - name: Configure package registries
+        run: |
+          npm config set registry https://repo.huaweicloud.com/repository/npm/
+          npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
+          ohpm config set registry https://ohpm.openharmony.cn/ohpm/
+
+      - name: Install project dependencies
+        run: |
+          ohpm install
+          ohpm install --all
+
+      - name: Build debug HAP
+        run: |
+          hvigorw clean --no-daemon
+          hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon
+
+      - name: Verify HAP output
+        shell: bash
+        run: |
+          set -euo pipefail
+          find entry/build -type f -name "*.hap" -print
+          test -n "$(find entry/build -type f -name "*.hap" -print -quit)"
+
+      - name: Upload first HAP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rongyin-harmonyos-first-hap-unsigned
+          path: entry/build/**/*.hap
+          if-no-files-found: error
+          retention-days: 14

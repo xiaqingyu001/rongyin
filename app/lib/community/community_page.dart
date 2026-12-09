@@ -337,7 +337,7 @@ class _PostCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            SelectableText(post.content),
+            Text(post.content),
             const SizedBox(height: 10),
             const Divider(height: 1),
             Row(

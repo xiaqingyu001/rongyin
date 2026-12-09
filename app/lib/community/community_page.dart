@@ -85,67 +85,43 @@ class _CommunityPageState extends State<CommunityPage> {
     await _savePosts();
   }
 
-  Future<void> _openComments(_CommunityPost post) async {
-    var draft = '';
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => StatefulBuilder(
-        builder: (context, refresh) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            18, 8, 18, MediaQuery.of(context).viewInsets.bottom + 18,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('评论', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (post.comments.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text('还没有评论，来留下第一条友善的留言吧。'),
-                )
-              else
-                ...post.comments.map((comment) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(child: Icon(Icons.pets)),
-                  title: Text(comment),
-                )),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      onChanged: (value) => draft = value,
-                      maxLength: 240,
-                      decoration: const InputDecoration(
-                        hintText: '写下友善的评论……',
-                        counterText: '',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: '发布评论',
-                    onPressed: () async {
-                      final value = draft.trim();
-                      if (value.isEmpty) return;
-                      post.comments.add(value);
-                      draft = '';
-                      refresh(() {});
-                      await _savePosts();
-                    },
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
-              ),
-            ],
-          ),
+  Future<void> _openPostDetail(_CommunityPost post) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _CommunityPostDetailPage(
+          post: post,
+          onSave: _savePosts,
+          onDelete: () async {
+            setState(() => _posts.removeWhere((item) => item.id == post.id));
+            await _savePosts();
+          },
         ),
       ),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _deletePost(_CommunityPost post) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条动态？'),
+        content: const Text('删除后，这条本地动态及其评论将从本机移除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _posts.removeWhere((item) => item.id == post.id));
+    await _savePosts();
   }
 
   void _showLocalOnly(String feature) {
@@ -299,7 +275,8 @@ class _CommunityPageState extends State<CommunityPage> {
           ...posts.map((post) => _PostCard(
             post: post,
             onLike: () => _toggleLike(post),
-            onComment: () => _openComments(post),
+            onOpen: () => _openPostDetail(post),
+            onDelete: () => _deletePost(post),
           )),
       ],
     );
@@ -310,12 +287,14 @@ class _PostCard extends StatelessWidget {
   const _PostCard({
     required this.post,
     required this.onLike,
-    required this.onComment,
+    required this.onOpen,
+    required this.onDelete,
   });
 
   final _CommunityPost post;
   final VoidCallback onLike;
-  final VoidCallback onComment;
+  final VoidCallback onOpen;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +303,10 @@ class _PostCard extends StatelessWidget {
     final timeLabel = '${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,6 +325,15 @@ class _PostCard extends StatelessWidget {
                   ),
                 ),
                 Text(timeLabel, style: theme.textTheme.labelSmall),
+                PopupMenuButton<String>(
+                  tooltip: '动态操作',
+                  onSelected: (value) {
+                    if (value == 'delete') onDelete();
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'delete', child: Text('删除动态')),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -358,7 +349,7 @@ class _PostCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 TextButton.icon(
-                  onPressed: onComment,
+                  onPressed: onOpen,
                   icon: const Icon(Icons.mode_comment_outlined),
                   label: Text('评论 ${post.comments.length}'),
                 ),
@@ -366,6 +357,177 @@ class _PostCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      ),
+    );
+  }
+}
+
+class _CommunityPostDetailPage extends StatefulWidget {
+  const _CommunityPostDetailPage({
+    required this.post,
+    required this.onSave,
+    required this.onDelete,
+  });
+
+  final _CommunityPost post;
+  final Future<void> Function() onSave;
+  final Future<void> Function() onDelete;
+
+  @override
+  State<_CommunityPostDetailPage> createState() => _CommunityPostDetailPageState();
+}
+
+class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
+  final TextEditingController _commentController = TextEditingController();
+
+  Future<void> _publishComment() async {
+    final value = _commentController.text.trim();
+    if (value.isEmpty) return;
+    setState(() {
+      widget.post.comments.add(value);
+      _commentController.clear();
+    });
+    await widget.onSave();
+  }
+
+  Future<void> _deleteComment(int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条评论？'),
+        content: const Text('这条评论将从本机动态中移除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => widget.post.comments.removeAt(index));
+    await widget.onSave();
+  }
+
+  Future<void> _deletePost() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条动态？'),
+        content: const Text('删除后，这条本地动态及其评论将从本机移除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await widget.onDelete();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = widget.post;
+    final date = DateTime.fromMillisecondsSinceEpoch(post.createdAt);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('动态详情'),
+        actions: [
+          IconButton(
+            tooltip: '删除动态',
+            onPressed: _deletePost,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(children: const [
+                  CircleAvatar(child: Icon(Icons.pets_rounded)),
+                  SizedBox(width: 10),
+                  Text('本机用户', style: TextStyle(fontWeight: FontWeight.w700)),
+                ]),
+                const SizedBox(height: 8),
+                Text('${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+                    style: Theme.of(context).textTheme.labelSmall),
+                const SizedBox(height: 16),
+                SelectableText(post.content, style: Theme.of(context).textTheme.bodyLarge),
+                const Divider(height: 28),
+                Text('评论 ${post.comments.length}', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                if (post.comments.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Text('还没有评论，来留下第一条友善的留言吧。'),
+                  )
+                else
+                  ...List.generate(post.comments.length, (index) {
+                    final comment = post.comments[index];
+                    return ListTile(
+                      key: ValueKey('community-comment-${post.id}-$index'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(child: Icon(Icons.pets)),
+                      title: Text(comment),
+                      trailing: IconButton(
+                        tooltip: '删除评论 ${index + 1}',
+                        onPressed: () => _deleteComment(index),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.of(context).viewInsets.bottom > 0 ? 8 : 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _commentController,
+                      maxLength: 240,
+                      decoration: const InputDecoration(
+                        hintText: '写下友善的评论……',
+                        counterText: '',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: '发布评论',
+                    onPressed: _publishComment,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

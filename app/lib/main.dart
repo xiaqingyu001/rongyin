@@ -306,32 +306,13 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
   bool _showAccountPage = false;
-  Offset? _swipeStart;
+  late final PageController _pageController = PageController(initialPage: selectedIndex);
 
-  void _handleSwipeDown(PointerDownEvent event) {
-    _swipeStart = event.position;
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
-
-  void _handleSwipeUp(PointerUpEvent event, {bool allowMultiStep = false}) {
-    final start = _swipeStart;
-    _swipeStart = null;
-    if (start == null || _showAccountPage) return;
-    final delta = event.position - start;
-    if (delta.dx.abs() < 85 || delta.dx.abs() < delta.dy.abs() * 1.5) return;
-    final steps = allowMultiStep
-        ? (delta.dx.abs() / 64).round().clamp(1, 4)
-        : 1;
-    final nextIndex = (selectedIndex + (delta.dx < 0 ? steps : -steps)).clamp(0, 4);
-    if (nextIndex != selectedIndex) _onDestinationSelected(nextIndex);
-  }
-
-  Widget _withSwipeNavigation(Widget child, {bool allowMultiStep = false}) => Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _handleSwipeDown,
-        onPointerUp: (event) => _handleSwipeUp(event, allowMultiStep: allowMultiStep),
-        onPointerCancel: (_) => _swipeStart = null,
-        child: child,
-      );
 
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   List<Widget> get pages => <Widget>[
@@ -347,11 +328,26 @@ class _RongYinShellState extends State<RongYinShell> {
   ];
 
   void _onDestinationSelected(int index) {
-    if (index == 4) {
-      setState(() => _showAccountPage = true);
-      return;
+    if (index < 0 || index >= pages.length) return;
+    setState(() {
+      selectedIndex = index;
+      _showAccountPage = index == 4;
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
     }
-    setState(() => selectedIndex = index);
+  }
+
+  void _onPageChanged(int index) {
+    if (!mounted) return;
+    setState(() {
+      selectedIndex = index;
+      _showAccountPage = index == 4;
+    });
   }
 
   void _openVisualSettings() {
@@ -420,11 +416,13 @@ class _RongYinShellState extends State<RongYinShell> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1440),
-                        child: _withSwipeNavigation(
-                          IndexedStack(
-                            index: selectedIndex,
-                            children: pages,
-                          ),
+                        child: PageView(
+                          controller: _pageController,
+                          onPageChanged: _onPageChanged,
+                          children: [
+                            for (final page in pages)
+                              _KeepAlivePage(child: page),
+                          ],
                         ),
                       ),
                     ),
@@ -433,13 +431,10 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
               bottomNavigationBar: useNavigationRail
                   ? null
-                  : _withSwipeNavigation(
-                      NavigationBar(
-                        selectedIndex: selectedIndex,
-                        onDestinationSelected: _onDestinationSelected,
-                        destinations: destinations,
-                      ),
-                      allowMultiStep: true,
+                  : NavigationBar(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: _onDestinationSelected,
+                      destinations: destinations,
                     ),
             );
           },
@@ -454,6 +449,27 @@ class _RongYinShellState extends State<RongYinShell> {
       ],
       ),
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

@@ -394,6 +394,19 @@ dialog::backdrop{
  <p class="muted">把灵感变成节奏与旋律。</p>
 
  <div class="card">
+  <h2>💾 创作工程</h2>
+  <p class="muted">把鼓机节奏、Piano Roll 音符、速度和混音音量保存在当前浏览器。工程与音乐库分开存储，不会覆盖已有歌曲。</p>
+  <input id="creatorProjectName" maxlength="40" placeholder="给工程起个名字，例如：星夜节奏">
+  <div class="row" style="margin-top:9px;flex-wrap:wrap">
+   <button class="btn small" onclick="saveCreatorProjectAsNew()">另存为新工程</button>
+   <button class="btn secondary small" id="overwriteProjectBtn" onclick="overwriteCreatorProject()" disabled>保存当前工程</button>
+  </div>
+  <p class="muted" id="creatorProjectStatus" aria-live="polite">工程只保存在当前浏览器，不会自动同步到其他设备。</p>
+  <div class="section"><h3>已保存工程</h3><span class="muted" id="creatorProjectCount">0 个</span></div>
+  <div id="creatorProjectList"><div class="empty">还没有保存的创作工程。</div></div>
+ </div>
+
+ <div class="card">
   <div class="row between">
    <div><h2>🥁 鼓机</h2><div class="muted">16 步节奏音序器</div></div>
    <button class="btn small" id="beatPlay" onclick="toggleBeat()">▶ 播放</button>
@@ -657,10 +670,11 @@ function formatSize(n){
 
 /* ---------- 数据库：保留旧 tracks ---------- */
 const DB_NAME="RongYinLocalDB";
-const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history","users","friendRequests","friends"];
+const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history","users","friendRequests","friends","projects"];
 let db;
 let tracks=[],posts=[],comments=[],checkins=[],follows=[],favorites=[],playlists=[],history=[];
-let users=[],friendRequests=[],friends=[];
+let users=[],friendRequests=[],friends=[],creatorProjects=[];
+let currentCreatorProjectId=null;
 let profile={id:"main",name:"绒音用户",bio:"",rongyinId:"RY-MAIN"};
 const DEMO_VERIFICATIONS=[
  {type:"personal",label:"蓝V · 个人音乐创作者",code:"RY-P-1",number:"1"},
@@ -725,6 +739,7 @@ async function loadData(){
  users=await storeRequest("users","all");
  friendRequests=await storeRequest("friendRequests","all");
  friends=await storeRequest("friends","all");
+ creatorProjects=await storeRequest("projects","all");
  profile=await storeRequest("profile","get","main")||profile;
  if(!profile.rongyinId)profile.rongyinId="RY-"+uid().slice(-8).toUpperCase();
  if(!Array.isArray(profile.verifications))profile.verifications=DEMO_VERIFICATIONS.map(v=>({...v}));
@@ -737,7 +752,7 @@ async function loadData(){
  await storeRequest("profile","put",profile);
  await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qq||"",title:profile.title||"",avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
- renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
+ renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();renderCreatorProjects();
 }
 
 /* ---------- 页面导航 ---------- */
@@ -1077,6 +1092,105 @@ async function openQQ(qq){
  if(!ok)return;
  const a=document.createElement("a");a.href="mqqapi://card/show_pslcard?src_type=internal&version=1&uin="+encodeURIComponent(qq);a.click();
  setTimeout(async()=>{if(await showAppDialog("confirm","没有成功打开 QQ 吗？点击确定复制 QQ 号。")){navigator.clipboard?.writeText(qq).then(()=>alert("QQ 号已复制。")).catch(()=>alert("请手动复制 QQ 号："+qq))}},1200);
+}
+
+/* ---------- 创作工程：独立保存，不触碰音乐库 ---------- */
+function creatorProjectSnapshot(name,id){
+ return {
+  id:id||uid(),name:name.trim(),schemaVersion:1,
+  createdAt:Date.now(),updatedAt:Date.now(),
+  pattern:pattern.map(row=>row.map(Boolean)),
+  bpm:Number($("bpm").value),
+  volumes:volumes.map(v=>Math.max(0,Math.min(1,Number(v)||0))),
+  piano:piano.map(row=>row.map(Boolean)),
+  pianoBpm:Number($("pianoBpm").value)
+ };
+}
+function renderCreatorProjects(){
+ const list=$("creatorProjectList");
+ if(!list)return;
+ creatorProjects=[...creatorProjects].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ $("creatorProjectCount").textContent=creatorProjects.length+" 个";
+ $("overwriteProjectBtn").disabled=!currentCreatorProjectId||!creatorProjects.some(p=>p.id===currentCreatorProjectId);
+ list.innerHTML=creatorProjects.length?creatorProjects.map(p=>`
+  <div class="track">
+   <div class="cover">🎼</div>
+   <div class="grow">
+    <div class="track-name">${esc(p.name||"未命名工程")}</div>
+    <div class="track-meta">${p.updatedAt?new Date(p.updatedAt).toLocaleString():"保存时间未知"} · BPM ${Number(p.bpm)||110}</div>
+   </div>
+   <button class="btn small" onclick="loadCreatorProject('${esc(p.id)}')">载入</button>
+   <button class="btn secondary small" onclick="deleteCreatorProject('${esc(p.id)}')">删除</button>
+  </div>`).join(""):'<div class="empty">还没有保存的创作工程。</div>';
+}
+async function saveCreatorProjectAsNew(){
+ const name=$("creatorProjectName").value.trim();
+ if(!name){alert("请先填写工程名称。");$("creatorProjectName").focus();return}
+ try{
+  const project=creatorProjectSnapshot(name);
+  await storeRequest("projects","put",project);
+  currentCreatorProjectId=project.id;
+  creatorProjects=await storeRequest("projects","all");
+  $("creatorProjectStatus").textContent="已另存为新工程："+project.name;
+  renderCreatorProjects();
+ }catch(error){
+  console.error("保存创作工程失败",error);
+  $("creatorProjectStatus").textContent="保存失败。请检查浏览器存储空间与权限，现有音乐数据未被主动修改。";
+ }
+}
+async function overwriteCreatorProject(){
+ const old=creatorProjects.find(p=>p.id===currentCreatorProjectId);
+ if(!old){currentCreatorProjectId=null;renderCreatorProjects();alert("当前工程已不存在，请使用「另存为新工程」。");return}
+ const name=$("creatorProjectName").value.trim()||old.name||"未命名工程";
+ try{
+  const project=creatorProjectSnapshot(name,old.id);
+  project.createdAt=old.createdAt||project.createdAt;
+  await storeRequest("projects","put",project);
+  creatorProjects=await storeRequest("projects","all");
+  $("creatorProjectStatus").textContent="已保存当前工程："+project.name;
+  renderCreatorProjects();
+ }catch(error){
+  console.error("更新创作工程失败",error);
+  $("creatorProjectStatus").textContent="更新失败。原工程仍保留，请检查浏览器存储空间与权限。";
+ }
+}
+async function loadCreatorProject(id){
+ const project=creatorProjects.find(p=>p.id===id);
+ if(!project){alert("找不到这个创作工程。");return}
+ if(!Array.isArray(project.pattern)||project.pattern.length!==4||!Array.isArray(project.piano)||project.piano.length!==8){
+  alert("这个工程的数据格式不完整，未载入，以免破坏当前编排。");return
+ }
+ if(beatTimer){clearInterval(beatTimer);beatTimer=null;$("beatPlay").textContent="▶ 播放"}
+ if(pianoTimer){clearInterval(pianoTimer);pianoTimer=null}
+ pattern=project.pattern.map(row=>Array.from({length:16},(_,i)=>Boolean(row&&row[i])));
+ piano=project.piano.map(row=>Array.from({length:8},(_,i)=>Boolean(row&&row[i])));
+ volumes=Array.from({length:4},(_,i)=>Math.max(0,Math.min(1,Number(project.volumes&&project.volumes[i])||0)));
+ const bpm=Math.max(60,Math.min(180,Number(project.bpm)||110));
+ const pianoBpm=Math.max(60,Math.min(180,Number(project.pianoBpm)||110));
+ $("bpm").value=bpm;$("bpmText").textContent=String(bpm);
+ $("pianoBpm").value=pianoBpm;$("pianoBpmText").textContent=pianoBpm+" BPM";
+ $("creatorProjectName").value=project.name||"未命名工程";
+ currentCreatorProjectId=project.id;
+ renderSequencer();renderPiano();renderMixer();renderCreatorProjects();
+ $("creatorProjectStatus").textContent="已载入工程："+(project.name||"未命名工程");
+}
+async function deleteCreatorProject(id){
+ const project=creatorProjects.find(p=>p.id===id);
+ if(!project)return;
+ if(!await showAppDialog("confirm","确定删除创作工程「"+(project.name||"未命名工程")+"」吗？此操作不会删除音乐库中的歌曲。"))return;
+ try{
+  await storeRequest("projects","delete",id);
+  creatorProjects=await storeRequest("projects","all");
+  if(currentCreatorProjectId===id){
+   currentCreatorProjectId=null;
+   $("creatorProjectName").value="";
+   $("creatorProjectStatus").textContent="已删除当前工程；当前编排仍留在页面中，可另存为新工程。";
+  }
+  renderCreatorProjects();
+ }catch(error){
+  console.error("删除创作工程失败",error);
+  $("creatorProjectStatus").textContent="删除失败，请稍后重试。";
+ }
 }
 
 /* ---------- 鼓机 ---------- */

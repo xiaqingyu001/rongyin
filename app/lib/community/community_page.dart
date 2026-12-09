@@ -510,6 +510,8 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
                     child: TextField(
                       controller: _commentController,
                       maxLength: 240,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _publishComment(),
                       decoration: const InputDecoration(
                         hintText: '写下友善的评论……',
                         counterText: '',

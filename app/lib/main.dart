@@ -307,16 +307,16 @@ class _RongYinShellState extends State<RongYinShell> {
   bool _showAccountPage = false;
 
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
-  static const pages = <Widget>[
-    MusicHomePage(),
-    FeaturePage(
+  List<Widget> get pages => <Widget>[
+    MusicHomePage(settings: widget.settings),
+    const FeaturePage(
       icon: Icons.pets,
       title: 'Furry 社区',
       description: '动态、评论、好友与兽设展示将在这里逐步迁移。',
     ),
-    ActivityCalendarPage(),
-    CreatorWorkbenchPage(),
-    FeaturePage(
+    const ActivityCalendarPage(),
+    const CreatorWorkbenchPage(),
+    const FeaturePage(
       icon: Icons.account_circle_outlined,
       title: '我的',
       description: '账号、等级、成就、认证与个人资料将在这里逐步迁移。',

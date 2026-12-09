@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/visual/visual_settings_controller.dart';
 
@@ -22,6 +25,63 @@ void main() {
 
       expect(offset.dx, -62);
       expect(offset.dy, 62);
+    });
+  });
+
+  group('VisualSettingsController motion persistence', () {
+    test('restores the enabled state after recreating the controller', () async {
+      final events = StreamController<AccelerometerEvent>.broadcast();
+      final first = VisualSettingsController(
+        sensorStreamFactory: () => events.stream,
+      );
+      await first.load();
+
+      await first.setMotionEnabled(true);
+      expect(first.motionEnabled, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getBool('visual.motion.enabled'),
+        isTrue,
+      );
+      first.dispose();
+
+      final restored = VisualSettingsController(
+        sensorStreamFactory: () => events.stream,
+      );
+      await restored.load();
+      expect(restored.motionEnabled, isTrue);
+
+      await restored.setMotionEnabled(false);
+      expect(
+        (await SharedPreferences.getInstance()).getBool('visual.motion.enabled'),
+        isFalse,
+      );
+      restored.dispose();
+      await events.close();
+    });
+
+    test('keeps motion enabled preference when reduced motion pauses sensor', () async {
+      final events = StreamController<AccelerometerEvent>.broadcast();
+      final controller = VisualSettingsController(
+        sensorStreamFactory: () => events.stream,
+      );
+      await controller.load();
+
+      await controller.setMotionEnabled(true);
+      await controller.setReduceMotion(true);
+
+      expect(controller.motionEnabled, isTrue);
+      expect(controller.reduceMotion, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getBool('visual.motion.enabled'),
+        isTrue,
+      );
+      expect(
+        (await SharedPreferences.getInstance()).getBool('visual.reduce_motion'),
+        isTrue,
+      );
+
+      controller.dispose();
+      await events.close();
     });
   });
 

@@ -19,8 +19,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The first drum step is enabled by the default pattern; toggle it off.
-    await tester.tap(find.byType(InkWell).first);
+    // Clearing the drum pattern is a visible user edit and should autosave.
+    await tester.tap(find.text('清空'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
@@ -29,6 +29,6 @@ void main() {
     final raw = prefs.getString('rongyin.creator.project.v1');
     expect(raw, isNotNull);
     final project = jsonDecode(raw!) as Map<String, dynamic>;
-    expect((project['beat'] as List)[0][0], isFalse);
+    expect((project['beat'] as List).every((row) => (row as List).every((step) => step == false)), isTrue);
   });
 }

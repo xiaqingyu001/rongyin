@@ -63,6 +63,9 @@ void main() {
     expect(find.text('动态详情'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, '友善评论');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('发布评论'));
     await tester.tap(find.byTooltip('发布评论'));
     await tester.pumpAndSettle();
     expect(find.text('友善评论'), findsOneWidget);

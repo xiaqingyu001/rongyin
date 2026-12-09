@@ -1210,7 +1210,7 @@ async function importCreatorProjectFile(event){
   if(data.format&&data.format!=="rongyin-creator-project")throw new Error("这不是绒音创作工程文件。");
   const error=validateCreatorProjectData(data);
   if(error)throw new Error(error);
-  const name=String(data.name||file.name.replace(/\\.rongyin\\.json$|\\.json$/i,"")||"导入工程").trim().slice(0,40)||"导入工程";
+  const name=String(data.name||file.name.replace(/\.rongyin\.json$|\.json$/i,"")||"导入工程").trim().slice(0,40)||"导入工程";
   const project={id:uid(),name,schemaVersion:1,createdAt:Date.now(),updatedAt:Date.now(),beat:(Array.isArray(data.beat)?data.beat:data.pattern).map(row=>row.map(Boolean)),piano:data.piano.map(row=>row.map(Boolean)),volumes:data.volumes.map(v=>Math.max(0,Math.min(1,Number(v)))),bpm:Number(data.bpm),pianoBpm:Number(data.pianoBpm)};
   await storeRequest("projects","put",project);
   creatorProjects=await storeRequest("projects","all");

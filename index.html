@@ -1099,7 +1099,7 @@ function creatorProjectSnapshot(name,id){
  return {
   id:id||uid(),name:name.trim(),schemaVersion:1,
   createdAt:Date.now(),updatedAt:Date.now(),
-  pattern:pattern.map(row=>row.map(Boolean)),
+  beat:pattern.map(row=>row.map(Boolean)),
   bpm:Number($("bpm").value),
   volumes:volumes.map(v=>Math.max(0,Math.min(1,Number(v)||0))),
   piano:piano.map(row=>row.map(Boolean)),
@@ -1157,12 +1157,13 @@ async function overwriteCreatorProject(){
 async function loadCreatorProject(id){
  const project=creatorProjects.find(p=>p.id===id);
  if(!project){alert("找不到这个创作工程。");return}
- if(!Array.isArray(project.pattern)||project.pattern.length!==4||!Array.isArray(project.piano)||project.piano.length!==8){
+ const savedBeat=Array.isArray(project.beat)?project.beat:project.pattern;
+ if(!Array.isArray(savedBeat)||savedBeat.length!==4||!Array.isArray(project.piano)||project.piano.length!==8){
   alert("这个工程的数据格式不完整，未载入，以免破坏当前编排。");return
  }
  if(beatTimer){clearInterval(beatTimer);beatTimer=null;$("beatPlay").textContent="▶ 播放"}
  if(pianoTimer){clearInterval(pianoTimer);pianoTimer=null}
- pattern=project.pattern.map(row=>Array.from({length:16},(_,i)=>Boolean(row&&row[i])));
+ pattern=savedBeat.map(row=>Array.from({length:16},(_,i)=>Boolean(row&&row[i])));
  piano=project.piano.map(row=>Array.from({length:8},(_,i)=>Boolean(row&&row[i])));
  volumes=Array.from({length:4},(_,i)=>Math.max(0,Math.min(1,Number(project.volumes&&project.volumes[i])||0)));
  const bpm=Math.max(60,Math.min(180,Number(project.bpm)||110));

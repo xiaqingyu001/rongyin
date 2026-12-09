@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../lib/visual/rongyin_background.dart';
-import '../lib/visual/visual_settings_controller.dart';
+import 'package:rongyin_app/visual/rongyin_background.dart';
+import 'package:rongyin_app/visual/visual_settings_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

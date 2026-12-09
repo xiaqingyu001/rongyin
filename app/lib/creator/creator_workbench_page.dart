@@ -30,6 +30,8 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   bool _loaded = false, _rendering = false, _isPlaying = false;
   int _previewRunId = 0;
   String? _message, _error;
+  Timer? _saveTimer;
+  Future<void> _saveQueue = Future<void>.value();
 
   @override
   void initState() {
@@ -48,7 +50,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
     _beat[1][12] = true;
     for (var i = 0; i < 16; i += 2) { _beat[2][i] = true; }
     _beat[3][12] = true;
-    if (notify && mounted) setState(() {});
+    if (notify && mounted) { setState(() {}); _scheduleProjectSave(); }
   }
 
   Future<void> _loadProject() async {
@@ -76,13 +78,40 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
     if (mounted) setState(() => _loaded = true);
   }
 
+  Map<String, dynamic> _localProjectSnapshot() => {
+    'beat': _beat.map((row) => List<bool>.from(row)).toList(),
+    'piano': _piano.map((row) => List<bool>.from(row)).toList(),
+    'volumes': List<double>.from(_volumes),
+    'bpm': _bpm,
+    'pianoBpm': _pianoBpm,
+  };
+
+  void _scheduleProjectSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 450), () {
+      _enqueueProjectSave(showMessage: false);
+    });
+  }
+
+  Future<void> _enqueueProjectSave({required bool showMessage}) {
+    final snapshot = _localProjectSnapshot();
+    _saveQueue = _saveQueue.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, jsonEncode(snapshot));
+      if (mounted && showMessage) {
+        setState(() => _message = '工程已保存在本机。');
+      }
+    }).catchError((Object error) {
+      if (mounted) {
+        setState(() => _error = '保存本地工程失败：$error');
+      }
+    });
+    return _saveQueue;
+  }
+
   Future<void> _saveProject() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode({
-      'beat': _beat, 'piano': _piano, 'volumes': _volumes,
-      'bpm': _bpm, 'pianoBpm': _pianoBpm,
-    }));
-    if (mounted) setState(() => _message = '工程已保存在本机。');
+    _saveTimer?.cancel();
+    await _enqueueProjectSave(showMessage: true);
   }
 
   Map<String, dynamic> _projectJsonData() => {
@@ -369,7 +398,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   @override
-  void dispose() { ++_previewRunId; _player.dispose(); super.dispose(); }
+  void dispose() { _saveTimer?.cancel(); ++_previewRunId; _player.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -385,7 +414,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
           Row(children: [
             const Expanded(child: Text('🥁 鼓机 · 16 步音序器', style: TextStyle(fontWeight: FontWeight.bold))),
             TextButton(onPressed: _resetBeat, child: const Text('恢复默认')),
-            TextButton(onPressed: () => setState(() { _beat = List.generate(4, (_) => List.filled(16, false)); }), child: const Text('清空')),
+            TextButton(onPressed: () { setState(() { _beat = List.generate(4, (_) => List.filled(16, false)); }); _scheduleProjectSave(); }, child: const Text('清空')),
           ]),
           for (var row = 0; row < 4; row++)
             Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
@@ -395,7 +424,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 16, crossAxisSpacing: 3, mainAxisSpacing: 3),
                 itemCount: 16,
                 itemBuilder: (context, col) => InkWell(
-                  onTap: () => setState(() { _beat[row][col] = !_beat[row][col]; }),
+                  onTap: () { setState(() { _beat[row][col] = !_beat[row][col]; }); _scheduleProjectSave(); },
                   child: Container(decoration: BoxDecoration(
                     color: _beat[row][col] ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor),
@@ -405,14 +434,14 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
             ])),
           Row(children: [
             const Text('BPM'),
-            Expanded(child: Slider(value: _bpm, min: 60, max: 180, divisions: 120, onChanged: (v) => setState(() => _bpm = v))),
+            Expanded(child: Slider(value: _bpm, min: 60, max: 180, divisions: 120, onChanged: (v) { setState(() => _bpm = v); _scheduleProjectSave(); })),
             Text(_bpm.round().toString()),
           ]),
           const Text('音量混音器', style: TextStyle(fontWeight: FontWeight.bold)),
           for (var row = 0; row < 4; row++)
             Row(children: [
               SizedBox(width: 42, child: Text(_names[row], style: const TextStyle(fontSize: 11))),
-              Expanded(child: Slider(value: _volumes[row], min: 0, max: 1, onChanged: (v) => setState(() { _volumes[row] = v; }))),
+              Expanded(child: Slider(value: _volumes[row], min: 0, max: 1, onChanged: (v) { setState(() { _volumes[row] = v; }); _scheduleProjectSave(); })),
               SizedBox(width: 34, child: Text('${(_volumes[row] * 100).round()}%')),
             ]),
           Row(children: [
@@ -441,7 +470,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, crossAxisSpacing: 4, mainAxisSpacing: 4),
                 itemCount: 8,
                 itemBuilder: (context, col) => InkWell(
-                  onTap: () => setState(() { _piano[row][col] = !_piano[row][col]; }),
+                  onTap: () { setState(() { _piano[row][col] = !_piano[row][col]; }); _scheduleProjectSave(); },
                   child: Container(decoration: BoxDecoration(
                     color: _piano[row][col] ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4), border: Border.all(color: Theme.of(context).dividerColor),
@@ -451,7 +480,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
             ]),
           Row(children: [
             const Text('BPM'),
-            Expanded(child: Slider(value: _pianoBpm, min: 60, max: 180, divisions: 120, onChanged: (v) => setState(() => _pianoBpm = v))),
+            Expanded(child: Slider(value: _pianoBpm, min: 60, max: 180, divisions: 120, onChanged: (v) { setState(() => _pianoBpm = v); _scheduleProjectSave(); })),
             Text(_pianoBpm.round().toString()),
           ]),
           Row(children: [

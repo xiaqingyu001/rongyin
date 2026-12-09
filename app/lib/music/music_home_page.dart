@@ -60,6 +60,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }) {
     final settings = widget.settings;
     return showRongYinDialog<T>(
+      context: context,
       builder: builder,
       barrierDismissible: barrierDismissible,
       maskEnabled: settings?.maskEnabled ?? true,

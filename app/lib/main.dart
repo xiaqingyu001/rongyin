@@ -306,6 +306,7 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
   bool _showAccountPage = false;
+  int _returnIndex = 0;
   late final PageController _pageController = PageController(initialPage: selectedIndex);
 
   @override
@@ -329,6 +330,7 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onDestinationSelected(int index) {
     if (index < 0 || index >= pages.length) return;
+    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
       _showAccountPage = index == 4;
@@ -344,10 +346,26 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onPageChanged(int index) {
     if (!mounted) return;
+    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
       _showAccountPage = index == 4;
     });
+  }
+
+  void _closeAccountPage() {
+    final target = _returnIndex.clamp(0, 3);
+    setState(() {
+      _showAccountPage = false;
+      selectedIndex = target;
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        target,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   void _openVisualSettings() {
@@ -364,7 +382,7 @@ class _RongYinShellState extends State<RongYinShell> {
       canPop: !_showAccountPage,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && _showAccountPage) {
-          setState(() => _showAccountPage = false);
+          _closeAccountPage();
         }
       },
       child: Stack(
@@ -443,7 +461,7 @@ class _RongYinShellState extends State<RongYinShell> {
         if (_showAccountPage)
           Positioned.fill(
             child: UserAuthPage(
-              onClose: () => setState(() => _showAccountPage = false),
+              onClose: _closeAccountPage,
             ),
           ),
       ],

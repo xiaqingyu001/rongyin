@@ -32,6 +32,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   String? _message, _error;
   Timer? _saveTimer;
   Future<void> _saveQueue = Future<void>.value();
+  File? _previewFile;
 
   @override
   void initState() {
@@ -272,7 +273,8 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       final directory = await getTemporaryDirectory();
       final wav = File('${directory.path}/rongyin_preview_${DateTime.now().microsecondsSinceEpoch}.wav');
       await wav.writeAsBytes(bytes, flush: true);
-      if (!mounted || runId != _previewRunId) return;
+      _previewFile = wav;
+      if (!mounted || runId != _previewRunId) { await _releasePreviewResources(); return; }
       await _player.setFilePath(wav.path);
       await _player.setVolume(1.0);
       await _player.seek(Duration.zero);
@@ -286,12 +288,31 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       // separately so stop/cancel can update the UI immediately.
       unawaited(_finishPreviewPlayback(runId));
     } catch (error) {
+      await _releasePreviewResources();
       if (mounted && runId == _previewRunId) {
         setState(() {
           _rendering = false;
           _isPlaying = false;
           _error = '试听失败：$error';
         });
+      }
+    }
+  }
+
+  Future<void> _releasePreviewResources() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.setActive(false);
+    } catch (_) {
+      // Releasing audio focus is best-effort; playback state is already settled.
+    }
+    final file = _previewFile;
+    _previewFile = null;
+    if (file != null) {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {
+        // Temporary-file cleanup must not interrupt the workbench UI.
       }
     }
   }
@@ -312,6 +333,8 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
           _error = '试听播放失败：$error';
         });
       }
+    } finally {
+      await _releasePreviewResources();
     }
   }
 
@@ -320,6 +343,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
     ++_previewRunId;
     try {
       await _player.stop();
+      await _releasePreviewResources();
       if (mounted) {
         setState(() {
           _isPlaying = false;

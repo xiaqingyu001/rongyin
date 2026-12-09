@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('友善评论'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.text('评论 1'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();

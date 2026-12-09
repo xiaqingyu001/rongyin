@@ -65,6 +65,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('友善评论'), findsOneWidget);
+    tester.testTextInput.hide();
+    await tester.pump();
     Navigator.of(tester.element(find.text('评论'))).pop();
     await tester.pumpAndSettle();
     expect(find.text('评论 1'), findsOneWidget);

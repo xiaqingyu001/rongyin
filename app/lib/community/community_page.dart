@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CommunityPage extends StatefulWidget {
@@ -151,7 +151,7 @@ class _CommunityPageState extends State<CommunityPage> {
 
   void _showLocalOnly(String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(feature + '入口已预留，真实账号与社区服务接入后开放。')),
+      SnackBar(content: Text('${feature}入口已预留，真实账号与社区服务接入后开放。')),
     );
   }
 
@@ -322,9 +322,7 @@ class _PostCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final date = DateTime.fromMillisecondsSinceEpoch(post.createdAt);
-    final timeLabel = date.month.toString() + '月' + date.day.toString() +
-      '日 ' + date.hour.toString().padLeft(2, '0') + ':' +
-      date.minute.toString().padLeft(2, '0');
+    final timeLabel = '${date.month}月${date.day}日 ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -357,13 +355,13 @@ class _PostCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onLike,
                   icon: Icon(post.liked ? Icons.favorite : Icons.favorite_border),
-                  label: Text('喜欢 ' + post.likes.toString()),
+                  label: Text('喜欢 ${post.likes}'),
                 ),
                 const SizedBox(width: 10),
                 TextButton.icon(
                   onPressed: onComment,
                   icon: const Icon(Icons.mode_comment_outlined),
-                  label: Text('评论 ' + post.comments.length.toString()),
+                  label: Text('评论 ${post.comments.length}'),
                 ),
               ],
             ),

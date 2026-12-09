@@ -1,0 +1,33 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rongyin_app/creator/creator_workbench_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('workbench edits are autosaved to local project storage', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: CreatorWorkbenchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The first drum step is enabled by the default pattern; toggle it off.
+    await tester.tap(find.byType(InkWell).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('rongyin.creator.project.v1');
+    expect(raw, isNotNull);
+    final project = jsonDecode(raw!) as Map<String, dynamic>;
+    expect((project['beat'] as List)[0][0], isFalse);
+  });
+}

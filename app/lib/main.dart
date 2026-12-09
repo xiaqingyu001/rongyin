@@ -7,6 +7,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
+import 'community/community_page.dart';
 import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
 import 'visual/rongyin_background.dart';
@@ -309,11 +310,7 @@ class _RongYinShellState extends State<RongYinShell> {
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(settings: widget.settings),
-    const FeaturePage(
-      icon: Icons.pets,
-      title: 'Furry 社区',
-      description: '动态、评论、好友与兽设展示将在这里逐步迁移。',
-    ),
+    const CommunityPage(),
     const ActivityCalendarPage(),
     const CreatorWorkbenchPage(),
     const FeaturePage(

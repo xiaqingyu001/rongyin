@@ -102,7 +102,7 @@ struct Index {
         Text('🐾 绒音')
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#F4F0FF')
+          .fontColor(this.primaryText())
         Blank()
         Text('HarmonyOS 原生测试版')
           .fontSize(11)
@@ -125,20 +125,20 @@ struct Index {
               Text(this.currentTrack)
                 .fontSize(18)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#F4F0FF')
+                .fontColor(this.primaryText())
                 .maxLines(2)
               Text(this.playbackMessage)
                 .fontSize(12)
-                .fontColor('#B8B5C7')
+                .fontColor(this.secondaryText())
 
               Row() {
                 Text(this.formatTime(this.positionMs))
                   .fontSize(11)
-                  .fontColor('#B8B5C7')
+                  .fontColor(this.secondaryText())
                 Blank()
                 Text(this.durationMs > 0 ? this.formatTime(this.durationMs) : '--:--')
                   .fontSize(11)
-                  .fontColor('#B8B5C7')
+                  .fontColor(this.secondaryText())
               }
               .width('100%')
               Progress({ value: this.positionMs, total: Math.max(this.durationMs, 1), type: ProgressType.Linear })
@@ -209,7 +209,7 @@ struct Index {
           }
           .width('100%')
           .height('100%')
-          .backgroundColor('#171923')
+          .backgroundColor(this.pageBackground())
         }.tabBar('社区')
 
         TabContent() {
@@ -218,7 +218,7 @@ struct Index {
           }
           .width('100%')
           .height('100%')
-          .backgroundColor('#171923')
+          .backgroundColor(this.pageBackground())
         }.tabBar('活动')
 
         TabContent() {
@@ -227,7 +227,7 @@ struct Index {
           }
           .width('100%')
           .height('100%')
-          .backgroundColor('#171923')
+          .backgroundColor(this.pageBackground())
         }.tabBar('创作')
 
         TabContent() {
@@ -236,16 +236,16 @@ struct Index {
           }
           .width('100%')
           .height('100%')
-          .backgroundColor('#171923')
+          .backgroundColor(this.pageBackground())
         }.tabBar('我的')
       }
       .barMode(BarMode.Fixed)
       .vertical(false)
       .layoutWeight(1)
-      .backgroundColor('#171923')
+      .backgroundColor(this.pageBackground())
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#171923')
+    .backgroundColor(this.pageBackground())
   }
 }

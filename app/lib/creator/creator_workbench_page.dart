@@ -422,7 +422,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   @override
-  void dispose() { _saveTimer?.cancel(); ++_previewRunId; _player.dispose(); super.dispose(); }
+  void dispose() { _saveTimer?.cancel(); ++_previewRunId; unawaited(_releasePreviewResources()); _player.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {

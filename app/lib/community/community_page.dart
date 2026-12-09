@@ -151,7 +151,7 @@ class _CommunityPageState extends State<CommunityPage> {
 
   void _showLocalOnly(String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${feature}入口已预留，真实账号与社区服务接入后开放。')),
+      SnackBar(content: Text('$feature入口已预留，真实账号与社区服务接入后开放。')),
     );
   }
 

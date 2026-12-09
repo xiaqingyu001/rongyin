@@ -208,6 +208,30 @@ void main() {
     expect(find.text('让音乐，自由生长。'), findsOneWidget);
   });
 
+  testWidgets('bottom navigation taps and horizontal page swipes stay synchronized',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 550));
+
+    await tester.tap(find.text('社区').last);
+    await tester.pumpAndSettle();
+    expect(find.text('绒音社区'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('兽聚活动日历'), findsOneWidget);
+
+    await tester.tap(find.text('创作').last);
+    await tester.pumpAndSettle();
+    expect(find.text('创作工作台'), findsOneWidget);
+  });
+
   testWidgets('preview flag never blocks the normal guest experience',
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});

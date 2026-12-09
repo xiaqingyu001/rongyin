@@ -1,0 +1,443 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CommunityPage extends StatefulWidget {
+  const CommunityPage({super.key});
+
+  @override
+  State<CommunityPage> createState() => _CommunityPageState();
+}
+
+class _CommunityPageState extends State<CommunityPage> {
+  static const _storageKey = 'rongyin.community.local_posts.v1';
+  static const _tabs = ['推荐', '关注', '最新'];
+  final TextEditingController _composer = TextEditingController();
+  final List<_CommunityPost> _posts = [];
+  bool _loading = true;
+  int _selectedTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPosts();
+  }
+
+  Future<void> _loadPosts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        _posts
+          ..clear()
+          ..addAll(decoded.map((item) =>
+              _CommunityPost.fromJson(Map<String, dynamic>.from(item as Map))));
+      }
+    } catch (_) {
+      // Keep the community usable if a local draft is damaged.
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _savePosts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _storageKey,
+      jsonEncode(_posts.map((post) => post.toJson()).toList()),
+    );
+  }
+
+  List<_CommunityPost> get _visiblePosts {
+    final posts = [..._posts];
+    posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (_selectedTab == 1) return [];
+    return posts;
+  }
+
+  Future<void> _publish() async {
+    final content = _composer.text.trim();
+    if (content.isEmpty) return;
+    final post = _CommunityPost(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      content: content,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    setState(() {
+      _posts.insert(0, post);
+      _composer.clear();
+      _selectedTab = 2;
+    });
+    await _savePosts();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已保存到本机社区动态；联网发布服务尚未接入。')),
+      );
+    }
+  }
+
+  Future<void> _toggleLike(_CommunityPost post) async {
+    setState(() {
+      post.liked = !post.liked;
+      post.likes = (post.likes + (post.liked ? 1 : -1)).clamp(0, 999999);
+    });
+    await _savePosts();
+  }
+
+  Future<void> _openComments(_CommunityPost post) async {
+    final controller = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, refresh) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18, 8, 18, MediaQuery.of(context).viewInsets.bottom + 18,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('评论', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              if (post.comments.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text('还没有评论，来留下第一条友善的留言吧。'),
+                )
+              else
+                ...post.comments.map((comment) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(child: Icon(Icons.pets)),
+                  title: Text(comment),
+                )),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      maxLength: 240,
+                      decoration: const InputDecoration(
+                        hintText: '写下友善的评论……',
+                        counterText: '',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '发布评论',
+                    onPressed: () async {
+                      final value = controller.text.trim();
+                      if (value.isEmpty) return;
+                      post.comments.add(value);
+                      controller.clear();
+                      refresh(() {});
+                      await _savePosts();
+                    },
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
+  void _showLocalOnly(String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(feature + '入口已预留，真实账号与社区服务接入后开放。')),
+    );
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final posts = _visiblePosts;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('绒音社区', style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  )),
+                  const SizedBox(height: 3),
+                  Text('分享创作、兽设与生活中的小小灵感。',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: '好友',
+              onPressed: () => _showLocalOnly('好友'),
+              icon: const Icon(Icons.group_outlined),
+            ),
+            IconButton(
+              tooltip: '个人主页',
+              onPressed: () => _showLocalOnly('个人主页与兽设展示'),
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const CircleAvatar(child: Icon(Icons.pets_rounded)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _composer,
+                        minLines: 1,
+                        maxLines: 4,
+                        maxLength: 1200,
+                        decoration: const InputDecoration(
+                          hintText: '今天想和大家分享什么？',
+                          border: InputBorder.none,
+                          counterText: '',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 18),
+                Row(
+                  children: [
+                    const Icon(Icons.image_outlined, size: 19),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('图片发布将在媒体存储接入后开放',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: _publish,
+                      child: const Text('发布'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.48),
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: theme.colorScheme.onSecondaryContainer),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '当前为本地预览阶段。你发布的文字和评论保存在本机，不会伪装成已向其他用户公开；账号、好友、图片上传和云端动态服务尚未接入。',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SegmentedButton<int>(
+          segments: [
+            for (var i = 0; i < _tabs.length; i++)
+              ButtonSegment<int>(value: i, label: Text(_tabs[i])),
+          ],
+          selected: {_selectedTab},
+          onSelectionChanged: (value) => setState(() => _selectedTab = value.first),
+          showSelectedIcon: false,
+        ),
+        const SizedBox(height: 12),
+        if (_loading)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(28),
+            child: CircularProgressIndicator(),
+          ))
+        else if (_selectedTab == 1)
+          _CommunityEmptyState(
+            icon: Icons.people_outline,
+            title: '关注动态还未开放',
+            description: '好友与关注关系接入后，这里会显示你关注的创作者动态。',
+          )
+        else if (posts.isEmpty)
+          _CommunityEmptyState(
+            icon: Icons.forum_outlined,
+            title: '社区正在搭建中',
+            description: '先发布一条本地动态试试。联网发布、图片和其他用户内容将在服务端接入后开放。',
+          )
+        else
+          ...posts.map((post) => _PostCard(
+            post: post,
+            onLike: () => _toggleLike(post),
+            onComment: () => _openComments(post),
+          )),
+      ],
+    );
+  }
+}
+
+class _PostCard extends StatelessWidget {
+  const _PostCard({
+    required this.post,
+    required this.onLike,
+    required this.onComment,
+  });
+
+  final _CommunityPost post;
+  final VoidCallback onLike;
+  final VoidCallback onComment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final date = DateTime.fromMillisecondsSinceEpoch(post.createdAt);
+    final timeLabel = date.month.toString() + '月' + date.day.toString() +
+      '日 ' + date.hour.toString().padLeft(2, '0') + ':' +
+      date.minute.toString().padLeft(2, '0');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(child: Icon(Icons.pets_rounded)),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('本机用户', style: TextStyle(fontWeight: FontWeight.w700)),
+                      Text('本地动态', style: TextStyle(fontSize: 11)),
+                    ],
+                  ),
+                ),
+                Text(timeLabel, style: theme.textTheme.labelSmall),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SelectableText(post.content),
+            const SizedBox(height: 10),
+            const Divider(height: 1),
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: onLike,
+                  icon: Icon(post.liked ? Icons.favorite : Icons.favorite_border),
+                  label: Text('喜欢 ' + post.likes.toString()),
+                ),
+                const SizedBox(width: 10),
+                TextButton.icon(
+                  onPressed: onComment,
+                  icon: const Icon(Icons.mode_comment_outlined),
+                  label: Text('评论 ' + post.comments.length.toString()),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CommunityEmptyState extends StatelessWidget {
+  const _CommunityEmptyState({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 18),
+      child: Column(
+        children: [
+          Icon(icon, size: 42, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(height: 12),
+          Text(title, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(description, textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommunityPost {
+  _CommunityPost({
+    required this.id,
+    required this.content,
+    required this.createdAt,
+    this.likes = 0,
+    this.liked = false,
+    List<String>? comments,
+  }) : comments = comments ?? [];
+
+  final String id;
+  final String content;
+  final int createdAt;
+  int likes;
+  bool liked;
+  final List<String> comments;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'content': content,
+    'createdAt': createdAt,
+    'likes': likes,
+    'liked': liked,
+    'comments': comments,
+  };
+
+  factory _CommunityPost.fromJson(Map<String, dynamic> json) => _CommunityPost(
+    id: json['id'] as String,
+    content: json['content'] as String,
+    createdAt: (json['createdAt'] as num).toInt(),
+    likes: (json['likes'] as num?)?.toInt() ?? 0,
+    liked: json['liked'] as bool? ?? false,
+    comments: (json['comments'] as List<dynamic>?)?.cast<String>(),
+  );
+}

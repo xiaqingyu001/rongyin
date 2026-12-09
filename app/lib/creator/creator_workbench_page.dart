@@ -269,13 +269,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   Future<void> _finishPreviewPlayback(int runId) async {
     try {
-      // Subscribe before play so short clips and immediate platform errors
-      // cannot be missed by the UI state.
-      final completion = _player.processingStateStream.firstWhere(
-        (state) => state == ProcessingState.completed,
-      );
       await _player.play();
-      await completion;
       if (mounted && runId == _previewRunId) {
         setState(() {
           _isPlaying = false;

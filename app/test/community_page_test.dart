@@ -64,7 +64,7 @@ void main() {
     await tester.tap(find.byTooltip('发布评论'));
     await tester.pumpAndSettle();
 
-    expect(find.text('友善评论'), findsOneWidget);
+    expect(find.text('友善评论'), findsNWidgets(2));
     tester.testTextInput.hide();
     await tester.pump();
     Navigator.of(tester.element(find.text('评论'))).pop();

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -275,7 +276,16 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       await wav.writeAsBytes(bytes, flush: true);
       _previewFile = wav;
       if (!mounted || runId != _previewRunId) { await _releasePreviewResources(); return; }
-      await _player.setFilePath(wav.path);
+      await _player.setAudioSource(
+        AudioSource.file(
+          wav.path,
+          tag: MediaItem(
+            id: wav.path,
+            album: '绒音创作工作台',
+            title: drums ? '鼓机试听' : '旋律试听',
+          ),
+        ),
+      );
       await _player.setVolume(1.0);
       await _player.seek(Duration.zero);
       if (!mounted || runId != _previewRunId) return;

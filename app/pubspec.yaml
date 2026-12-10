@@ -1,7 +1,7 @@
 name: rongyin_app
 description: RongYin cross-platform music and creator community app.
 publish_to: 'none'
-version: 1.0.112+112
+version: 1.0.113+113
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:

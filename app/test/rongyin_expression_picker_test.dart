@@ -1,0 +1,56 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../lib/community/rongyin_expression_picker.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('shows RongYin expression categories and returns a selected emoji', (tester) async {
+    String? selected;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RongYinExpressionButton(onSelected: (value) => selected = value),
+      ),
+    ));
+
+    await tester.tap(find.byTooltip('绒表情'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('绒表情'), findsOneWidget);
+    expect(find.text('绒音 Emoji'), findsOneWidget);
+    expect(find.text('颜文字'), findsOneWidget);
+    expect(find.text('文字贴纸'), findsOneWidget);
+    expect(find.text('我的创作'), findsOneWidget);
+
+    await tester.tap(find.text('🐾'));
+    await tester.pumpAndSettle();
+    expect(selected, '🐾');
+  });
+
+  testWidgets('allows a user to create and reuse a local text sticker', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: RongYinExpressionButton(onSelected: _ignoreExpression),
+      ),
+    ));
+
+    await tester.tap(find.byTooltip('绒表情'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的创作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('制作文字表情'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '绒音冲鸭！');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('绒音冲鸭！'), findsOneWidget);
+    expect(SharedPreferences.getMockInitialValues(), isNotEmpty);
+  });
+}
+
+void _ignoreExpression(String value) {}

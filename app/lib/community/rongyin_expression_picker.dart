@@ -8,9 +8,9 @@ class RongYinExpressionButton extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final String tooltip;
 
-  static const emoji = <String>['🐾', '🎵', '🫧', '🌙', '✨', '💜', '🦊', '🐈', '🐉', '🌈', '☁️', '⭐', '🥺', '😭', '🤔', '😎', '🥳', '❤️', '👍', '👏'];
+  static const emoji = <String>['🐾', '🐱', '🐰', '🧸', '🐼', '🐻', '🐣', '🦊', '🤍', '🩷', '💜', '🌷', '🫧', '🌙', '⭐', '🎀', '🥹', '🥺', '😽', '😴', '🍮', '🍓', '🍡', '🎵'];
   static const kaomoji = <String>['(ฅ´ω｀ฅ)', '(｡•̀ᴗ-)✧', '(๑•̀ㅂ•́)و✧', '(´｡• ᵕ •｡)', '૮₍ ˶ᵔ ᵕ ᵔ˶ ₎ა', '(つ≧▽≦)つ', 'ヾ(•ω•)o', '( •̀ ω •́ )✧', '（；´д｀）ゞ', 'இ௰இ', 'ฅ(＾・ω・＾ฅ)', 'ᓚᘏᗢ'];
-  static const stickers = <String>['绒音出没！🐾', '开摆中…🫠', '好耶！✨', '收到！🎵', '给你小花🌷', '友善贴贴🐾', '正在充电🔋', '灵感加载中…'];
+  static const stickers = <String>['软乎乎抱抱 🧸', '今天也要开心呀 🌷', '给你小爱心 ♡', '收到啦 ฅ՞•ﻌ•՞ฅ', '蹭蹭你的好运 ✨', '正在充电中… 🫧', '晚安好梦 🌙', '一起听歌嘛 🎧'];
 
   Future<void> _open(BuildContext context) async {
     final value = await showModalBottomSheet<String>(
@@ -90,7 +90,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('绒表情', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('让每一次聊天，都有绒音自己的表达。', style: theme.textTheme.bodySmall),
+            Text('软乎乎的心情，装进每一次聊天。', style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -112,10 +112,12 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                       itemCount: items.length,
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 1.25),
                       itemBuilder: (context, index) => Material(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
+                        color: const [Color(0xFFFFF0F5), Color(0xFFF1EDFF), Color(0xFFEAF4FF), Color(0xFFFFF6E8)][index % 4],
+                        borderRadius: BorderRadius.circular(20),
+                        shadowColor: const Color(0x337C69B5),
+                        elevation: 1,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(20),
                           onTap: () => Navigator.pop(context, items[index]),
                           child: Center(child: Padding(
                             padding: const EdgeInsets.all(5),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongyin_expression_picker.dart';
+import 'private_messages_preview_page.dart';
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
@@ -165,7 +166,9 @@ class _CommunityPageState extends State<CommunityPage> {
             ),
             IconButton(
               tooltip: '好友',
-              onPressed: () => _showLocalOnly('好友'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const PrivateMessagesPreviewPage()),
+              ),
               icon: const Icon(Icons.group_outlined),
             ),
             IconButton(

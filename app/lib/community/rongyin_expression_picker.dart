@@ -10,7 +10,8 @@ class RongYinExpressionButton extends StatelessWidget {
 
   static const emoji = <String>['🐾', '🐱', '🐰', '🧸', '🐼', '🐻', '🐣', '🦊', '🤍', '🩷', '💜', '🌷', '🫧', '🌙', '⭐', '🎀', '🥹', '🥺', '😽', '😴', '🍮', '🍓', '🍡', '🎵'];
   static const kaomoji = <String>['(ฅ´ω｀ฅ)', '(｡•̀ᴗ-)✧', '(๑•̀ㅂ•́)و✧', '(´｡• ᵕ •｡)', '૮₍ ˶ᵔ ᵕ ᵔ˶ ₎ა', '(つ≧▽≦)つ', 'ヾ(•ω•)o', '( •̀ ω •́ )✧', '（；´д｀）ゞ', 'இ௰இ', 'ฅ(＾・ω・＾ฅ)', 'ᓚᘏᗢ'];
-  static const stickers = <String>['软乎乎抱抱 🧸', '今天也要开心呀 🌷', '给你小爱心 ♡', '收到啦 ฅ՞•ﻌ•՞ฅ', '蹭蹭你的好运 ✨', '正在充电中… 🫧', '晚安好梦 🌙', '一起听歌嘛 🎧'];
+  static const stickers = <String>['开心', '委屈', '抱抱', '疑惑', '困困', '加油', '喜欢', '听歌'];
+  static const stickerCaptions = <String>['好耶！', '呜呜…', '给你抱抱', '诶？', '呼噜噜', '冲呀！', '喜欢你呀', '一起听歌'];
 
   Future<void> _open(BuildContext context) async {
     final value = await showModalBottomSheet<String>(
@@ -121,7 +122,12 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                           onTap: () => Navigator.pop(context, items[index]),
                           child: Center(child: Padding(
                             padding: const EdgeInsets.all(5),
-                            child: FittedBox(fit: BoxFit.scaleDown, child: Text(items[index], textAlign: TextAlign.center, style: TextStyle(fontSize: _tab == 0 ? 27 : 17))),
+                            child: _tab == 2
+                              ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  Expanded(child: _FluffyMascot(mood: index, size: 62)),
+                                  Text(RongYinExpressionButton.stickerCaptions[index], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                ])
+                              : FittedBox(fit: BoxFit.scaleDown, child: Text(items[index], textAlign: TextAlign.center, style: TextStyle(fontSize: _tab == 0 ? 27 : 17))),
                           )),
                         ),
                       ),
@@ -134,4 +140,92 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
       ),
     );
   }
+}
+
+
+/// 绒音原创「绒团」小吉祥物：以 Flutter 绘制，不依赖外部图片素材。
+class _FluffyMascot extends StatelessWidget {
+  const _FluffyMascot({required this.mood, this.size = 72});
+  final int mood;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size, height: size,
+    child: CustomPaint(painter: _FluffyMascotPainter(mood)),
+  );
+}
+
+class _FluffyMascotPainter extends CustomPainter {
+  const _FluffyMascotPainter(this.mood);
+  final int mood;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    canvas.drawOval(const Rect.fromLTWH(15, 83, 70, 11), Paint()..color = const Color(0x1E8C75B5));
+
+    final fur = Paint()..color = const Color(0xFFFFFEFC);
+    final outline = Paint()
+      ..color = const Color(0xFFE7DFF2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2;
+    final leftEar = Path()
+      ..moveTo(23, 35)..quadraticBezierTo(12, 2, 39, 20)
+      ..quadraticBezierTo(43, 28, 39, 39)..close();
+    final rightEar = Path()
+      ..moveTo(61, 39)..quadraticBezierTo(58, 8, 83, 18)
+      ..quadraticBezierTo(91, 27, 76, 43)..close();
+    canvas.drawPath(leftEar, fur);
+    canvas.drawPath(leftEar, outline);
+    canvas.drawPath(rightEar, fur);
+    canvas.drawPath(rightEar, outline);
+    canvas.drawOval(const Rect.fromLTWH(17, 23, 68, 67), fur);
+    canvas.drawOval(const Rect.fromLTWH(17, 23, 68, 67), outline);
+
+    final pink = Paint()..color = const Color(0xFFFFC7D7);
+    canvas.drawOval(const Rect.fromLTWH(25, 61, 17, 9), pink);
+    canvas.drawOval(const Rect.fromLTWH(61, 61, 17, 9), pink);
+
+    final eye = Paint()
+      ..color = const Color(0xFF51465D)
+      ..strokeWidth = 3.4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    if (mood == 1 || mood == 4) {
+      canvas.drawArc(const Rect.fromLTWH(31, 48, 13, 8), 0, 3.14, false, eye);
+      canvas.drawArc(const Rect.fromLTWH(57, 48, 13, 8), 0, 3.14, false, eye);
+    } else {
+      canvas.drawCircle(const Offset(38, 52), 3.1, Paint()..color = const Color(0xFF51465D));
+      canvas.drawCircle(const Offset(63, 52), 3.1, Paint()..color = const Color(0xFF51465D));
+    }
+
+    final mouth = Paint()
+      ..color = const Color(0xFF806A88)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    if (mood == 3) {
+      canvas.drawCircle(const Offset(50, 63), 3.5, Paint()..color = const Color(0xFFB98BAA));
+    } else {
+      final smile = Path()
+        ..moveTo(45, 63)..quadraticBezierTo(50, mood == 1 ? 69 : 72, 56, 63);
+      canvas.drawPath(smile, mouth);
+    }
+
+    if (mood == 6) {
+      final heart = Path()
+        ..moveTo(50, 17)..cubicTo(38, 7, 31, 22, 50, 34)
+        ..cubicTo(69, 22, 62, 7, 50, 17)..close();
+      canvas.drawPath(heart, Paint()..color = const Color(0xFFFFAFC8));
+    } else {
+      canvas.drawCircle(const Offset(50, 14), 3, Paint()..color = const Color(0xFFD8C8F5));
+      canvas.drawCircle(const Offset(57, 18), 1.8, Paint()..color = const Color(0xFFFFC7D7));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FluffyMascotPainter oldDelegate) => oldDelegate.mood != mood;
 }

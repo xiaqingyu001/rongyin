@@ -52,6 +52,26 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('rongyin.expression.custom_text_stickers.v1'), ['绒音冲鸭！']);
   });
+
+  testWidgets('shows original fluffy mascot stickers with captions', (tester) async {
+    String? selected;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RongYinExpressionButton(onSelected: (value) => selected = value),
+      ),
+    ));
+    await tester.tap(find.byTooltip('绒表情'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('文字贴纸'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('好耶！'), findsOneWidget);
+    expect(find.text('呜呜…'), findsOneWidget);
+    await tester.tap(find.text('好耶！'));
+    await tester.pumpAndSettle();
+    expect(selected, '开心');
+  });
+
 }
 
 void _ignoreExpression(String value) {}

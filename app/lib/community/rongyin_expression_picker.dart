@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 绒音原创字符表情、颜文字与本地自制文字贴纸选择器。
@@ -36,8 +40,10 @@ class _RongYinExpressionSheet extends StatefulWidget {
 
 class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   static const _key = 'rongyin.expression.custom_text_stickers.v1';
+  static const _imageKey = 'rongyin.expression.custom_image_stickers.v1';
   int _tab = 0;
   List<String> _custom = [];
+  List<String> _images = [];
   bool _loaded = false;
 
   @override
@@ -46,7 +52,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() { _custom = prefs.getStringList(_key) ?? []; _loaded = true; });
+    setState(() { _custom = prefs.getStringList(_key) ?? []; _images = prefs.getStringList(_imageKey) ?? []; _loaded = true; });
   }
 
   Future<void> _createTextSticker() async {
@@ -73,15 +79,94 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
     if (mounted) setState(() => _custom = next);
   }
 
+
+
+  Future<void> _importImageSticker() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false);
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final picked = result.files.single;
+      if (picked.path == null) { _showMessage('无法读取这张图片。'); return; }
+      final source = File(picked.path!);
+      if (!await source.exists()) { _showMessage('图片文件暂时无法访问。'); return; }
+      if (await source.length() > 8 * 1024 * 1024) { _showMessage('图片不能超过 8 MB。'); return; }
+      final extension = (picked.extension ?? '').toLowerCase();
+      if (!['png', 'jpg', 'jpeg', 'webp'].contains(extension)) {
+        _showMessage('目前支持 PNG、JPG 和 WebP。'); return;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final stickerDirectory = Directory(directory.path + '/rongyin_stickers');
+      if (!await stickerDirectory.exists()) await stickerDirectory.create(recursive: true);
+      final suffix = extension == 'jpeg' ? 'jpg' : extension;
+      final destination = File(stickerDirectory.path + '/sticker_' +
+          DateTime.now().microsecondsSinceEpoch.toString() + '.' + suffix);
+      await source.copy(destination.path);
+      final next = [..._images, destination.path];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_imageKey, next);
+      if (mounted) setState(() => _images = next);
+    } catch (_) {
+      _showMessage('导入失败，请检查文件权限后重试。');
+    }
+  }
+
+  Future<void> _deleteImageSticker(String path) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这张贴纸？'),
+        content: const Text('只会删除保存在本机的贴纸副本。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('删除')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final next = [..._images]..remove(path);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_imageKey, next);
+    try { final file = File(path); if (await file.exists()) await file.delete(); } catch (_) {}
+    if (mounted) setState(() => _images = next);
+  }
+
+  void _showMessage(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  void _previewImageSticker(String path) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('我的图片贴纸'),
+        content: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.file(File(path), fit: BoxFit.contain, height: 240),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('关闭')),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context, '【本地图片贴纸】');
+            },
+            child: const Text('插入贴纸标记'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const tabs = ['绒音 Emoji', '颜文字', '文字贴纸', '我的创作'];
+    const tabs = ['绒音 Emoji', '颜文字', '文字贴纸', '我的创作', '图片贴纸'];
     final items = switch (_tab) {
       0 => RongYinExpressionButton.emoji,
       1 => RongYinExpressionButton.kaomoji,
       2 => RongYinExpressionButton.stickers,
-      _ => _custom,
+      3 => _custom,
+      _ => _images,
     };
     return SafeArea(
       child: SizedBox(
@@ -107,8 +192,8 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
             Expanded(
               child: !_loaded
                 ? const Center(child: CircularProgressIndicator())
-                : _tab == 3 && items.isEmpty
-                  ? const Center(child: Text('还没有自己的表情，点下方按钮制作第一张文字贴纸吧。'))
+                : _tab >= 3 && items.isEmpty
+                  ? Center(child: Text(_tab == 4 ? '还没有图片贴纸，从手机导入一张喜欢的图片吧。' : '还没有自己的表情，点下方按钮制作第一张文字贴纸吧。'))
                   : GridView.builder(
                       itemCount: items.length,
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 1.25),
@@ -119,10 +204,12 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                         elevation: 1,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: () => Navigator.pop(context, items[index]),
+                          onTap: () { if (_tab == 4) { _previewImageSticker(items[index]); } else { Navigator.pop(context, items[index]); } },
                           child: Center(child: Padding(
                             padding: const EdgeInsets.all(5),
-                            child: _tab == 2
+                            child: _tab == 4
+                              ? Image.file(File(items[index]), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined))
+                              : _tab == 2
                               ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                   Expanded(child: _FluffyMascot(mood: index, size: 62)),
                                   Text(RongYinExpressionButton.stickerCaptions[index], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
@@ -135,6 +222,10 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
             ),
             if (_tab == 3)
               SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _createTextSticker, icon: const Icon(Icons.add), label: const Text('制作文字表情'))),
+            if (_tab == 4) ...[
+              SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _importImageSticker, icon: const Icon(Icons.add_photo_alternate_outlined), label: const Text('从手机导入图片贴纸'))),
+              if (_images.isNotEmpty) TextButton.icon(onPressed: () => _deleteImageSticker(_images.last), icon: const Icon(Icons.delete_outline), label: const Text('删除最近导入的贴纸')),
+            ],
           ]),
         ),
       ),

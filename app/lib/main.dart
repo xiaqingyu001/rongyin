@@ -51,10 +51,9 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 
   Future<void> _prepareApp() async {
-    await Future.wait([
-      settings.load(),
-      Future<void>.delayed(const Duration(milliseconds: 520)),
-    ]);
+    // Load persisted visual preferences without an artificial startup delay.
+    // The splash remains visible only while real initialization is pending.
+    await settings.load();
   }
 
   @override

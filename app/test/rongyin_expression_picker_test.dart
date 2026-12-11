@@ -49,7 +49,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('绒音冲鸭！'), findsOneWidget);
-    expect(SharedPreferences.getMockInitialValues(), isNotEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('rongyin.expression.custom_text_stickers.v1'), ['绒音冲鸭！']);
   });
 }
 

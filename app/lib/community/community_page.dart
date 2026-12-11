@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'rongyin_expression_picker.dart';
+
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
 
@@ -196,6 +198,12 @@ class _CommunityPageState extends State<CommunityPage> {
                           counterText: '',
                         ),
                       ),
+                    ),
+                    RongYinExpressionButton(
+                      onSelected: (value) {
+                        _composer.text = '${_composer.text}$value';
+                        _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
+                      },
                     ),
                   ],
                 ),
@@ -518,6 +526,12 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
                         border: OutlineInputBorder(),
                       ),
                     ),
+                  ),
+                  RongYinExpressionButton(
+                    onSelected: (value) {
+                      _commentController.text = '${_commentController.text}$value';
+                      _commentController.selection = TextSelection.collapsed(offset: _commentController.text.length);
+                    },
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(

@@ -72,6 +72,21 @@ void main() {
     expect(selected, '开心');
   });
 
+
+  testWidgets('shows local image sticker workshop and import action', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: RongYinExpressionButton(onSelected: _ignoreExpression)),
+    ));
+    await tester.tap(find.byTooltip('绒表情'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('图片贴纸'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('图片贴纸'), findsOneWidget);
+    expect(find.text('从手机导入图片贴纸'), findsOneWidget);
+    expect(find.textContaining('还没有图片贴纸'), findsOneWidget);
+  });
+
 }
 
 void _ignoreExpression(String value) {}

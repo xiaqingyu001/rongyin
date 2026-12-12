@@ -293,7 +293,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       if (result == null || result.files.isEmpty) return;
       final file = result.files.single;
       if (file.size <= 0 || file.size > 10 * 1024 * 1024) throw StateError('封面图片需大于 0 且不超过 10 MB。');
-      final storageId = 'submission_cover_\${DateTime.now().microsecondsSinceEpoch}';
+      final storageId = 'submission_cover_' + DateTime.now().microsecondsSinceEpoch.toString();
       final location = await saveAudioFile(id: storageId, name: file.name, sourcePath: file.path, bytes: file.bytes);
       if (!mounted) return;
       setState(() { _coverName = file.name; _coverLocation = location; _coverStorageId = storageId; _coverSize = file.size; _error = null; });
@@ -310,7 +310,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       if (bytes == null) throw StateError('无法读取工程文件内容，请重新选择。');
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! Map || decoded['format'] != 'rongyin-creator-project') throw StateError('这不是绒音创作工作台导出的工程文件。');
-      final storageId = 'submission_project_\${DateTime.now().microsecondsSinceEpoch}';
+      final storageId = 'submission_project_' + DateTime.now().microsecondsSinceEpoch.toString();
       final location = await saveAudioFile(id: storageId, name: file.name, bytes: bytes);
       if (!mounted) return;
       setState(() { _projectName = file.name; _projectLocation = location; _projectStorageId = storageId; _projectSize = file.size; _error = null; });
@@ -323,7 +323,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       setState(() => _error = '请先填写歌曲名称。');
       return;
     }
-    if (submit && (_audioName == null || _audioLocation == null)) {
+    if (submit && (_audioName == null || _audioName!.isEmpty || _audioLocation == null || _audioLocation!.isEmpty)) {
       setState(() => _error = '正式提交前请先选择作品音频。');
       return;
     }
@@ -378,9 +378,9 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _description.text = item.description;
       _lyrics.text = item.lyrics;
       _rights = item.rights;
-      _audioName = item.audioName;
-      _audioLocation = item.audioLocation;
-      _audioStorageId = item.audioStorageId;
+      _audioName = item.audioName.isEmpty ? null : item.audioName;
+      _audioLocation = item.audioLocation.isEmpty ? null : item.audioLocation;
+      _audioStorageId = item.audioStorageId.isEmpty ? null : item.audioStorageId;
       _audioSize = item.audioSize;
       _coverName = item.coverName.isEmpty ? null : item.coverName; _coverLocation = item.coverLocation.isEmpty ? null : item.coverLocation; _coverStorageId = item.coverStorageId.isEmpty ? null : item.coverStorageId; _coverSize = item.coverSize;
       _projectName = item.projectName.isEmpty ? null : item.projectName; _projectLocation = item.projectLocation.isEmpty ? null : item.projectLocation; _projectStorageId = item.projectStorageId.isEmpty ? null : item.projectStorageId; _projectSize = item.projectSize;

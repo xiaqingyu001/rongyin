@@ -91,7 +91,7 @@ class LocalMusicSubmission {
       rights: json['rights'] as String? ?? '原创',
       audioName: json['audioName'] as String? ?? '',
       audioLocation: json['audioLocation'] as String? ?? '',
-      audioStorageId: json['audioStorageId'] as String? ?? 'submission_\${json['id']}',
+      audioStorageId: json['audioStorageId'] as String? ?? ('submission_' + (json['id'] as String? ?? '')),
       audioSize: (json['audioSize'] as num?)?.toInt() ?? 0,
       updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
       status: MusicSubmissionStatus.values.firstWhere(
@@ -262,8 +262,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     );
     try {
       await MusicSubmissionStore.upsert(item);
-      if (old != null && old.audioLocation != item.audioLocation) {
-        await removeAudioFile('submission_${old.id}', old.audioLocation);
+      if (old != null && old.audioStorageId != item.audioStorageId) {
+        await removeAudioFile(old.audioStorageId, old.audioLocation);
       }
       await _reload();
       if (!mounted) return;
@@ -310,7 +310,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
 
   Future<void> _delete(LocalMusicSubmission item) async {
     await MusicSubmissionStore.remove(item.id);
-    await removeAudioFile('submission_${item.id}', item.audioLocation);
+    await removeAudioFile(item.audioStorageId, item.audioLocation);
     if (_editingId == item.id) _clearEditor();
     await _reload();
   }

@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -177,7 +178,9 @@ String musicSubmissionStatusLabel(MusicSubmissionStatus status) => switch (statu
 };
 
 class MusicSubmissionPage extends StatefulWidget {
-  const MusicSubmissionPage({super.key});
+  const MusicSubmissionPage({super.key, this.initialProjectData});
+
+  final Map<String, dynamic>? initialProjectData;
 
   @override
   State<MusicSubmissionPage> createState() => _MusicSubmissionPageState();
@@ -207,6 +210,30 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   void initState() {
     super.initState();
     _reload();
+    if (widget.initialProjectData != null) _attachInitialProject(widget.initialProjectData!);
+  }
+
+  Future<void> _attachInitialProject(Map<String, dynamic> data) async {
+    try {
+      if (data['format'] != 'rongyin-creator-project') throw const FormatException('工程格式不受支持。');
+      final bytes = Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(data)));
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw const FormatException('当前工程文件超过 5 MB 附件限制。');
+      final id = 'submission_project_' + DateTime.now().microsecondsSinceEpoch.toString();
+      final name = 'rongyin-creator-project.rongyin.json';
+      final location = await saveAudioFile(id: id, name: name, bytes: bytes);
+      if (!mounted) { await removeAudioFile(id, location); return; }
+      setState(() {
+        _projectName = name;
+        _projectLocation = location;
+        _projectStorageId = id;
+        _projectSize = bytes.length;
+        if (_title.text.trim().isEmpty) _title.text = (data['name'] as String?)?.trim().isNotEmpty == true ? (data['name'] as String) : '绒音创作工程';
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('当前创作工程已直接附加到投稿草稿，请补充作品信息和音频。')));
+    } catch (error) {
+      if (mounted) setState(() => _error = '附加当前创作工程失败：$error');
+    }
   }
 
   Future<void> _reload() async {
@@ -296,8 +323,12 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       setState(() => _error = '请先填写歌曲名称。');
       return;
     }
-    if (_audioName == null || _audioLocation == null) {
-      setState(() => _error = '请先选择要投稿的音频文件。');
+    if (submit && (_audioName == null || _audioLocation == null)) {
+      setState(() => _error = '正式提交前请先选择作品音频。');
+      return;
+    }
+    if (!submit && _audioName == null && _projectName == null) {
+      setState(() => _error = '草稿至少需要一份音频或创作工程。');
       return;
     }
     final oldIndex = _editingId == null ? -1 : _items.indexWhere((item) => item.id == _editingId);
@@ -309,9 +340,9 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       description: _description.text.trim(),
       lyrics: _lyrics.text,
       rights: _rights,
-      audioName: _audioName!,
-      audioLocation: _audioLocation!,
-      audioStorageId: _audioStorageId!,
+      audioName: _audioName ?? '',
+      audioLocation: _audioLocation ?? '',
+      audioStorageId: _audioStorageId ?? '',
       audioSize: _audioSize,
       coverName: _coverName ?? '', coverLocation: _coverLocation ?? '', coverStorageId: _coverStorageId ?? '', coverSize: _coverSize,
       projectName: _projectName ?? '', projectLocation: _projectLocation ?? '', projectStorageId: _projectStorageId ?? '', projectSize: _projectSize,
@@ -322,7 +353,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     try {
       await MusicSubmissionStore.upsert(item);
       if (old != null) {
-        if (old.audioStorageId != item.audioStorageId) await removeAudioFile(old.audioStorageId, old.audioLocation);
+        if (old.audioStorageId.isNotEmpty && old.audioStorageId != item.audioStorageId) await removeAudioFile(old.audioStorageId, old.audioLocation);
         if (old.coverStorageId.isNotEmpty && old.coverStorageId != item.coverStorageId) await removeAudioFile(old.coverStorageId, old.coverLocation);
         if (old.projectStorageId.isNotEmpty && old.projectStorageId != item.projectStorageId) await removeAudioFile(old.projectStorageId, old.projectLocation);
       }
@@ -377,7 +408,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
 
   Future<void> _delete(LocalMusicSubmission item) async {
     await MusicSubmissionStore.remove(item.id);
-    await removeAudioFile(item.audioStorageId, item.audioLocation);
+    if (item.audioStorageId.isNotEmpty) await removeAudioFile(item.audioStorageId, item.audioLocation);
     if (item.coverStorageId.isNotEmpty) await removeAudioFile(item.coverStorageId, item.coverLocation);
     if (item.projectStorageId.isNotEmpty) await removeAudioFile(item.projectStorageId, item.projectLocation);
     if (_editingId == item.id) _clearEditor();
@@ -533,7 +564,7 @@ class _MusicSubmissionTile extends StatelessWidget {
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.music_note)),
         title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${item.artist.isEmpty ? '未填写创作者' : item.artist} · ${item.audioName}\n$status · ${date.month}/${date.day}'),
+        subtitle: Text('${item.artist.isEmpty ? '未填写创作者' : item.artist} · ${item.audioName.isEmpty ? '工程草稿' : item.audioName}\n${item.projectName.isEmpty ? '无工程附件' : '含创作工程'} · $status · ${date.month}/${date.day}'),
         isThreeLine: true,
         trailing: PopupMenuButton<String>(
           onSelected: (value) {

@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -362,7 +363,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                     decoration: const InputDecoration(labelText: '作品介绍（选填）', border: OutlineInputBorder())),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
-                    value: _rights,
+                    initialValue: _rights,
                     decoration: const InputDecoration(labelText: '作品权利声明', border: OutlineInputBorder()),
                     items: const [
                       DropdownMenuItem(value: '原创', child: Text('原创作品')),

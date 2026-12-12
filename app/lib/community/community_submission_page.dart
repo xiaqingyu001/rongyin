@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../music/music_submission_page.dart';
 
 enum LocalSubmissionStatus { draft, pendingNetwork, reviewing, approved, rejected, uploadFailed, withdrawn }
 
@@ -97,7 +98,15 @@ class _CommunitySubmissionCenterPageState extends State<CommunitySubmissionCente
       body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('草稿箱（' + drafts.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
+          Card(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.music_note_rounded)),
+            title: const Text('音乐作品投稿'),
+            subtitle: const Text('音乐草稿、音频、封面与创作工程'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage())),
+          )),
+          const SizedBox(height: 12),
+          Text('社区草稿箱（' + drafts.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
           if (drafts.isEmpty) const _SubmissionEmpty('还没有草稿，编辑中的内容可以保存到这里。'),
           ...drafts.map((item) => _SubmissionTile(item: item, actionLabel: '继续编辑', onAction: () { widget.onEditDraft(item); Navigator.pop(context); }, onDelete: () => _delete(item.id))),
           const SizedBox(height: 20),

@@ -22,6 +22,8 @@ class LocalMusicSubmission {
     required this.audioLocation,
     required this.audioStorageId,
     required this.audioSize,
+    this.coverName = '', this.coverLocation = '', this.coverStorageId = '', this.coverSize = 0,
+    this.projectName = '', this.projectLocation = '', this.projectStorageId = '', this.projectSize = 0,
     required this.updatedAt,
     required this.status,
     this.reason = '',
@@ -37,6 +39,10 @@ class LocalMusicSubmission {
   final String audioLocation;
   final String audioStorageId;
   final int audioSize;
+  final String coverName, coverLocation, coverStorageId;
+  final int coverSize;
+  final String projectName, projectLocation, projectStorageId;
+  final int projectSize;
   final int updatedAt;
   final MusicSubmissionStatus status;
   final String reason;
@@ -51,6 +57,8 @@ class LocalMusicSubmission {
     String? audioLocation,
     String? audioStorageId,
     int? audioSize,
+    String? coverName, String? coverLocation, String? coverStorageId, int? coverSize,
+    String? projectName, String? projectLocation, String? projectStorageId, int? projectSize,
     int? updatedAt,
     MusicSubmissionStatus? status,
     String? reason,
@@ -65,6 +73,8 @@ class LocalMusicSubmission {
     audioLocation: audioLocation ?? this.audioLocation,
     audioStorageId: audioStorageId ?? this.audioStorageId,
     audioSize: audioSize ?? this.audioSize,
+    coverName: coverName ?? this.coverName, coverLocation: coverLocation ?? this.coverLocation, coverStorageId: coverStorageId ?? this.coverStorageId, coverSize: coverSize ?? this.coverSize,
+    projectName: projectName ?? this.projectName, projectLocation: projectLocation ?? this.projectLocation, projectStorageId: projectStorageId ?? this.projectStorageId, projectSize: projectSize ?? this.projectSize,
     updatedAt: updatedAt ?? this.updatedAt,
     status: status ?? this.status,
     reason: reason ?? this.reason,
@@ -82,6 +92,8 @@ class LocalMusicSubmission {
     'audioLocation': audioLocation,
     'audioStorageId': audioStorageId,
     'audioSize': audioSize,
+    'coverName': coverName, 'coverLocation': coverLocation, 'coverStorageId': coverStorageId, 'coverSize': coverSize,
+    'projectName': projectName, 'projectLocation': projectLocation, 'projectStorageId': projectStorageId, 'projectSize': projectSize,
     'updatedAt': updatedAt,
     'status': status.name,
     'reason': reason,
@@ -100,6 +112,8 @@ class LocalMusicSubmission {
       audioLocation: json['audioLocation'] as String? ?? '',
       audioStorageId: json['audioStorageId'] as String? ?? ('submission_' + (json['id'] as String? ?? '')),
       audioSize: (json['audioSize'] as num?)?.toInt() ?? 0,
+      coverName: json['coverName'] as String? ?? '', coverLocation: json['coverLocation'] as String? ?? '', coverStorageId: json['coverStorageId'] as String? ?? '', coverSize: (json['coverSize'] as num?)?.toInt() ?? 0,
+      projectName: json['projectName'] as String? ?? '', projectLocation: json['projectLocation'] as String? ?? '', projectStorageId: json['projectStorageId'] as String? ?? '', projectSize: (json['projectSize'] as num?)?.toInt() ?? 0,
       updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
       status: MusicSubmissionStatus.values.firstWhere(
         (value) => value.name == statusName,
@@ -183,6 +197,10 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   String? _audioLocation;
   String? _audioStorageId;
   int _audioSize = 0;
+  String? _coverName, _coverLocation, _coverStorageId;
+  int _coverSize = 0;
+  String? _projectName, _projectLocation, _projectStorageId;
+  int _projectSize = 0;
   String? _error;
 
   @override
@@ -242,6 +260,36 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     }
   }
 
+  Future<void> _pickCover() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false, withData: kIsWeb);
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      if (file.size <= 0 || file.size > 10 * 1024 * 1024) throw StateError('封面图片需大于 0 且不超过 10 MB。');
+      final storageId = 'submission_cover_\${DateTime.now().microsecondsSinceEpoch}';
+      final location = await saveAudioFile(id: storageId, name: file.name, sourcePath: file.path, bytes: file.bytes);
+      if (!mounted) return;
+      setState(() { _coverName = file.name; _coverLocation = location; _coverStorageId = storageId; _coverSize = file.size; _error = null; });
+    } catch (error) { if (mounted) setState(() => _error = '封面读取失败：$error'); }
+  }
+
+  Future<void> _pickProject() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json'], allowMultiple: false, withData: true);
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      if (file.size <= 0 || file.size > 5 * 1024 * 1024) throw StateError('创作工程文件需大于 0 且不超过 5 MB。');
+      final bytes = file.bytes;
+      if (bytes == null) throw StateError('无法读取工程文件内容，请重新选择。');
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map || decoded['format'] != 'rongyin-creator-project') throw StateError('这不是绒音创作工作台导出的工程文件。');
+      final storageId = 'submission_project_\${DateTime.now().microsecondsSinceEpoch}';
+      final location = await saveAudioFile(id: storageId, name: file.name, bytes: bytes);
+      if (!mounted) return;
+      setState(() { _projectName = file.name; _projectLocation = location; _projectStorageId = storageId; _projectSize = file.size; _error = null; });
+    } catch (error) { if (mounted) setState(() => _error = '工程文件读取失败：$error'); }
+  }
+
   Future<void> _save({required bool submit}) async {
     final title = _title.text.trim();
     if (title.isEmpty) {
@@ -265,14 +313,18 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       audioLocation: _audioLocation!,
       audioStorageId: _audioStorageId!,
       audioSize: _audioSize,
+      coverName: _coverName ?? '', coverLocation: _coverLocation ?? '', coverStorageId: _coverStorageId ?? '', coverSize: _coverSize,
+      projectName: _projectName ?? '', projectLocation: _projectLocation ?? '', projectStorageId: _projectStorageId ?? '', projectSize: _projectSize,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
       status: submit ? MusicSubmissionStatus.pendingNetwork : MusicSubmissionStatus.draft,
       reason: '',
     );
     try {
       await MusicSubmissionStore.upsert(item);
-      if (old != null && old.audioStorageId != item.audioStorageId) {
-        await removeAudioFile(old.audioStorageId, old.audioLocation);
+      if (old != null) {
+        if (old.audioStorageId != item.audioStorageId) await removeAudioFile(old.audioStorageId, old.audioLocation);
+        if (old.coverStorageId.isNotEmpty && old.coverStorageId != item.coverStorageId) await removeAudioFile(old.coverStorageId, old.coverLocation);
+        if (old.projectStorageId.isNotEmpty && old.projectStorageId != item.projectStorageId) await removeAudioFile(old.projectStorageId, old.projectLocation);
       }
       await _reload();
       if (!mounted) return;
@@ -299,6 +351,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _audioLocation = item.audioLocation;
       _audioStorageId = item.audioStorageId;
       _audioSize = item.audioSize;
+      _coverName = item.coverName.isEmpty ? null : item.coverName; _coverLocation = item.coverLocation.isEmpty ? null : item.coverLocation; _coverStorageId = item.coverStorageId.isEmpty ? null : item.coverStorageId; _coverSize = item.coverSize;
+      _projectName = item.projectName.isEmpty ? null : item.projectName; _projectLocation = item.projectLocation.isEmpty ? null : item.projectLocation; _projectStorageId = item.projectStorageId.isEmpty ? null : item.projectStorageId; _projectSize = item.projectSize;
       _error = null;
     });
   }
@@ -315,6 +369,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _audioLocation = null;
       _audioStorageId = null;
       _audioSize = 0;
+      _coverName = null; _coverLocation = null; _coverStorageId = null; _coverSize = 0;
+      _projectName = null; _projectLocation = null; _projectStorageId = null; _projectSize = 0;
       _error = null;
     });
   }
@@ -322,6 +378,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   Future<void> _delete(LocalMusicSubmission item) async {
     await MusicSubmissionStore.remove(item.id);
     await removeAudioFile(item.audioStorageId, item.audioLocation);
+    if (item.coverStorageId.isNotEmpty) await removeAudioFile(item.coverStorageId, item.coverLocation);
+    if (item.projectStorageId.isNotEmpty) await removeAudioFile(item.projectStorageId, item.projectLocation);
     if (_editingId == item.id) _clearEditor();
     await _reload();
   }
@@ -394,6 +452,12 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                       : const Icon(Icons.audio_file_outlined),
                     label: Text(_picking ? '正在读取音频…' : (_audioName == null ? '选择音频文件' : '更换音频文件')),
                   ),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    OutlinedButton.icon(onPressed: _pickCover, icon: const Icon(Icons.image_outlined), label: Text(_coverName == null ? '添加封面（10 MB内）' : '更换封面')),
+                    OutlinedButton.icon(onPressed: _pickProject, icon: const Icon(Icons.folder_open_outlined), label: Text(_projectName == null ? '附加创作工程 JSON' : '更换创作工程')),
+                  ]),
+                  if (_coverName != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('封面：$_coverName（${_sizeLabel(_coverSize)}）', style: Theme.of(context).textTheme.bodySmall)),
+                  if (_projectName != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('工程：$_projectName（${_sizeLabel(_projectSize)}）', style: Theme.of(context).textTheme.bodySmall)),
                   if (_audioName != null) Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text('已选：$_audioName（${_sizeLabel(_audioSize)}）',

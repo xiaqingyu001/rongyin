@@ -18,6 +18,7 @@ class LocalMusicSubmission {
     required this.rights,
     required this.audioName,
     required this.audioLocation,
+    required this.audioStorageId,
     required this.audioSize,
     required this.updatedAt,
     required this.status,
@@ -31,6 +32,7 @@ class LocalMusicSubmission {
   final String rights;
   final String audioName;
   final String audioLocation;
+  final String audioStorageId;
   final int audioSize;
   final int updatedAt;
   final MusicSubmissionStatus status;
@@ -43,6 +45,7 @@ class LocalMusicSubmission {
     String? rights,
     String? audioName,
     String? audioLocation,
+    String? audioStorageId,
     int? audioSize,
     int? updatedAt,
     MusicSubmissionStatus? status,
@@ -55,6 +58,7 @@ class LocalMusicSubmission {
     rights: rights ?? this.rights,
     audioName: audioName ?? this.audioName,
     audioLocation: audioLocation ?? this.audioLocation,
+    audioStorageId: audioStorageId ?? this.audioStorageId,
     audioSize: audioSize ?? this.audioSize,
     updatedAt: updatedAt ?? this.updatedAt,
     status: status ?? this.status,
@@ -70,6 +74,7 @@ class LocalMusicSubmission {
     'rights': rights,
     'audioName': audioName,
     'audioLocation': audioLocation,
+    'audioStorageId': audioStorageId,
     'audioSize': audioSize,
     'updatedAt': updatedAt,
     'status': status.name,
@@ -86,6 +91,7 @@ class LocalMusicSubmission {
       rights: json['rights'] as String? ?? '原创',
       audioName: json['audioName'] as String? ?? '',
       audioLocation: json['audioLocation'] as String? ?? '',
+      audioStorageId: json['audioStorageId'] as String? ?? 'submission_\${json['id']}',
       audioSize: (json['audioSize'] as num?)?.toInt() ?? 0,
       updatedAt: (json['updatedAt'] as num?)?.toInt() ?? 0,
       status: MusicSubmissionStatus.values.firstWhere(
@@ -167,6 +173,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   String? _editingId;
   String? _audioName;
   String? _audioLocation;
+  String? _audioStorageId;
   int _audioSize = 0;
   String? _error;
 
@@ -206,8 +213,9 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
         throw StateError('单个投稿音频暂不能超过 200 MB。');
       }
       final id = DateTime.now().microsecondsSinceEpoch.toString();
+      final storageId = 'submission_$id';
       final location = await saveAudioFile(
-        id: 'submission_$id',
+        id: storageId,
         name: file.name,
         sourcePath: file.path,
         bytes: file.bytes,
@@ -216,6 +224,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       setState(() {
         _audioName = file.name;
         _audioLocation = location;
+        _audioStorageId = storageId;
         _audioSize = file.size;
       });
     } catch (error) {
@@ -235,9 +244,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       setState(() => _error = '请先选择要投稿的音频文件。');
       return;
     }
-    final old = _editingId == null
-        ? null
-        : _items.where((item) => item.id == _editingId).firstOrNull;
+    final oldIndex = _editingId == null ? -1 : _items.indexWhere((item) => item.id == _editingId);
+    final old = oldIndex < 0 ? null : _items[oldIndex];
     final item = LocalMusicSubmission(
       id: _editingId ?? DateTime.now().microsecondsSinceEpoch.toString(),
       title: title,
@@ -246,6 +254,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       rights: _rights,
       audioName: _audioName!,
       audioLocation: _audioLocation!,
+      audioStorageId: _audioStorageId!,
       audioSize: _audioSize,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
       status: submit ? MusicSubmissionStatus.pendingNetwork : MusicSubmissionStatus.draft,
@@ -278,6 +287,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _rights = item.rights;
       _audioName = item.audioName;
       _audioLocation = item.audioLocation;
+      _audioStorageId = item.audioStorageId;
       _audioSize = item.audioSize;
       _error = null;
     });
@@ -292,6 +302,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _rights = '原创';
       _audioName = null;
       _audioLocation = null;
+      _audioStorageId = null;
       _audioSize = 0;
       _error = null;
     });

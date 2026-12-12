@@ -67,7 +67,7 @@ String submissionStatusLabel(LocalSubmissionStatus status) {
 
 class CommunitySubmissionCenterPage extends StatefulWidget {
   const CommunitySubmissionCenterPage({super.key, required this.onEditDraft});
-  final ValueChanged<String> onEditDraft;
+  final ValueChanged<LocalCommunitySubmission> onEditDraft;
   @override
   State<CommunitySubmissionCenterPage> createState() => _CommunitySubmissionCenterPageState();
 }
@@ -98,7 +98,7 @@ class _CommunitySubmissionCenterPageState extends State<CommunitySubmissionCente
         children: [
           Text('草稿箱（' + drafts.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
           if (drafts.isEmpty) const _SubmissionEmpty('还没有草稿，编辑中的内容可以保存到这里。'),
-          ...drafts.map((item) => _SubmissionTile(item: item, actionLabel: '继续编辑', onAction: () { widget.onEditDraft(item.content); Navigator.pop(context); }, onDelete: () => _delete(item.id))),
+          ...drafts.map((item) => _SubmissionTile(item: item, actionLabel: '继续编辑', onAction: () { widget.onEditDraft(item); Navigator.pop(context); }, onDelete: () => _delete(item.id))),
           const SizedBox(height: 20),
           Text('投稿记录（' + submissions.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
           if (submissions.isEmpty) const _SubmissionEmpty('提交审核后的内容会显示在这里。'),

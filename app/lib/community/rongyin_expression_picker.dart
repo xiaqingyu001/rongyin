@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -134,6 +135,163 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
+  Future<void> _editImageSticker(String path) async {
+    final captionController = TextEditingController();
+    var zoom = 1.0;
+    var addHearts = true;
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('制作绒音贴纸'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(alignment: Alignment.bottomCenter, children: [
+                  SizedBox(
+                    width: 240, height: 240,
+                    child: Transform.scale(
+                      scale: zoom,
+                      child: Image.file(File(path), fit: BoxFit.cover, width: 240, height: 240),
+                    ),
+                  ),
+                  if (captionController.text.trim().isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.88), borderRadius: BorderRadius.circular(20)),
+                      child: Text(captionController.text.trim(), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF594A68))),
+                    ),
+                  if (addHearts)
+                    const Positioned(top: 8, right: 10, child: Text('♡ ✦', style: TextStyle(fontSize: 24, color: Color(0xFFFFAFC8)))),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: captionController,
+                maxLength: 16,
+                decoration: const InputDecoration(labelText: '贴纸文字（可留空）', hintText: '例如：今天也要开心呀'),
+                onChanged: (_) => setDialogState(() {}),
+              ),
+              Row(children: [
+                const Text('画面缩放'),
+                Expanded(child: Slider(
+                  value: zoom, min: 1, max: 2.5,
+                  onChanged: (value) => setDialogState(() => zoom = value),
+                )),
+                Text(zoom.toStringAsFixed(1) + '×'),
+              ]),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('添加爱心与星星装饰'),
+                value: addHearts,
+                onChanged: (value) => setDialogState(() => addHearts = value),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('生成贴纸')),
+          ],
+        ),
+      ),
+    );
+    if (shouldSave != true || !mounted) {
+      captionController.dispose();
+      return;
+    }
+    try {
+      final editedPath = await _renderEditedSticker(
+        path, captionController.text.trim(), zoom, addHearts,
+      );
+      final next = [..._images, editedPath];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_imageKey, next);
+      if (mounted) {
+        setState(() => _images = next);
+        _showMessage('新贴纸已保存到「图片贴纸」。');
+      }
+    } catch (_) {
+      _showMessage('贴纸生成失败，请换一张图片再试。');
+    } finally {
+      captionController.dispose();
+    }
+  }
+
+  Future<String> _renderEditedSticker(
+    String sourcePath, String caption, double zoom, bool addHearts,
+  ) async {
+    final bytes = await File(sourcePath).readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    final source = frame.image;
+    const outputSize = 512.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final bounds = const Rect.fromLTWH(0, 0, outputSize, outputSize);
+    canvas.drawColor(const Color(0xFFFFF7FB), BlendMode.src);
+    final side = source.width < source.height ? source.width.toDouble() : source.height.toDouble();
+    final cropSide = side / zoom;
+    final sourceRect = Rect.fromCenter(
+      center: Offset(source.width / 2, source.height / 2),
+      width: cropSide, height: cropSide,
+    );
+    final imageRect = bounds.deflate(12);
+    final clip = RRect.fromRectAndRadius(imageRect, const Radius.circular(42));
+    canvas.save();
+    canvas.clipRRect(clip);
+    canvas.drawImageRect(source, sourceRect, imageRect, Paint()..filterQuality = FilterQuality.high);
+    canvas.restore();
+
+    if (addHearts) {
+      _drawStickerLabel(canvas, '♡  ✦  ♡', const Offset(34, 28), 34, const Color(0xFFFFAFC8));
+    }
+    if (caption.isNotEmpty) {
+      final labelRect = const Rect.fromLTWH(32, 414, 448, 66);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(labelRect, const Radius.circular(30)),
+        Paint()..color = const Color(0xEFFFFFFF),
+      );
+      final painter = TextPainter(
+        text: TextSpan(text: caption, style: const TextStyle(
+          color: Color(0xFF594A68), fontSize: 30, fontWeight: FontWeight.w700,
+        )),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: 410);
+      painter.paint(canvas, Offset((outputSize - painter.width) / 2, 430));
+      painter.dispose();
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(512, 512);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (png == null) throw StateError('PNG encoding failed');
+    final directory = await getApplicationDocumentsDirectory();
+    final stickerDirectory = Directory(directory.path + '/rongyin_stickers');
+    if (!await stickerDirectory.exists()) await stickerDirectory.create(recursive: true);
+    final destination = File(stickerDirectory.path + '/edited_' +
+      DateTime.now().microsecondsSinceEpoch.toString() + '.png');
+    await destination.writeAsBytes(png.buffer.asUint8List(), flush: true);
+    source.dispose();
+    image.dispose();
+    picture.dispose();
+    codec.dispose();
+    return destination.path;
+  }
+
+  void _drawStickerLabel(Canvas canvas, String value, Offset offset, double size, Color color) {
+    final painter = TextPainter(
+      text: TextSpan(text: value, style: TextStyle(
+        color: color, fontSize: size, fontWeight: FontWeight.w700,
+      )),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, offset);
+    painter.dispose();
+  }
+
   void _previewImageSticker(String path) {
     showDialog<void>(
       context: context,
@@ -145,6 +303,13 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('关闭')),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _editImageSticker(path);
+            },
+            child: const Text('编辑制作'),
+          ),
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);

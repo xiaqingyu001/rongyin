@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongyin_expression_picker.dart';
 import 'private_messages_preview_page.dart';
+import 'community_submission_page.dart';
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
@@ -59,25 +60,52 @@ class _CommunityPageState extends State<CommunityPage> {
     return posts;
   }
 
-  Future<void> _publish() async {
+  Future<void> _saveDraft() async {
     final content = _composer.text.trim();
     if (content.isEmpty) return;
-    final post = _CommunityPost(
+    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       content: content,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-    );
-    setState(() {
-      _posts.insert(0, post);
-      _composer.clear();
-      _selectedTab = 2;
-    });
-    await _savePosts();
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      status: LocalSubmissionStatus.draft,
+    ));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已保存到本机社区动态；联网发布服务尚未接入。')),
+        const SnackBar(content: Text('已保存到本地草稿箱。')),
       );
     }
+  }
+
+  Future<void> _submitForReview() async {
+    final content = _composer.text.trim();
+    if (content.isEmpty) return;
+    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      content: content,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      status: LocalSubmissionStatus.pendingNetwork,
+    ));
+    _composer.clear();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未开始真实审核。')),
+      );
+    }
+  }
+
+  Future<void> _openSubmissionCenter() async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => CommunitySubmissionCenterPage(
+        onEditDraft: (item) async {
+          await CommunitySubmissionStore.remove(item.id);
+          if (!mounted) return;
+          setState(() {
+            _composer.text = item.content;
+            _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
+          });
+        },
+      ),
+    ));
   }
 
   Future<void> _toggleLike(_CommunityPost post) async {
@@ -172,6 +200,11 @@ class _CommunityPageState extends State<CommunityPage> {
               icon: const Icon(Icons.group_outlined),
             ),
             IconButton(
+              tooltip: '草稿箱与投稿记录',
+              onPressed: _openSubmissionCenter,
+              icon: const Icon(Icons.inventory_2_outlined),
+            ),
+            IconButton(
               tooltip: '个人主页',
               onPressed: () => _showLocalOnly('个人主页与兽设展示'),
               icon: const Icon(Icons.account_circle_outlined),
@@ -222,9 +255,14 @@ class _CommunityPageState extends State<CommunityPage> {
                         ),
                       ),
                     ),
+                    TextButton(
+                      onPressed: _saveDraft,
+                      child: const Text('存草稿'),
+                    ),
+                    const SizedBox(width: 6),
                     FilledButton(
-                      onPressed: _publish,
-                      child: const Text('发布'),
+                      onPressed: _submitForReview,
+                      child: const Text('提交审核'),
                     ),
                   ],
                 ),
@@ -244,7 +282,7 @@ class _CommunityPageState extends State<CommunityPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '当前为本地预览阶段。你发布的文字和评论保存在本机，不会伪装成已向其他用户公开；账号、好友、图片上传和云端动态服务尚未接入。',
+                    '当前为本地预览阶段。草稿和投稿记录保存在本机；提交审核只会进入待联网提交队列，尚未上传服务器，不会公开展示。账号、好友、图片上传和云端动态服务尚未接入。',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSecondaryContainer,
                     ),

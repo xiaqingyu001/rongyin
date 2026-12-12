@@ -39,6 +39,20 @@ void main() {
     expect(restored.status, MusicSubmissionStatus.pendingNetwork);
   });
 
+  test('creator-project-only local drafts can be represented without an audio file', () {
+    final draft = LocalMusicSubmission(
+      id: 'project-only-001', title: '绒音创作工程', artist: '', description: '', lyrics: '', rights: '原创',
+      audioName: '', audioLocation: '', audioStorageId: '', audioSize: 0,
+      projectName: 'rongyin-creator-project.rongyin.json', projectLocation: '/private/project.json', projectStorageId: 'project-001', projectSize: 512,
+      updatedAt: 123, status: MusicSubmissionStatus.draft,
+    );
+    final restored = LocalMusicSubmission.fromJson(draft.toJson());
+    expect(restored.audioName, isEmpty);
+    expect(restored.audioStorageId, isEmpty);
+    expect(restored.projectStorageId, 'project-001');
+    expect(restored.status, MusicSubmissionStatus.draft);
+  });
+
   test('older music submission records receive safe optional defaults', () {
     final restored = LocalMusicSubmission.fromJson({
       'id': 'legacy-001',

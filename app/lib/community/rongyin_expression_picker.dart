@@ -148,6 +148,13 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
+              _deleteImageSticker(path);
+            },
+            child: const Text('删除这张'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
               Navigator.pop(context, '【本地图片贴纸】');
             },
             child: const Text('插入贴纸标记'),
@@ -224,7 +231,10 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
               SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _createTextSticker, icon: const Icon(Icons.add), label: const Text('制作文字表情'))),
             if (_tab == 4) ...[
               SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _importImageSticker, icon: const Icon(Icons.add_photo_alternate_outlined), label: const Text('从手机导入图片贴纸'))),
-              if (_images.isNotEmpty) TextButton.icon(onPressed: () => _deleteImageSticker(_images.last), icon: const Icon(Icons.delete_outline), label: const Text('删除最近导入的贴纸')),
+              if (_images.isNotEmpty) Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('点击图片预览；在预览页可单独删除对应贴纸。', style: theme.textTheme.bodySmall),
+              ),
             ],
           ]),
         ),

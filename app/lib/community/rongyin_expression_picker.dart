@@ -160,7 +160,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                     Container(
                       margin: const EdgeInsets.all(10),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.88), borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(color: const Color(0xEFFFFFFF), borderRadius: BorderRadius.circular(20)),
                       child: Text(captionController.text.trim(), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF594A68))),
                     ),
                   if (addHearts)

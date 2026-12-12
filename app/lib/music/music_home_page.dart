@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
+import 'music_submission_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
 
@@ -567,6 +568,18 @@ class _MusicHomePageState extends State<MusicHomePage> {
         const SizedBox(height: 5),
         const Text('在星空下，收藏每一段旋律。'),
         const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.queue_music_rounded)),
+            title: const Text('音乐创作与投稿', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('管理音乐草稿、音频文件与投稿审核状态'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => const MusicSubmissionPage(),
+            )),
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(15),

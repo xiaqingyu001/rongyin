@@ -11,6 +11,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../music/music_submission_page.dart';
 
 class CreatorWorkbenchPage extends StatefulWidget {
   const CreatorWorkbenchPage({super.key});
@@ -157,6 +158,16 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       return 'Piano Roll BPM 必须在 60–180 之间。';
     }
     return null;
+  }
+
+  Future<void> _submitCurrentProject() async {
+    if (!_loaded) return;
+    _saveTimer?.cancel();
+    await _enqueueProjectSave(showMessage: false);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => MusicSubmissionPage(initialProjectData: _projectJsonData()),
+    ));
   }
 
   Future<void> _exportProjectJson() async {
@@ -536,6 +547,12 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
           const SizedBox(width: 10),
           Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _loadProject : null, icon: const Icon(Icons.refresh), label: const Text('重新载入'))),
         ]),
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: _loaded ? _submitCurrentProject : null,
+          icon: const Icon(Icons.send_outlined),
+          label: const Text('将当前工程加入音乐投稿'),
+        )),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _importProjectJson : null, icon: const Icon(Icons.file_open_outlined), label: const Text('导入工程 JSON'))),

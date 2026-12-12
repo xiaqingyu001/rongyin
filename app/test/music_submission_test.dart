@@ -14,6 +14,8 @@ void main() {
       audioLocation: '/private/rongyin/submission/music-001.mp3',
       audioStorageId: 'submission_music-001',
       audioSize: 2048,
+      coverName: 'cover.png', coverLocation: '/private/cover.png', coverStorageId: 'cover-1', coverSize: 512,
+      projectName: 'song.rongyin.json', projectLocation: '/private/song.json', projectStorageId: 'project-1', projectSize: 1024,
       updatedAt: 123456,
       status: MusicSubmissionStatus.pendingNetwork,
     );
@@ -30,6 +32,10 @@ void main() {
     expect(restored.audioLocation, original.audioLocation);
     expect(restored.audioStorageId, original.audioStorageId);
     expect(restored.audioSize, original.audioSize);
+    expect(restored.coverName, original.coverName);
+    expect(restored.coverStorageId, original.coverStorageId);
+    expect(restored.projectName, original.projectName);
+    expect(restored.projectStorageId, original.projectStorageId);
     expect(restored.status, MusicSubmissionStatus.pendingNetwork);
   });
 
@@ -42,6 +48,8 @@ void main() {
     });
 
     expect(restored.lyrics, isEmpty);
+    expect(restored.coverName, isEmpty);
+    expect(restored.projectName, isEmpty);
     expect(restored.artist, isEmpty);
     expect(restored.audioStorageId, 'submission_legacy-001');
     expect(restored.status, MusicSubmissionStatus.draft);

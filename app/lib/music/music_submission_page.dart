@@ -16,6 +16,7 @@ class LocalMusicSubmission {
     required this.title,
     required this.artist,
     required this.description,
+    required this.lyrics,
     required this.rights,
     required this.audioName,
     required this.audioLocation,
@@ -30,6 +31,7 @@ class LocalMusicSubmission {
   final String title;
   final String artist;
   final String description;
+  final String lyrics;
   final String rights;
   final String audioName;
   final String audioLocation;
@@ -43,6 +45,7 @@ class LocalMusicSubmission {
     String? title,
     String? artist,
     String? description,
+    String? lyrics,
     String? rights,
     String? audioName,
     String? audioLocation,
@@ -56,6 +59,7 @@ class LocalMusicSubmission {
     title: title ?? this.title,
     artist: artist ?? this.artist,
     description: description ?? this.description,
+    lyrics: lyrics ?? this.lyrics,
     rights: rights ?? this.rights,
     audioName: audioName ?? this.audioName,
     audioLocation: audioLocation ?? this.audioLocation,
@@ -72,6 +76,7 @@ class LocalMusicSubmission {
     'title': title,
     'artist': artist,
     'description': description,
+    'lyrics': lyrics,
     'rights': rights,
     'audioName': audioName,
     'audioLocation': audioLocation,
@@ -89,6 +94,7 @@ class LocalMusicSubmission {
       title: json['title'] as String? ?? '',
       artist: json['artist'] as String? ?? '',
       description: json['description'] as String? ?? '',
+      lyrics: json['lyrics'] as String? ?? '',
       rights: json['rights'] as String? ?? '原创',
       audioName: json['audioName'] as String? ?? '',
       audioLocation: json['audioLocation'] as String? ?? '',
@@ -167,6 +173,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   final _title = TextEditingController();
   final _artist = TextEditingController();
   final _description = TextEditingController();
+  final _lyrics = TextEditingController();
   final List<LocalMusicSubmission> _items = [];
   bool _loading = true;
   bool _picking = false;
@@ -252,6 +259,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       title: title,
       artist: _artist.text.trim(),
       description: _description.text.trim(),
+      lyrics: _lyrics.text,
       rights: _rights,
       audioName: _audioName!,
       audioLocation: _audioLocation!,
@@ -285,6 +293,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _title.text = item.title;
       _artist.text = item.artist;
       _description.text = item.description;
+      _lyrics.text = item.lyrics;
       _rights = item.rights;
       _audioName = item.audioName;
       _audioLocation = item.audioLocation;
@@ -300,6 +309,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       _title.clear();
       _artist.clear();
       _description.clear();
+      _lyrics.clear();
       _rights = '原创';
       _audioName = null;
       _audioLocation = null;
@@ -333,6 +343,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     _title.dispose();
     _artist.dispose();
     _description.dispose();
+    _lyrics.dispose();
     super.dispose();
   }
 
@@ -361,6 +372,9 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                   const SizedBox(height: 10),
                   TextField(controller: _description, maxLines: 3, maxLength: 1000,
                     decoration: const InputDecoration(labelText: '作品介绍（选填）', border: OutlineInputBorder())),
+                  const SizedBox(height: 10),
+                  TextField(controller: _lyrics, maxLines: 6, maxLength: 12000,
+                    decoration: const InputDecoration(labelText: '歌词（选填，暂不支持逐字时间轴）', alignLabelWithHint: true, border: OutlineInputBorder())),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
                     initialValue: _rights,

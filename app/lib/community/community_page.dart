@@ -249,6 +249,7 @@ class _CommunityPageState extends State<CommunityPage> {
                       ),
                     ),
                     RongYinExpressionButton(
+                      settings: widget.settings,
                       onSelected: (value) {
                         _composer.text = '${_composer.text}$value';
                         _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
@@ -591,6 +592,7 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
                     ),
                   ),
                   RongYinExpressionButton(
+                    settings: widget.settings,
                     onSelected: (value) {
                       _commentController.text = '${_commentController.text}$value';
                       _commentController.selection = TextSelection.collapsed(offset: _commentController.text.length);

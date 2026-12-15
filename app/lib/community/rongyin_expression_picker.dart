@@ -77,6 +77,156 @@ class _CreateTextStickerDialogState extends State<_CreateTextStickerDialog> {
   }
 }
 
+class _ImageStickerEditResult {
+  const _ImageStickerEditResult({
+    required this.caption,
+    required this.zoom,
+    required this.addHearts,
+  });
+
+  final String caption;
+  final double zoom;
+  final bool addHearts;
+}
+
+class _EditImageStickerDialog extends StatefulWidget {
+  const _EditImageStickerDialog({required this.imagePath});
+
+  final String imagePath;
+
+  @override
+  State<_EditImageStickerDialog> createState() => _EditImageStickerDialogState();
+}
+
+class _EditImageStickerDialogState extends State<_EditImageStickerDialog> {
+  final TextEditingController _captionController = TextEditingController();
+  double _zoom = 1.0;
+  bool _addHearts = true;
+
+  @override
+  void dispose() {
+    _captionController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.pop(
+      context,
+      _ImageStickerEditResult(
+        caption: _captionController.text.trim(),
+        zoom: _zoom,
+        addHearts: _addHearts,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('制作绒音贴纸'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  SizedBox(
+                    width: 240,
+                    height: 240,
+                    child: Transform.scale(
+                      scale: _zoom,
+                      child: Image.file(
+                        File(widget.imagePath),
+                        fit: BoxFit.cover,
+                        width: 240,
+                        height: 240,
+                      ),
+                    ),
+                  ),
+                  if (_captionController.text.trim().isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xEFFFFFFF),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        _captionController.text.trim(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF594A68),
+                        ),
+                      ),
+                    ),
+                  if (_addHearts)
+                    const Positioned(
+                      top: 8,
+                      right: 10,
+                      child: Text(
+                        '♡ ✦',
+                        style: TextStyle(
+                          fontSize: 24,
+                          color: Color(0xFFFFAFC8),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _captionController,
+              maxLength: 16,
+              decoration: const InputDecoration(
+                labelText: '贴纸文字（可留空）',
+                hintText: '例如：今天也要开心呀',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            Row(
+              children: [
+                const Text('画面缩放'),
+                Expanded(
+                  child: Slider(
+                    value: _zoom,
+                    min: 1,
+                    max: 2.5,
+                    onChanged: (value) => setState(() => _zoom = value),
+                  ),
+                ),
+                Text(_zoom.toStringAsFixed(1) + '×'),
+              ],
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('添加爱心与星星装饰'),
+              value: _addHearts,
+              onChanged: (value) => setState(() => _addHearts = value),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, null),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('生成贴纸'),
+        ),
+      ],
+    );
+  }
+}
+
 class _RongYinExpressionSheet extends StatefulWidget {
   const _RongYinExpressionSheet();
   @override
@@ -168,74 +318,17 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   Future<void> _editImageSticker(String path) async {
-    final captionController = TextEditingController();
-    var zoom = 1.0;
-    var addHearts = true;
-    final shouldSave = await showDialog<bool>(
+    final edit = await showDialog<_ImageStickerEditResult>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('制作绒音贴纸'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Stack(alignment: Alignment.bottomCenter, children: [
-                  SizedBox(
-                    width: 240, height: 240,
-                    child: Transform.scale(
-                      scale: zoom,
-                      child: Image.file(File(path), fit: BoxFit.cover, width: 240, height: 240),
-                    ),
-                  ),
-                  if (captionController.text.trim().isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.all(10),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: const Color(0xEFFFFFFF), borderRadius: BorderRadius.circular(20)),
-                      child: Text(captionController.text.trim(), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF594A68))),
-                    ),
-                  if (addHearts)
-                    const Positioned(top: 8, right: 10, child: Text('♡ ✦', style: TextStyle(fontSize: 24, color: Color(0xFFFFAFC8)))),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: captionController,
-                maxLength: 16,
-                decoration: const InputDecoration(labelText: '贴纸文字（可留空）', hintText: '例如：今天也要开心呀'),
-                onChanged: (_) => setDialogState(() {}),
-              ),
-              Row(children: [
-                const Text('画面缩放'),
-                Expanded(child: Slider(
-                  value: zoom, min: 1, max: 2.5,
-                  onChanged: (value) => setDialogState(() => zoom = value),
-                )),
-                Text(zoom.toStringAsFixed(1) + '×'),
-              ]),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('添加爱心与星星装饰'),
-                value: addHearts,
-                onChanged: (value) => setDialogState(() => addHearts = value),
-              ),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('取消')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('生成贴纸')),
-          ],
-        ),
-      ),
+      builder: (_) => _EditImageStickerDialog(imagePath: path),
     );
-    if (shouldSave != true || !mounted) {
-      captionController.dispose();
-      return;
-    }
+    if (edit == null || !mounted) return;
     try {
       final editedPath = await _renderEditedSticker(
-        path, captionController.text.trim(), zoom, addHearts,
+        path,
+        edit.caption,
+        edit.zoom,
+        edit.addHearts,
       );
       final next = [..._images, editedPath];
       final prefs = await SharedPreferences.getInstance();
@@ -245,9 +338,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
         _showMessage('新贴纸已保存到「图片贴纸」。');
       }
     } catch (_) {
-      _showMessage('贴纸生成失败，请换一张图片再试。');
-    } finally {
-      captionController.dispose();
+      if (mounted) _showMessage('贴纸生成失败，请换一张图片再试。');
     }
   }
 

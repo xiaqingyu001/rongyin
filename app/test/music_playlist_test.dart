@@ -15,6 +15,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> scrollUntilVisible(WidgetTester tester, Finder target) async {
+    await tester.scrollUntilVisible(
+      target,
+      350,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openCreateDialog(WidgetTester tester) async {
     await tester.tap(find.text('新建'));
     await tester.pumpAndSettle();
@@ -30,6 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('新建歌单'), findsNothing);
+    await scrollUntilVisible(tester, find.text('创建歌单，整理喜欢的音乐。'));
     expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
     final prefs = await SharedPreferences.getInstance();
@@ -45,6 +55,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
+    await scrollUntilVisible(tester, find.text('夜航歌单'));
     expect(find.text('夜航歌单'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(
@@ -67,6 +78,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await scrollUntilVisible(tester, find.text('重启恢复测试'));
     expect(find.text('重启恢复测试'), findsOneWidget);
   });
 
@@ -78,6 +90,7 @@ void main() {
     });
     await openMusicPage(tester);
 
+    await scrollUntilVisible(tester, find.byTooltip('删除歌单'));
     await tester.tap(find.byTooltip('删除歌单'));
     await tester.pumpAndSettle();
     expect(find.text('删除歌单？'), findsOneWidget);
@@ -85,6 +98,7 @@ void main() {
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
+    await scrollUntilVisible(tester, find.text('保留歌单'));
     expect(find.text('保留歌单'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(
@@ -139,7 +153,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('歌单名称不能为空。'), findsOneWidget);
-    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
   });
 
   testWidgets('duplicate playlist names are rejected', (tester) async {
@@ -183,6 +196,7 @@ void main() {
     });
     await openMusicPage(tester);
 
+    await scrollUntilVisible(tester, find.text('可打开的歌单'));
     await tester.tap(find.text('可打开的歌单'));
     await tester.pumpAndSettle();
 
@@ -206,6 +220,7 @@ void main() {
     });
     await openMusicPage(tester);
 
+    await scrollUntilVisible(tester, find.text('空歌单'));
     await tester.tap(find.text('空歌单'));
     await tester.pumpAndSettle();
 

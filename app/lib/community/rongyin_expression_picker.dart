@@ -241,7 +241,6 @@ class _RongYinExpressionSheet extends StatefulWidget {
 class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   Future<T?> _showStickerDialog<T>({required WidgetBuilder builder}) {
     return showRongYinDialog<T>(
-      context: context,
       builder: builder,
       maskEnabled: widget.settings?.maskEnabled ?? true,
       maskOpacity: widget.settings?.maskOpacity ?? 0.48,
@@ -266,7 +265,6 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
 
   Future<void> _createTextSticker() async {
     final value = await _showStickerDialog<String>(
-      context: context,
       builder: (_) => const _CreateTextStickerDialog(),
     );
     if (value == null || value.isEmpty || !mounted) return;
@@ -309,7 +307,6 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
 
   Future<void> _deleteImageSticker(String path) async {
     final confirmed = await _showStickerDialog<bool>(
-      context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除这张贴纸？'),
         content: const Text('只会删除保存在本机的贴纸副本。'),
@@ -333,7 +330,6 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
 
   Future<void> _editImageSticker(String path) async {
     final edit = await _showStickerDialog<_ImageStickerEditResult>(
-      context: context,
       builder: (_) => _EditImageStickerDialog(imagePath: path),
     );
     if (edit == null || !mounted) return;

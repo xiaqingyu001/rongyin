@@ -436,6 +436,44 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     });
   }
 
+  Future<void> _removeAttachment(String kind) async {
+    LocalMusicSubmission? old;
+    if (_editingId != null) {
+      for (final item in _items) {
+        if (item.id == _editingId) { old = item; break; }
+      }
+    }
+    String? storageId;
+    String? location;
+    String? originalStorageId;
+    if (kind == 'audio') {
+      storageId = _audioStorageId;
+      location = _audioLocation;
+      originalStorageId = old?.audioStorageId;
+    } else if (kind == 'cover') {
+      storageId = _coverStorageId;
+      location = _coverLocation;
+      originalStorageId = old?.coverStorageId;
+    } else {
+      storageId = _projectStorageId;
+      location = _projectLocation;
+      originalStorageId = old?.projectStorageId;
+    }
+    if (storageId != null && storageId.isNotEmpty && storageId != originalStorageId) {
+      await removeAudioFile(storageId, location ?? '');
+    }
+    if (!mounted) return;
+    setState(() {
+      if (kind == 'audio') {
+        _audioName = null; _audioLocation = null; _audioStorageId = null; _audioSize = 0;
+      } else if (kind == 'cover') {
+        _coverName = null; _coverLocation = null; _coverStorageId = null; _coverSize = 0;
+      } else {
+        _projectName = null; _projectLocation = null; _projectStorageId = null; _projectSize = 0;
+      }
+    });
+  }
+
   void _clearEditor() {
     setState(() {
       _editingId = null;
@@ -567,13 +605,45 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                     OutlinedButton.icon(onPressed: _pickCover, icon: const Icon(Icons.image_outlined), label: Text(_coverName == null ? '添加封面（10 MB内）' : '更换封面')),
                     OutlinedButton.icon(onPressed: _pickProject, icon: const Icon(Icons.folder_open_outlined), label: Text(_projectName == null ? '附加创作工程 JSON' : '更换创作工程')),
                   ]),
-                  if (_coverName != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('封面：$_coverName（${_sizeLabel(_coverSize)}）', style: Theme.of(context).textTheme.bodySmall)),
-                  if (_projectName != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('工程：$_projectName（${_sizeLabel(_projectSize)}）', style: Theme.of(context).textTheme.bodySmall)),
-                  if (_audioName != null) Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text('已选：$_audioName（${_sizeLabel(_audioSize)}）',
-                      style: Theme.of(context).textTheme.bodySmall),
-                  ),
+                  if (_audioName != null)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.audio_file_outlined),
+                      title: Text(_audioName!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('音频 · ${_sizeLabel(_audioSize)}'),
+                      trailing: IconButton(
+                        tooltip: '移除音频',
+                        onPressed: () => _removeAttachment('audio'),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  if (_coverName != null)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.image_outlined),
+                      title: Text(_coverName!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('封面 · ${_sizeLabel(_coverSize)}'),
+                      trailing: IconButton(
+                        tooltip: '移除封面',
+                        onPressed: () => _removeAttachment('cover'),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  if (_projectName != null)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.folder_outlined),
+                      title: Text(_projectName!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('创作工程 · ${_sizeLabel(_projectSize)}'),
+                      trailing: IconButton(
+                        tooltip: '移除工程',
+                        onPressed: () => _removeAttachment('project'),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
                   if (_error != null) Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

@@ -1,10 +1,12 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
@@ -201,6 +203,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   final List<LocalMusicSubmission> _items = [];
   bool _loading = true;
   bool _picking = false;
+  final AudioPlayer _previewPlayer = AudioPlayer();
+  String? _previewingId;
   String _rights = '原创';
   String? _editingId;
   String? _audioName;
@@ -467,6 +471,37 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     await _reload();
   }
 
+  Future<void> _previewAudio(LocalMusicSubmission item) async {
+    if (item.audioLocation.isEmpty) return;
+    if (_previewingId == item.id) {
+      await _previewPlayer.stop();
+      if (mounted) setState(() => _previewingId = null);
+      return;
+    }
+    try {
+      await _previewPlayer.stop();
+      if (!mounted) return;
+      setState(() => _previewingId = item.id);
+      final source = kIsWeb
+          ? AudioSource.uri(Uri.parse(item.audioLocation))
+          : AudioSource.file(item.audioLocation);
+      await _previewPlayer.setAudioSource(source);
+      await _previewPlayer.setVolume(1);
+      await _previewPlayer.seek(Duration.zero);
+      await _previewPlayer.play();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('试听失败：$error')),
+        );
+      }
+    } finally {
+      if (mounted && _previewingId == item.id) {
+        setState(() => _previewingId = null);
+      }
+    }
+  }
+
   String _sizeLabel(int bytes) => bytes < 1024 * 1024
       ? '${(bytes / 1024).toStringAsFixed(1)} KB'
       : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
@@ -477,6 +512,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     _artist.dispose();
     _description.dispose();
     _lyrics.dispose();
+    unawaited(_previewPlayer.dispose());
     super.dispose();
   }
 
@@ -567,6 +603,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                 item: item,
                 onEdit: () => _edit(item),
                 onDelete: () => _delete(item),
+                onPreview: item.audioName.isEmpty ? null : () => _previewAudio(item),
+                isPreviewing: _previewingId == item.id,
               )),
               const SizedBox(height: 18),
               Text('音乐投稿记录（${submissions.length}）', style: Theme.of(context).textTheme.titleMedium),
@@ -579,6 +617,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                 onEdit: item.status == MusicSubmissionStatus.rejected ? () => _edit(item) : null,
                 onWithdraw: item.status == MusicSubmissionStatus.pendingNetwork ? () => _withdraw(item) : null,
                 onDelete: item.status == MusicSubmissionStatus.withdrawn ? () => _delete(item) : null,
+                onPreview: item.audioName.isEmpty ? null : () => _previewAudio(item),
+                isPreviewing: _previewingId == item.id,
               )),
             ],
           ),
@@ -592,12 +632,16 @@ class _MusicSubmissionTile extends StatelessWidget {
     this.onEdit,
     this.onWithdraw,
     this.onDelete,
+    this.onPreview,
+    this.isPreviewing = false,
   });
 
   final LocalMusicSubmission item;
   final VoidCallback? onEdit;
   final VoidCallback? onWithdraw;
   final VoidCallback? onDelete;
+  final VoidCallback? onPreview;
+  final bool isPreviewing;
 
   @override
   Widget build(BuildContext context) {
@@ -608,18 +652,35 @@ class _MusicSubmissionTile extends StatelessWidget {
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.music_note)),
         title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${item.artist.isEmpty ? '未填写创作者' : item.artist} · ${item.audioName.isEmpty ? '工程草稿' : item.audioName}\n${item.projectName.isEmpty ? '无工程附件' : '含创作工程'} · $status · ${date.month}/${date.day}'),
+        subtitle: Text(
+          '${item.artist.isEmpty ? '未填写创作者' : item.artist} · ${item.audioName.isEmpty ? '工程草稿' : item.audioName}\n'
+          '${item.coverName.isEmpty ? '无封面' : '封面：${item.coverName}'} · '
+          '${item.projectName.isEmpty ? '无工程附件' : '工程：${item.projectName}'}\n'
+          '$status · ${date.month}/${date.day}',
+        ),
         isThreeLine: true,
-        trailing: PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'edit') onEdit?.call();
-            if (value == 'withdraw') onWithdraw?.call();
-            if (value == 'delete') onDelete?.call();
-          },
-          itemBuilder: (_) => [
-            if (onEdit != null) const PopupMenuItem(value: 'edit', child: Text('编辑作品')),
-            if (onWithdraw != null) const PopupMenuItem(value: 'withdraw', child: Text('撤回投稿')),
-            if (onDelete != null) const PopupMenuItem(value: 'delete', child: Text('删除记录')),
+        trailing: Wrap(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 0,
+          children: [
+            if (onPreview != null)
+              IconButton(
+                tooltip: isPreviewing ? '停止试听' : '试听音频',
+                onPressed: onPreview,
+                icon: Icon(isPreviewing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+              ),
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'edit') onEdit?.call();
+                if (value == 'withdraw') onWithdraw?.call();
+                if (value == 'delete') onDelete?.call();
+              },
+              itemBuilder: (_) => [
+                if (onEdit != null) const PopupMenuItem(value: 'edit', child: Text('编辑作品')),
+                if (onWithdraw != null) const PopupMenuItem(value: 'withdraw', child: Text('撤回投稿')),
+                if (onDelete != null) const PopupMenuItem(value: 'delete', child: Text('删除记录')),
+              ],
+            ),
           ],
         ),
       ),

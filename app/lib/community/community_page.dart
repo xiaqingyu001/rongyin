@@ -6,9 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'rongyin_expression_picker.dart';
 import 'private_messages_preview_page.dart';
 import 'community_submission_page.dart';
+import '../visual/rongyin_modal.dart';
+import '../visual/visual_settings_controller.dart';
 
 class CommunityPage extends StatefulWidget {
-  const CommunityPage({super.key});
+  const CommunityPage({this.settings, super.key});
+
+  final VisualSettingsController? settings;
 
   @override
   State<CommunityPage> createState() => _CommunityPageState();
@@ -121,6 +125,7 @@ class _CommunityPageState extends State<CommunityPage> {
       MaterialPageRoute(
         builder: (_) => _CommunityPostDetailPage(
           post: post,
+          settings: widget.settings,
           onSave: _savePosts,
           onDelete: () async {
             setState(() => _posts.removeWhere((item) => item.id == post.id));
@@ -132,9 +137,17 @@ class _CommunityPageState extends State<CommunityPage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _deletePost(_CommunityPost post) async {
-    final confirmed = await showDialog<bool>(
+  Future<T?> _showCommunityDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
       context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
+
+  Future<void> _deletePost(_CommunityPost post) async {
+    final confirmed = await _showCommunityDialog<bool>(
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除这条动态？'),
         content: const Text('删除后，这条本地动态及其评论将从本机移除。'),
@@ -195,7 +208,7 @@ class _CommunityPageState extends State<CommunityPage> {
             IconButton(
               tooltip: '好友',
               onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const PrivateMessagesPreviewPage()),
+                MaterialPageRoute(builder: (_) => PrivateMessagesPreviewPage(settings: widget.settings)),
               ),
               icon: const Icon(Icons.group_outlined),
             ),
@@ -415,11 +428,13 @@ class _PostCard extends StatelessWidget {
 class _CommunityPostDetailPage extends StatefulWidget {
   const _CommunityPostDetailPage({
     required this.post,
+    required this.settings,
     required this.onSave,
     required this.onDelete,
   });
 
   final _CommunityPost post;
+  final VisualSettingsController? settings;
   final Future<void> Function() onSave;
   final Future<void> Function() onDelete;
 
@@ -429,6 +444,15 @@ class _CommunityPostDetailPage extends StatefulWidget {
 
 class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   final TextEditingController _commentController = TextEditingController();
+
+  Future<T?> _showCommunityDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
+      context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
 
   Future<void> _publishComment() async {
     final value = _commentController.text.trim();
@@ -441,8 +465,7 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   }
 
   Future<void> _deleteComment(int index) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await _showCommunityDialog<bool>(
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除这条评论？'),
         content: const Text('这条评论将从本机动态中移除。'),

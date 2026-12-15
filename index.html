@@ -684,6 +684,7 @@ const DEMO_VERIFICATIONS=[
  {type:"official",label:"红V · 绒音官方",code:"RY-O-1",number:"1"}
 ];
 let currentIndex=-1,currentURL=null;
+let postImageURLs=[];
 let musicFilter="全部",communityFilter="推荐";
 
 function openDatabase(){
@@ -844,7 +845,8 @@ async function playTrack(i){
  $("playingName").textContent=t.name||"正在播放";
  $("fullTitle").textContent=t.name||"正在播放";
  $("playingInfo").textContent="绒音本地音乐";
- try{await audio.play()}catch(e){$("playerStatus")?.textContent}
+ try{await audio.play()}catch(e){$("playingInfo").textContent="播放失败："+(e?.message||"请检查音频格式或浏览器播放权限");$("playingName").textContent="播放失败";return}
+ $("playingInfo").textContent="绒音本地音乐";
  await storeRequest("history","put",{id:uid(),trackId:t.id,name:t.name,playedAt:Date.now()});
  history=await storeRequest("history","all");
  setupMediaSession(t);
@@ -867,7 +869,20 @@ async function deleteTrack(i){
   currentURL=null;currentIndex=-1;
   $("playingName").textContent="尚未播放";
  }else if(currentIndex>i)currentIndex--;
- tracks=await storeRequest("tracks","all");renderTracks();
+ for(const item of favorites.filter(x=>x.trackId===t.id))await storeRequest("favorites","delete",item.id);
+ for(const item of history.filter(x=>x.trackId===t.id))await storeRequest("history","delete",item.id);
+ for(const playlist of playlists){
+  const ids=Array.isArray(playlist.trackIds)?playlist.trackIds:[];
+  if(ids.includes(t.id)){
+   playlist.trackIds=ids.filter(id=>id!==t.id);
+   await storeRequest("playlists","put",playlist);
+  }
+ }
+ tracks=await storeRequest("tracks","all");
+ favorites=await storeRequest("favorites","all");
+ history=await storeRequest("history","all");
+ playlists=await storeRequest("playlists","all");
+ renderTracks();renderPlaylists();
 }
 async function toggleFavorite(id){
  const old=favorites.find(f=>f.trackId===id);
@@ -966,12 +981,15 @@ async function publishPost(){
  renderPosts();updateAchievements();
 }
 function renderPosts(){
+ postImageURLs.forEach(url=>URL.revokeObjectURL(url));
+ postImageURLs=[];
  let list=[...posts].sort((a,b)=>b.createdAt-a.createdAt);
  if(communityFilter!=="推荐")list=list.filter(p=>p.type===communityFilter);
  if(!list.length){$("postList").innerHTML='<div class="card empty"><b>🐾</b>这里还没有内容。</div>';return}
  $("postList").innerHTML=list.map(p=>{
   const cs=comments.filter(c=>c.postId===p.id).sort((a,b)=>a.createdAt-b.createdAt);
   const imageURL=p.imageBlob?URL.createObjectURL(p.imageBlob):null;
+  if(imageURL)postImageURLs.push(imageURL);
   const isMine=p.author===(profile.name||"绒音用户");
   const followed=follows.some(f=>f.name===p.author);
   return `<article class="card">
@@ -1019,7 +1037,12 @@ async function deletePost(id){
  if(!p||p.author!==(profile.name||"绒音用户"))return;
  if(!await showAppDialog("confirm","删除这条动态？"))return;
  await storeRequest("posts","delete",id);
- posts=await storeRequest("posts","all");renderPosts();
+ for(const comment of comments.filter(item=>item.postId===id)){
+  await storeRequest("comments","delete",comment.id);
+ }
+ posts=await storeRequest("posts","all");
+ comments=await storeRequest("comments","all");
+ renderPosts();updateAchievements();
 }
 
 /* ---------- 好友与 QQ 扩列：本地演示版 ---------- */

@@ -246,7 +246,7 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               child: Row(
                 children: [
-                  RongYinExpressionButton(onSelected: _send),
+                  RongYinExpressionButton(settings: widget.settings, onSelected: _send),
                   Expanded(
                     child: TextField(
                       controller: _controller,

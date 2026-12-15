@@ -345,12 +345,29 @@ class _MusicHomePageState extends State<MusicHomePage> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+
     if (_playingId == track.id) {
-      await _player.stop();
+      try {
+        await _player.stop();
+      } catch (error) {
+        if (mounted) setState(() => _error = '停止播放失败，歌曲未删除：$error');
+        return;
+      }
       _playingId = null;
     }
-    await removeAudioFile(track.id, track.location);
+
+    final previousTracks = List<MusicTrack>.from(_tracks);
+    final previousFavorites = Set<String>.from(_favorites);
+    final previousHistory = List<String>.from(_history);
+    final previousPlaylists = _playlists.map((playlist) {
+      final copy = Map<String, dynamic>.from(playlist);
+      copy['trackIds'] = List<String>.from(
+        playlist['trackIds'] as List? ?? const [],
+      );
+      return copy;
+    }).toList();
+
     _tracks.removeWhere((item) => item.id == track.id);
     _favorites.remove(track.id);
     _history.removeWhere((id) => id == track.id);
@@ -359,7 +376,41 @@ class _MusicHomePageState extends State<MusicHomePage> {
       ids.remove(track.id);
       playlist['trackIds'] = ids;
     }
-    await _saveLibrary();
+
+    try {
+      await _saveLibrary();
+    } catch (error) {
+      _tracks
+        ..clear()
+        ..addAll(previousTracks);
+      _favorites
+        ..clear()
+        ..addAll(previousFavorites);
+      _history
+        ..clear()
+        ..addAll(previousHistory);
+      _playlists
+        ..clear()
+        ..addAll(previousPlaylists);
+      try {
+        await _saveLibrary();
+      } catch (rollbackError) {
+        debugPrint('Failed to restore music metadata after deletion: $rollbackError');
+      }
+      if (mounted) {
+        setState(() => _error = '音乐库保存失败，歌曲文件已保留：$error');
+      }
+      return;
+    }
+
+    try {
+      await removeAudioFile(track.id, track.location);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = '歌曲已从音乐库移除，但本地文件清理失败：$error');
+      }
+      return;
+    }
     if (mounted) setState(() {});
   }
 

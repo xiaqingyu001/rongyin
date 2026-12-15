@@ -319,7 +319,7 @@ class _RongYinShellState extends State<RongYinShell> {
     MusicHomePage(settings: widget.settings),
     CommunityPage(settings: widget.settings),
     const ActivityCalendarPage(),
-    const CreatorWorkbenchPage(),
+    CreatorWorkbenchPage(settings: widget.settings),
     const FeaturePage(
       icon: Icons.account_circle_outlined,
       title: '我的',

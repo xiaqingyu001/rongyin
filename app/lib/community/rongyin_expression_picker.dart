@@ -34,6 +34,49 @@ class RongYinExpressionButton extends StatelessWidget {
   );
 }
 
+class _CreateTextStickerDialog extends StatefulWidget {
+  const _CreateTextStickerDialog();
+
+  @override
+  State<_CreateTextStickerDialog> createState() => _CreateTextStickerDialogState();
+}
+
+class _CreateTextStickerDialogState extends State<_CreateTextStickerDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('制作文字表情'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 24,
+        decoration: const InputDecoration(
+          hintText: '写一句自己的表情文字',
+          helperText: '例如：今天也要开心呀！',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('保存'),
+        ),
+      ],
+    );
+  }
+}
+
 class _RongYinExpressionSheet extends StatefulWidget {
   const _RongYinExpressionSheet();
   @override
@@ -58,22 +101,10 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   Future<void> _createTextSticker() async {
-    final controller = TextEditingController();
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('制作文字表情'),
-        content: TextField(
-          controller: controller, autofocus: true, maxLength: 24,
-          decoration: const InputDecoration(hintText: '写一句自己的表情文字', helperText: '例如：今天也要开心呀！'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('保存')),
-        ],
-      ),
+      builder: (_) => const _CreateTextStickerDialog(),
     );
-    controller.dispose();
     if (value == null || value.isEmpty || !mounted) return;
     final next = [..._custom, value];
     final prefs = await SharedPreferences.getInstance();

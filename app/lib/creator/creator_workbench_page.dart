@@ -12,14 +12,26 @@ import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../music/music_submission_page.dart';
+import '../visual/rongyin_modal.dart';
+import '../visual/visual_settings_controller.dart';
 
 class CreatorWorkbenchPage extends StatefulWidget {
-  const CreatorWorkbenchPage({super.key});
+  const CreatorWorkbenchPage({this.settings, super.key});
+  final VisualSettingsController? settings;
   @override
   State<CreatorWorkbenchPage> createState() => _CreatorWorkbenchPageState();
 }
 
 class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
+  Future<T?> _showWorkbenchDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
+      context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
+
   static const _key = 'rongyin.creator.project.v1';
   static const _names = ['底鼓', '军鼓', '闭镲', '拍手'];
   static const _noteNames = ['C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4'];
@@ -272,8 +284,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       if (validationError != null) throw FormatException(validationError);
 
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
+      final confirmed = await _showWorkbenchDialog<bool>(
         builder: (dialogContext) => AlertDialog(
           title: const Text('导入创作工程'),
           content: const Text('Android 当前版本使用单工程本地槽位。导入会替换当前本机创作工程，建议先导出备份。是否继续？'),

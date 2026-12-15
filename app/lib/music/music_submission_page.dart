@@ -274,7 +274,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
         if (_title.text.trim().isEmpty) _title.text = (data['name'] as String?)?.trim().isNotEmpty == true ? (data['name'] as String) : '绒音创作工程';
         _error = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('当前创作工程已直接附加到投稿草稿，请补充作品信息和音频。')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('当前创作工程已直接附加到投稿草稿，请补充作品名称、创作者等信息。')));
     } catch (error) {
       if (mounted) setState(() => _error = '附加当前创作工程失败：$error');
     }

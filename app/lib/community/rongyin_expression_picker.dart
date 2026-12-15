@@ -7,11 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../visual/rongyin_modal.dart';
+import '../visual/visual_settings_controller.dart';
+
 /// 绒音原创字符表情、颜文字与本地自制文字贴纸选择器。
 /// 图片贴纸、动图和跨设备同步需媒体存储与账号服务，后续独立接入。
 class RongYinExpressionButton extends StatelessWidget {
-  const RongYinExpressionButton({required this.onSelected, this.tooltip = '绒表情', super.key});
+  const RongYinExpressionButton({required this.onSelected, this.settings, this.tooltip = '绒表情', super.key});
   final ValueChanged<String> onSelected;
+  final VisualSettingsController? settings;
   final String tooltip;
 
   static const emoji = <String>['🐾', '🐱', '🐰', '🧸', '🐼', '🐻', '🐣', '🦊', '🤍', '🩷', '💜', '🌷', '🫧', '🌙', '⭐', '🎀', '🥹', '🥺', '😽', '😴', '🍮', '🍓', '🍡', '🎵'];
@@ -22,7 +26,7 @@ class RongYinExpressionButton extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final value = await showModalBottomSheet<String>(
       context: context, isScrollControlled: true, showDragHandle: true,
-      builder: (_) => const _RongYinExpressionSheet(),
+      builder: (_) => _RongYinExpressionSheet(settings: settings),
     );
     if (value != null && value.isNotEmpty) onSelected(value);
   }
@@ -228,12 +232,22 @@ class _EditImageStickerDialogState extends State<_EditImageStickerDialog> {
 }
 
 class _RongYinExpressionSheet extends StatefulWidget {
-  const _RongYinExpressionSheet();
+  const _RongYinExpressionSheet({this.settings});
+  final VisualSettingsController? settings;
   @override
   State<_RongYinExpressionSheet> createState() => _RongYinExpressionSheetState();
 }
 
 class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
+  Future<T?> _showStickerDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
+      context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
+
   static const _key = 'rongyin.expression.custom_text_stickers.v1';
   static const _imageKey = 'rongyin.expression.custom_image_stickers.v1';
   int _tab = 0;
@@ -251,7 +265,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   Future<void> _createTextSticker() async {
-    final value = await showDialog<String>(
+    final value = await _showStickerDialog<String>(
       context: context,
       builder: (_) => const _CreateTextStickerDialog(),
     );
@@ -294,7 +308,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   Future<void> _deleteImageSticker(String path) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await _showStickerDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除这张贴纸？'),
@@ -318,7 +332,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   Future<void> _editImageSticker(String path) async {
-    final edit = await showDialog<_ImageStickerEditResult>(
+    final edit = await _showStickerDialog<_ImageStickerEditResult>(
       context: context,
       builder: (_) => _EditImageStickerDialog(imagePath: path),
     );
@@ -416,8 +430,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   }
 
   void _previewImageSticker(String path) {
-    showDialog<void>(
-      context: context,
+    _showStickerDialog<void>(
       builder: (dialogContext) => AlertDialog(
         title: const Text('我的图片贴纸'),
         content: ClipRRect(

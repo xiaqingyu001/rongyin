@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -177,9 +178,16 @@ String musicSubmissionStatusLabel(MusicSubmissionStatus status) => switch (statu
 };
 
 class MusicSubmissionPage extends StatefulWidget {
-  const MusicSubmissionPage({super.key, this.initialProjectData});
+  const MusicSubmissionPage({
+    super.key,
+    this.initialProjectData,
+    this.initialAudioBytes,
+    this.initialAudioName,
+  });
 
   final Map<String, dynamic>? initialProjectData;
+  final Uint8List? initialAudioBytes;
+  final String? initialAudioName;
 
   @override
   State<MusicSubmissionPage> createState() => _MusicSubmissionPageState();
@@ -210,6 +218,43 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     super.initState();
     _reload();
     if (widget.initialProjectData != null) _attachInitialProject(widget.initialProjectData!);
+    if (widget.initialAudioBytes != null) {
+      _attachInitialAudio(
+        widget.initialAudioBytes!,
+        widget.initialAudioName ?? 'rongyin-creator-preview.wav',
+      );
+    }
+  }
+
+  Future<void> _attachInitialAudio(Uint8List bytes, String name) async {
+    try {
+      if (bytes.isEmpty || bytes.length > 200 * 1024 * 1024) {
+        throw const FormatException('生成的试听音频为空或超过 200 MB 限制。');
+      }
+      if (bytes.length < 44 ||
+          utf8.decode(bytes.sublist(0, 4), allowMalformed: true) != 'RIFF' ||
+          utf8.decode(bytes.sublist(8, 12), allowMalformed: true) != 'WAVE') {
+        throw const FormatException('生成的试听音频不是有效 WAV 文件。');
+      }
+      final id = 'submission_' + DateTime.now().microsecondsSinceEpoch.toString();
+      final location = await saveAudioFile(id: id, name: name, bytes: bytes);
+      if (!mounted) {
+        await removeAudioFile(id, location);
+        return;
+      }
+      setState(() {
+        _audioName = name;
+        _audioLocation = location;
+        _audioStorageId = id;
+        _audioSize = bytes.length;
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已自动生成并附加鼓机与旋律混合试听音频。')),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = '附加创作试听音频失败：$error');
+    }
   }
 
   Future<void> _attachInitialProject(Map<String, dynamic> data) async {

@@ -24,8 +24,10 @@ class RongYinExpressionButton extends StatelessWidget {
   static const stickerCaptions = <String>['好耶！', '呜呜…', '给你抱抱', '诶？', '呼噜噜', '冲呀！', '喜欢你呀', '一起听歌'];
 
   Future<void> _open(BuildContext context) async {
-    final value = await showModalBottomSheet<String>(
-      context: context, isScrollControlled: true, showDragHandle: true,
+    final value = await showRongYinBottomSheet<String>(
+      context: context,
+      maskEnabled: settings?.maskEnabled ?? true,
+      maskOpacity: settings?.maskOpacity ?? 0.48,
       builder: (_) => _RongYinExpressionSheet(settings: settings),
     );
     if (value != null && value.isNotEmpty) onSelected(value);
@@ -479,6 +481,17 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.24),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
             Text('绒表情', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('软乎乎的心情，装进每一次聊天。', style: theme.textTheme.bodySmall),

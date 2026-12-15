@@ -203,6 +203,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   bool _picking = false;
   final AudioPlayer _previewPlayer = AudioPlayer();
   String? _previewingId;
+  bool _saving = false;
   final Map<String, String> _editorOwnedAttachments = {};
   String _rights = '原创';
   String? _editingId;
@@ -373,6 +374,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   }
 
   Future<void> _save({required bool submit}) async {
+    if (_saving) return;
     final title = _title.text.trim();
     if (title.isEmpty) {
       setState(() => _error = '请先填写歌曲名称。');
@@ -405,8 +407,11 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       status: submit ? MusicSubmissionStatus.pendingNetwork : MusicSubmissionStatus.draft,
       reason: '',
     );
+    _saving = true;
+    var persisted = false;
     try {
       await MusicSubmissionStore.upsert(item);
+      persisted = true;
       await _cleanupEditorAttachments(keep: {
         if (item.audioStorageId.isNotEmpty) item.audioStorageId,
         if (item.coverStorageId.isNotEmpty) item.coverStorageId,
@@ -427,7 +432,20 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
           : '音乐作品及音频已保存到本机草稿箱。'),
       ));
     } catch (error) {
+      try {
+        await _cleanupEditorAttachments(keep: persisted
+            ? {
+                if (item.audioStorageId.isNotEmpty) item.audioStorageId,
+                if (item.coverStorageId.isNotEmpty) item.coverStorageId,
+                if (item.projectStorageId.isNotEmpty) item.projectStorageId,
+              }
+            : const <String>{});
+      } catch (_) {
+        // Keep the original save error; remaining tracked files can be retried on dispose.
+      }
       if (mounted) setState(() => _error = '保存失败：$error');
+    } finally {
+      _saving = false;
     }
   }
 
@@ -521,6 +539,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   }
 
   Future<void> _delete(LocalMusicSubmission item) async {
+    if (_saving) return;
     if (_previewingId == item.id) {
       await _previewPlayer.stop();
       if (mounted) setState(() => _previewingId = null);
@@ -583,7 +602,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     _description.dispose();
     _lyrics.dispose();
     unawaited(_previewPlayer.dispose());
-    unawaited(_cleanupEditorAttachments());
+    if (!_saving) unawaited(_cleanupEditorAttachments());
     super.dispose();
   }
 

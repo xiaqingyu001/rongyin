@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'rongyin_expression_picker.dart';
+import '../visual/rongyin_modal.dart';
+import '../visual/visual_settings_controller.dart';
 
 /// 私信交互预览。所有消息只存在当前页面内存中，不会发送给其他用户。
 class PrivateMessagesPreviewPage extends StatefulWidget {
-  const PrivateMessagesPreviewPage({super.key});
+  const PrivateMessagesPreviewPage({this.settings, super.key});
+
+  final VisualSettingsController? settings;
 
   @override
   State<PrivateMessagesPreviewPage> createState() => _PrivateMessagesPreviewPageState();
@@ -28,6 +32,15 @@ class _PrivateMessagesPreviewPageState extends State<PrivateMessagesPreviewPage>
       ],
     ),
   ];
+
+  Future<T?> _showPreviewDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
+      context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
 
   void _openConversation(_PreviewConversation conversation) {
     Navigator.of(context).push(
@@ -177,8 +190,7 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
         actions: [
           IconButton(
             tooltip: '会话信息',
-            onPressed: () => showDialog<void>(
-              context: context,
+            onPressed: () => _showPreviewDialog<void>(
               builder: (context) => AlertDialog(
                 title: const Text('会话信息'),
                 content: const Text('这是用于体验界面布局的示例会话，不对应真实用户。'),

@@ -21,6 +21,7 @@ void main() {
     await tester.tap(find.byTooltip('绒表情'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(BackdropFilter), findsOneWidget);
     expect(find.text('绒表情'), findsOneWidget);
     expect(find.text('绒音 Emoji'), findsOneWidget);
     expect(find.text('颜文字'), findsOneWidget);

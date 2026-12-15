@@ -119,15 +119,20 @@ class _MusicHomePageState extends State<MusicHomePage> {
         ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
       final rawPlaylists = prefs.getString(_playlistsKey);
       if (rawPlaylists != null) {
-        final decodedPlaylists = jsonDecode(rawPlaylists);
-        if (decodedPlaylists is List) {
-          _playlists
-            ..clear()
-            ..addAll(decodedPlaylists
-                .map(_sanitizePlaylist)
-                .whereType<Map<String, dynamic>>());
-        } else {
-          _error = '部分歌单数据格式异常，已跳过无法读取的内容。';
+        try {
+          final decodedPlaylists = jsonDecode(rawPlaylists);
+          if (decodedPlaylists is List) {
+            _playlists
+              ..clear()
+              ..addAll(decodedPlaylists
+                  .map(_sanitizePlaylist)
+                  .whereType<Map<String, dynamic>>());
+          } else {
+            _error = '歌单数据格式异常，已跳过无法读取的内容。';
+          }
+        } catch (error) {
+          _playlists.clear();
+          _error = '歌单数据损坏，已保留其他音乐库数据：$error';
         }
       }
       final rawHistory = prefs.getStringList(_historyKey) ?? const [];

@@ -407,6 +407,11 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     );
     try {
       await MusicSubmissionStore.upsert(item);
+      await _cleanupEditorAttachments(keep: {
+        if (item.audioStorageId.isNotEmpty) item.audioStorageId,
+        if (item.coverStorageId.isNotEmpty) item.coverStorageId,
+        if (item.projectStorageId.isNotEmpty) item.projectStorageId,
+      });
       if (old != null) {
         if (old.audioStorageId.isNotEmpty && old.audioStorageId != item.audioStorageId) await removeAudioFile(old.audioStorageId, old.audioLocation);
         if (old.coverStorageId.isNotEmpty && old.coverStorageId != item.coverStorageId) await removeAudioFile(old.coverStorageId, old.coverLocation);
@@ -414,11 +419,6 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       }
       await _reload();
       if (!mounted) return;
-      await _cleanupEditorAttachments(keep: {
-        if (item.audioStorageId.isNotEmpty) item.audioStorageId,
-        if (item.coverStorageId.isNotEmpty) item.coverStorageId,
-        if (item.projectStorageId.isNotEmpty) item.projectStorageId,
-      });
       await _clearEditor(cleanupAttachments: false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(submit

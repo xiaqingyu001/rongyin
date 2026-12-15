@@ -601,11 +601,14 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
         ]),
         const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: _loaded ? _submitCurrentProject : null,
+          onPressed: _loaded && !_rendering && !_isPlaying ? _submitCurrentProject : null,
           icon: const Icon(Icons.send_outlined),
-          label: const Text('将当前工程加入音乐投稿'),
+          label: const Text('生成试听音频并加入投稿'),
         )),
-        const SizedBox(height: 8),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 8),
+          child: Text('会把当前工程与鼓机、旋律混合生成的 WAV 试听音频一起附加到投稿草稿。'),
+        ),
         Row(children: [
           Expanded(child: OutlinedButton.icon(onPressed: _loaded ? _importProjectJson : null, icon: const Icon(Icons.file_open_outlined), label: const Text('导入工程 JSON'))),
           const SizedBox(width: 10),

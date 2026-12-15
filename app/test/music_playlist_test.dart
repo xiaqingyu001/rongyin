@@ -228,4 +228,34 @@ void main() {
     expect(find.text('关闭'), findsOneWidget);
   });
 
+
+  testWidgets('malformed playlist entries are skipped without breaking valid playlists',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.playlists.v1': jsonEncode([
+        {
+          'id': 'valid-playlist',
+          'name': '正常歌单',
+          'trackIds': ['track-1', '', 42, 'track-1'],
+        },
+        {'id': 'missing-name', 'trackIds': <String>[]},
+        {'name': '缺少编号', 'trackIds': <String>[]},
+        {'id': 'bad-tracks', 'name': '异常歌曲列表', 'trackIds': 'not-a-list'},
+        'not-a-playlist-object',
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await scrollUntilVisible(tester, find.text('正常歌单'));
+    expect(find.text('正常歌单'), findsOneWidget);
+    expect(find.text('缺少编号'), findsNothing);
+    expect(find.text('异常歌曲列表'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+
+    await tester.tap(find.text('正常歌单'));
+    await tester.pumpAndSettle();
+    expect(find.text('这个歌单还没有歌曲。'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
 }

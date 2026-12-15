@@ -241,6 +241,7 @@ class _RongYinExpressionSheet extends StatefulWidget {
 class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
   Future<T?> _showStickerDialog<T>({required WidgetBuilder builder}) {
     return showRongYinDialog<T>(
+      context: context,
       builder: builder,
       maskEnabled: widget.settings?.maskEnabled ?? true,
       maskOpacity: widget.settings?.maskOpacity ?? 0.48,

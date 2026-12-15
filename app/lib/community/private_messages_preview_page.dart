@@ -33,19 +33,10 @@ class _PrivateMessagesPreviewPageState extends State<PrivateMessagesPreviewPage>
     ),
   ];
 
-  Future<T?> _showPreviewDialog<T>({required WidgetBuilder builder}) {
-    return showRongYinDialog<T>(
-      context: context,
-      builder: builder,
-      maskEnabled: widget.settings?.maskEnabled ?? true,
-      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
-    );
-  }
-
   void _openConversation(_PreviewConversation conversation) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => _PreviewChatPage(conversation: conversation),
+        builder: (_) => _PreviewChatPage(conversation: conversation, settings: widget.settings),
       ),
     );
   }
@@ -150,8 +141,9 @@ class _PreviewMessage {
 }
 
 class _PreviewChatPage extends StatefulWidget {
-  const _PreviewChatPage({required this.conversation});
+  const _PreviewChatPage({required this.conversation, required this.settings});
   final _PreviewConversation conversation;
+  final VisualSettingsController? settings;
 
   @override
   State<_PreviewChatPage> createState() => _PreviewChatPageState();
@@ -159,6 +151,15 @@ class _PreviewChatPage extends StatefulWidget {
 
 class _PreviewChatPageState extends State<_PreviewChatPage> {
   final TextEditingController _controller = TextEditingController();
+
+  Future<T?> _showPreviewDialog<T>({required WidgetBuilder builder}) {
+    return showRongYinDialog<T>(
+      context: context,
+      builder: builder,
+      maskEnabled: widget.settings?.maskEnabled ?? true,
+      maskOpacity: widget.settings?.maskOpacity ?? 0.48,
+    );
+  }
 
   void _send(String value) {
     final text = value.trim();

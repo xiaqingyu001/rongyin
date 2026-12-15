@@ -258,4 +258,28 @@ void main() {
     expect(find.byType(ErrorWidget), findsNothing);
   });
 
+
+  testWidgets('corrupted playlist JSON does not block other music library data',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'track-still-loads',
+          'name': '仍可读取的歌曲',
+          'location': '/music/still-loads.mp3',
+          'size': 512,
+          'importedAt': 1,
+        },
+      ]),
+      'rongyin.music.playlists.v1': '{broken-json',
+      'rongyin.music.history.v1': <String>['track-still-loads'],
+    });
+    await openMusicPage(tester);
+
+    await scrollUntilVisible(tester, find.text('仍可读取的歌曲'));
+    expect(find.text('仍可读取的歌曲'), findsOneWidget);
+    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
 }

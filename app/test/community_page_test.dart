@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/community/community_page.dart';
+import 'package:rongyin_app/community/community_submission_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -25,18 +28,17 @@ void main() {
     expect(find.text('绒音社区'), findsOneWidget);
     expect(find.textContaining('本地预览阶段'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '测试一条社区动态');
-    await tester.tap(find.text('发布'));
+    await tester.enterText(find.byType(TextField), '测试一条社区投稿');
+    await tester.tap(find.text('提交审核'));
     await tester.pumpAndSettle();
 
-    expect(find.text('测试一条社区动态'), findsOneWidget);
-    expect(find.text('本机用户'), findsOneWidget);
+    expect(find.byType(TextField).first, findsOneWidget);
+    expect((tester.widget<TextField>(find.byType(TextField).first).controller!).text, isEmpty);
 
-    final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getString('rongyin.community.local_posts.v1'),
-      contains('测试一条社区动态'),
-    );
+    final submissions = await CommunitySubmissionStore.load();
+    expect(submissions, hasLength(1));
+    expect(submissions.single.content, '测试一条社区投稿');
+    expect(submissions.single.status, LocalSubmissionStatus.pendingNetwork);
   });
 
   testWidgets('community detail supports comment create/delete and post deletion', (tester) async {
@@ -45,15 +47,25 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    SharedPreferences.setMockInitialValues({
+      'rongyin.community.local_posts.v1': jsonEncode([
+        {
+          'id': 'test-post',
+          'content': '互动测试动态',
+          'createdAt': 1000,
+          'likes': 0,
+          'liked': false,
+          'comments': <String>[],
+        },
+      ]),
+    });
+
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: CommunityPage())),
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), '互动测试动态');
-    await tester.tap(find.text('发布'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('互动测试动态'), findsOneWidget);
     await tester.tap(find.text('喜欢 0'));
     await tester.pumpAndSettle();
     expect(find.text('喜欢 1'), findsOneWidget);

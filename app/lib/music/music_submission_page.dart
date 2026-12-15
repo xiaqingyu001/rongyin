@@ -1,8 +1,6 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -205,6 +203,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   bool _picking = false;
   final AudioPlayer _previewPlayer = AudioPlayer();
   String? _previewingId;
+  final Map<String, String> _editorOwnedAttachments = {};
   String _rights = '原创';
   String? _editingId;
   String? _audioName;
@@ -246,6 +245,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
         await removeAudioFile(id, location);
         return;
       }
+      _editorOwnedAttachments[id] = location;
       setState(() {
         _audioName = name;
         _audioLocation = location;
@@ -270,6 +270,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       final name = 'rongyin-creator-project.rongyin.json';
       final location = await saveAudioFile(id: id, name: name, bytes: bytes);
       if (!mounted) { await removeAudioFile(id, location); return; }
+      _editorOwnedAttachments[id] = location;
       setState(() {
         _projectName = name;
         _projectLocation = location;
@@ -321,7 +322,11 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
         sourcePath: file.path,
         bytes: file.bytes,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        await removeAudioFile(storageId, location);
+        return;
+      }
+      _editorOwnedAttachments[storageId] = location;
       setState(() {
         _audioName = file.name;
         _audioLocation = location;
@@ -343,7 +348,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       if (file.size <= 0 || file.size > 10 * 1024 * 1024) throw StateError('封面图片需大于 0 且不超过 10 MB。');
       final storageId = 'submission_cover_' + DateTime.now().microsecondsSinceEpoch.toString();
       final location = await saveAudioFile(id: storageId, name: file.name, sourcePath: file.path, bytes: file.bytes);
-      if (!mounted) return;
+      if (!mounted) { await removeAudioFile(storageId, location); return; }
+      _editorOwnedAttachments[storageId] = location;
       setState(() { _coverName = file.name; _coverLocation = location; _coverStorageId = storageId; _coverSize = file.size; _error = null; });
     } catch (error) { if (mounted) setState(() => _error = '封面读取失败：$error'); }
   }
@@ -360,7 +366,8 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       if (decoded is! Map || decoded['format'] != 'rongyin-creator-project') throw StateError('这不是绒音创作工作台导出的工程文件。');
       final storageId = 'submission_project_' + DateTime.now().microsecondsSinceEpoch.toString();
       final location = await saveAudioFile(id: storageId, name: file.name, bytes: bytes);
-      if (!mounted) return;
+      if (!mounted) { await removeAudioFile(storageId, location); return; }
+      _editorOwnedAttachments[storageId] = location;
       setState(() { _projectName = file.name; _projectLocation = location; _projectStorageId = storageId; _projectSize = file.size; _error = null; });
     } catch (error) { if (mounted) setState(() => _error = '工程文件读取失败：$error'); }
   }
@@ -407,7 +414,12 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       }
       await _reload();
       if (!mounted) return;
-      _clearEditor();
+      await _cleanupEditorAttachments(keep: {
+        if (item.audioStorageId.isNotEmpty) item.audioStorageId,
+        if (item.coverStorageId.isNotEmpty) item.coverStorageId,
+        if (item.projectStorageId.isNotEmpty) item.projectStorageId,
+      });
+      await _clearEditor(cleanupAttachments: false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(submit
           ? '已加入待联网提交队列；音频尚未上传服务器，也未开始真实审核。'
@@ -418,7 +430,9 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     }
   }
 
-  void _edit(LocalMusicSubmission item) {
+  Future<void> _edit(LocalMusicSubmission item) async {
+    await _cleanupEditorAttachments();
+    if (!mounted) return;
     setState(() {
       _editingId = item.id;
       _title.text = item.title;
@@ -461,6 +475,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     }
     if (storageId != null && storageId.isNotEmpty && storageId != originalStorageId) {
       await removeAudioFile(storageId, location ?? '');
+      _editorOwnedAttachments.remove(storageId);
     }
     if (!mounted) return;
     setState(() {
@@ -474,7 +489,19 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     });
   }
 
-  void _clearEditor() {
+  Future<void> _cleanupEditorAttachments({Set<String> keep = const <String>{}}) async {
+    final entries = _editorOwnedAttachments.entries.toList(growable: false);
+    for (final entry in entries) {
+      if (!keep.contains(entry.key)) {
+        await removeAudioFile(entry.key, entry.value);
+      }
+      _editorOwnedAttachments.remove(entry.key);
+    }
+  }
+
+  Future<void> _clearEditor({bool cleanupAttachments = true}) async {
+    if (cleanupAttachments) await _cleanupEditorAttachments();
+    if (!mounted) return;
     setState(() {
       _editingId = null;
       _title.clear();
@@ -493,11 +520,15 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   }
 
   Future<void> _delete(LocalMusicSubmission item) async {
+    if (_previewingId == item.id) {
+      await _previewPlayer.stop();
+      if (mounted) setState(() => _previewingId = null);
+    }
+    if (_editingId == item.id) await _clearEditor();
     await MusicSubmissionStore.remove(item.id);
     if (item.audioStorageId.isNotEmpty) await removeAudioFile(item.audioStorageId, item.audioLocation);
     if (item.coverStorageId.isNotEmpty) await removeAudioFile(item.coverStorageId, item.coverLocation);
     if (item.projectStorageId.isNotEmpty) await removeAudioFile(item.projectStorageId, item.projectLocation);
-    if (_editingId == item.id) _clearEditor();
     await _reload();
   }
 
@@ -551,6 +582,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     _description.dispose();
     _lyrics.dispose();
     unawaited(_previewPlayer.dispose());
+    unawaited(_cleanupEditorAttachments());
     super.dispose();
   }
 
@@ -656,7 +688,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                       icon: const Icon(Icons.send_outlined),
                       label: const Text('提交审核'),
                     ),
-                    if (_editingId != null) TextButton(onPressed: _clearEditor, child: const Text('取消编辑')),
+                    if (_editingId != null) TextButton(onPressed: () { _clearEditor(); }, child: const Text('取消编辑')),
                   ]),
                   const SizedBox(height: 8),
                   Text('本地阶段会把音频复制到绒音应用私有目录。提交后只进入待联网队列，不会公开，也不代表已经开始审核。',
@@ -730,7 +762,6 @@ class _MusicSubmissionTile extends StatelessWidget {
         ),
         isThreeLine: true,
         trailing: Wrap(
-          mainAxisSize: MainAxisSize.min,
           spacing: 0,
           children: [
             if (onPreview != null)

@@ -420,6 +420,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
       await _reload();
       if (!mounted) return;
       await _clearEditor(cleanupAttachments: false);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(submit
           ? '已加入待联网提交队列；音频尚未上传服务器，也未开始真实审核。'

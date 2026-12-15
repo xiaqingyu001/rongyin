@@ -161,13 +161,65 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   Future<void> _submitCurrentProject() async {
-    if (!_loaded) return;
+    if (!_loaded || _rendering || _isPlaying) return;
     _saveTimer?.cancel();
     await _enqueueProjectSave(showMessage: false);
     if (!mounted) return;
-    await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => MusicSubmissionPage(initialProjectData: _projectJsonData()),
-    ));
+    try {
+      final previewBytes = _renderSubmissionWav();
+      await Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => MusicSubmissionPage(
+          initialProjectData: _projectJsonData(),
+          initialAudioBytes: previewBytes,
+          initialAudioName: 'rongyin-creator-preview.wav',
+        ),
+      ));
+    } catch (error) {
+      if (mounted) setState(() => _error = '生成投稿试听音频失败：$error');
+    }
+  }
+
+  Uint8List _renderSubmissionWav() {
+    final drumWav = _renderWav(drums: true);
+    final pianoWav = _renderWav(drums: false);
+    if (drumWav.length < 44 || pianoWav.length < 44) {
+      throw StateError('试听音频数据不完整。');
+    }
+    final drumData = ByteData.sublistView(drumWav, 44);
+    final pianoData = ByteData.sublistView(pianoWav, 44);
+    final drumSamples = drumData.lengthInBytes ~/ 2;
+    final pianoSamples = pianoData.lengthInBytes ~/ 2;
+    final sampleCount = math.max(drumSamples, pianoSamples);
+    final pcm = ByteData(sampleCount * 2);
+    for (var i = 0; i < sampleCount; i++) {
+      final drum = i < drumSamples ? drumData.getInt16(i * 2, Endian.little) / 32768.0 : 0.0;
+      final piano = i < pianoSamples ? pianoData.getInt16(i * 2, Endian.little) / 32768.0 : 0.0;
+      final mixed = ((drum * .68) + (piano * .68)).clamp(-1.0, 1.0);
+      pcm.setInt16(i * 2, (mixed * 32767).round(), Endian.little);
+    }
+    final header = ByteData(44);
+    void ascii(int offset, String value) {
+      for (var i = 0; i < value.length; i++) {
+        header.setUint8(offset + i, value.codeUnitAt(i));
+      }
+    }
+    ascii(0, 'RIFF');
+    header.setUint32(4, 36 + pcm.lengthInBytes, Endian.little);
+    ascii(8, 'WAVE');
+    ascii(12, 'fmt ');
+    header.setUint32(16, 16, Endian.little);
+    header.setUint16(20, 1, Endian.little);
+    header.setUint16(22, 1, Endian.little);
+    header.setUint32(24, 22050, Endian.little);
+    header.setUint32(28, 44100, Endian.little);
+    header.setUint16(32, 2, Endian.little);
+    header.setUint16(34, 16, Endian.little);
+    ascii(36, 'data');
+    header.setUint32(40, pcm.lengthInBytes, Endian.little);
+    return Uint8List.fromList([
+      ...header.buffer.asUint8List(),
+      ...pcm.buffer.asUint8List(),
+    ]);
   }
 
   Future<void> _exportProjectJson() async {

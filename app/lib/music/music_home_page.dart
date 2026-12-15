@@ -119,11 +119,16 @@ class _MusicHomePageState extends State<MusicHomePage> {
         ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
       final rawPlaylists = prefs.getString(_playlistsKey);
       if (rawPlaylists != null) {
-        _playlists
-          ..clear()
-          ..addAll((jsonDecode(rawPlaylists) as List<dynamic>).map(
-            (item) => Map<String, dynamic>.from(item as Map),
-          ));
+        final decodedPlaylists = jsonDecode(rawPlaylists);
+        if (decodedPlaylists is List) {
+          _playlists
+            ..clear()
+            ..addAll(decodedPlaylists
+                .map(_sanitizePlaylist)
+                .whereType<Map<String, dynamic>>());
+        } else {
+          _error = '部分歌单数据格式异常，已跳过无法读取的内容。';
+        }
       }
       final rawHistory = prefs.getStringList(_historyKey) ?? const [];
       _history
@@ -133,6 +138,32 @@ class _MusicHomePageState extends State<MusicHomePage> {
       _error = '本地音乐库读取失败：$error';
     }
     if (mounted) setState(() => _loaded = true);
+  }
+
+  Map<String, dynamic>? _sanitizePlaylist(dynamic value) {
+    if (value is! Map) return null;
+    final rawId = value['id'];
+    final rawName = value['name'];
+    if (rawId is! String || rawId.trim().isEmpty ||
+        rawName is! String || rawName.trim().isEmpty) {
+      return null;
+    }
+
+    final rawTrackIds = value['trackIds'];
+    final trackIds = <String>[];
+    if (rawTrackIds is List) {
+      for (final id in rawTrackIds) {
+        if (id is String && id.trim().isNotEmpty && !trackIds.contains(id)) {
+          trackIds.add(id);
+        }
+      }
+    }
+
+    return <String, dynamic>{
+      'id': rawId.trim(),
+      'name': rawName.trim(),
+      'trackIds': trackIds,
+    };
   }
 
   Future<void> _saveLibrary() async {

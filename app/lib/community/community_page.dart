@@ -487,8 +487,7 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   }
 
   Future<void> _deletePost() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await _showCommunityDialog<bool>(
       builder: (dialogContext) => AlertDialog(
         title: const Text('删除这条动态？'),
         content: const Text('删除后，这条本地动态及其评论将从本机移除。'),

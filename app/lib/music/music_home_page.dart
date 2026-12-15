@@ -137,11 +137,18 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   Future<void> _saveLibrary() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        _tracksKey, jsonEncode(_tracks.map((track) => track.toJson()).toList()));
-    await prefs.setStringList(_favoritesKey, _favorites.toList());
-    await prefs.setString(_playlistsKey, jsonEncode(_playlists));
-    await prefs.setStringList(_historyKey, _history.take(100).toList());
+    final results = await Future.wait([
+      prefs.setString(
+        _tracksKey,
+        jsonEncode(_tracks.map((track) => track.toJson()).toList()),
+      ),
+      prefs.setStringList(_favoritesKey, _favorites.toList()),
+      prefs.setString(_playlistsKey, jsonEncode(_playlists)),
+      prefs.setStringList(_historyKey, _history.take(100).toList()),
+    ]);
+    if (results.any((saved) => !saved)) {
+      throw StateError('SharedPreferences rejected music library persistence');
+    }
   }
 
   Future<void> _savePlaylists(List<Map<String, dynamic>> playlists) async {
@@ -172,6 +179,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
       var imported = 0;
       var failed = 0;
+      final importedTracks = <MusicTrack>[];
       for (var index = 0; index < result.files.length; index++) {
         final file = result.files[index];
         final id = '${DateTime.now().microsecondsSinceEpoch}_$index';
@@ -182,19 +190,40 @@ class _MusicHomePageState extends State<MusicHomePage> {
             sourcePath: file.path,
             bytes: file.bytes,
           );
-          _tracks.add(MusicTrack(
+          final track = MusicTrack(
             id: id,
             name: file.name,
             location: location,
             size: file.size,
             importedAt: DateTime.now().millisecondsSinceEpoch,
-          ));
+          );
+          _tracks.add(track);
+          importedTracks.add(track);
           imported++;
         } catch (_) {
           failed++;
         }
       }
-      await _saveLibrary();
+      try {
+        await _saveLibrary();
+      } catch (_) {
+        _tracks.removeWhere(
+          (track) => importedTracks.any((added) => added.id == track.id),
+        );
+        for (final track in importedTracks) {
+          try {
+            await removeAudioFile(track.id, track.location);
+          } catch (cleanupError) {
+            debugPrint('Failed to roll back imported audio file: $cleanupError');
+          }
+        }
+        try {
+          await _saveLibrary();
+        } catch (rollbackError) {
+          debugPrint('Failed to roll back music library metadata: $rollbackError');
+        }
+        rethrow;
+      }
       if (mounted) {
         setState(() => _status = '导入完成：成功 $imported 首，失败 $failed 首。');
       }
@@ -278,10 +307,27 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _toggleFavorite(MusicTrack track) async {
+    final wasFavorite = _favorites.contains(track.id);
     setState(() {
-      if (!_favorites.add(track.id)) _favorites.remove(track.id);
+      if (wasFavorite) {
+        _favorites.remove(track.id);
+      } else {
+        _favorites.add(track.id);
+      }
     });
-    await _saveLibrary();
+    try {
+      await _saveLibrary();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (wasFavorite) {
+          _favorites.add(track.id);
+        } else {
+          _favorites.remove(track.id);
+        }
+        _error = '收藏状态保存失败：$error';
+      });
+    }
   }
 
   Future<void> _deleteTrack(MusicTrack track) async {

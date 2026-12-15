@@ -322,12 +322,18 @@ class _MusicHomePageState extends State<MusicHomePage> {
       if (_visibleTracks.isNotEmpty) await _play(_visibleTracks.first);
       return;
     }
-    if (_player.playing) {
-      await _player.pause();
-    } else {
-      await _player.play();
+    try {
+      if (_player.playing) {
+        await _player.pause();
+      } else {
+        await _player.play();
+      }
+      if (mounted) setState(() => _error = null);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = '播放控制失败：$error');
+      }
     }
-    if (mounted) setState(() {});
   }
 
   Future<void> _playNext() async {

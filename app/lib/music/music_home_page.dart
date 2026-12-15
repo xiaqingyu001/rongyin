@@ -206,11 +206,13 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _play(MusicTrack track) async {
-    try {
+    if (mounted) {
       setState(() {
         _error = null;
         _playingId = track.id;
       });
+    }
+    try {
       if (kIsWeb) {
         await _player.setAudioSource(AudioSource.uri(
           Uri.parse(track.location),
@@ -223,13 +225,31 @@ class _MusicHomePageState extends State<MusicHomePage> {
         ));
       }
       await _player.play();
-      _history.remove(track.id);
-      _history.insert(0, track.id);
-      await _saveLibrary();
-      if (mounted) setState(() {});
     } catch (error) {
-      if (mounted) setState(() => _error = '播放失败：$error');
+      try {
+        await _player.stop();
+      } catch (_) {
+        // Keep the original playback error as the user-facing failure.
+      }
+      if (mounted) {
+        setState(() {
+          _playingId = null;
+          _error = '播放失败：$error';
+        });
+      }
+      return;
     }
+
+    _history.remove(track.id);
+    _history.insert(0, track.id);
+    try {
+      await _saveLibrary();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = '歌曲已开始播放，但播放记录保存失败：$error');
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _togglePlayback() async {

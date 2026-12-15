@@ -317,7 +317,7 @@ class _RongYinShellState extends State<RongYinShell> {
   static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(settings: widget.settings),
-    const CommunityPage(),
+    CommunityPage(settings: widget.settings),
     const ActivityCalendarPage(),
     const CreatorWorkbenchPage(),
     const FeaturePage(

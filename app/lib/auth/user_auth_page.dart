@@ -32,6 +32,16 @@ class _UserAuthPageState extends State<UserAuthPage> {
   void initState() {
     super.initState();
     _authService = UserAuthService();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final profile = await _authService.restoreProfile();
+      if (mounted && profile != null) setState(() => _profile = profile);
+    } on UserAuthException catch (error) {
+      if (mounted) setState(() => _message = error.message);
+    }
   }
 
   @override

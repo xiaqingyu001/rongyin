@@ -191,7 +191,7 @@ void main() {
     expect(find.text('登录'), findsWidgets);
     expect(find.text('注册'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('关闭登录页面'));
+    await tester.tap(find.byTooltip('关闭账号页面'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('让音乐，自由生长。'), findsOneWidget);

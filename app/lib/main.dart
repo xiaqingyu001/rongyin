@@ -350,12 +350,12 @@ class _RongYinShellState extends State<RongYinShell> {
     if (index == 5 && selectedIndex != 5) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
-      _showAccountPage = index == 4;
+      _showAccountPage = index == 5;
     });
   }
 
   void _closeAccountPage() {
-    final target = _returnIndex.clamp(0, 3);
+    final target = _returnIndex.clamp(0, 4);
     setState(() {
       _showAccountPage = false;
       selectedIndex = target;

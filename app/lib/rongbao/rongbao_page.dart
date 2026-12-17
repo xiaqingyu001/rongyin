@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'rongbao_tts_service.dart';
+
 enum RongbaoVoiceGender { male, female }
 
 class RongbaoVoiceProfile {
@@ -82,10 +84,12 @@ class RongbaoPage extends StatefulWidget {
 
 class _RongbaoPageState extends State<RongbaoPage> {
   final _settings = RongbaoVoiceSettings();
+  final _ttsService = RongbaoTtsService();
   String _voiceId = 'male_young';
   double _rate = 1.0;
   bool _autoSpeak = false;
   bool _loading = true;
+  bool _previewing = false;
 
   @override
   void initState() {
@@ -121,6 +125,30 @@ class _RongbaoPageState extends State<RongbaoPage> {
   Future<void> _setAutoSpeak(bool value) async {
     setState(() => _autoSpeak = value);
     await _settings.saveAutoSpeak(value);
+  }
+
+  Future<void> _previewVoice() async {
+    if (_previewing) {
+      await _ttsService.stop();
+      if (mounted) setState(() => _previewing = false);
+      return;
+    }
+    setState(() => _previewing = true);
+    try {
+      await _ttsService.speak(
+        text: '诶！你来啦！我是绒宝！今天也要一起探索新东西吗？有什么想做的，尽管告诉我吧！',
+        voiceId: _voiceId,
+        rate: _rate,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('暂时无法试听：$error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
   }
 
   @override
@@ -171,6 +199,29 @@ class _RongbaoPageState extends State<RongbaoPage> {
           _voiceGroup(context, '男声', RongbaoVoiceGender.male),
           const SizedBox(height: 12),
           _voiceGroup(context, '女声', RongbaoVoiceGender.female),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('试听当前声线', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '使用设备本地语音引擎，不需要账号、云端 API 或网络。不同手机安装的语音包不同，实际音色会有差异；这里的声线预设主要调整音高与语速。',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _previewVoice,
+                    icon: Icon(_previewing ? Icons.stop : Icons.play_arrow_rounded),
+                    label: Text(_previewing ? '停止试听' : '试听「${selected.name}」'),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 18),
           Card(
             child: Padding(
@@ -219,7 +270,7 @@ class _RongbaoPageState extends State<RongbaoPage> {
               const Icon(Icons.info_outline, size: 19),
               const SizedBox(width: 10),
               Expanded(child: Text(
-                '当前阶段已完成声线目录与本地偏好设置；语音合成服务尚未接入，因此现在还不能试听或实际朗读。登录页欢迎语也会在引擎接入后再启用。',
+                '当前已接入设备本地 TTS 试听。自动朗读还需要等绒宝对话模块接入后才能生效；登录页欢迎语也会在后续阶段启用。',
                 style: theme.textTheme.bodySmall,
               )),
             ]),

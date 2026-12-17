@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongbao_chat_page.dart';
@@ -213,15 +213,23 @@ class _VoiceSettingsUnavailablePageState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            for (final voice in voices)
-              RadioListTile<String>(
-                value: voice.id,
-                groupValue: _voiceId,
-                onChanged: (_) => _selectVoice(voice),
-                title: Text(voice.name),
-                subtitle: Text(voice.description),
-                dense: true,
+            RadioGroup<String>(
+              groupValue: _voiceId,
+              onChanged: (value) {
+                if (value != null) _selectVoice(RongbaoVoiceProfile.byId(value));
+              },
+              child: Column(
+                children: [
+                  for (final voice in voices)
+                    RadioListTile<String>(
+                      value: voice.id,
+                      title: Text(voice.name),
+                      subtitle: Text(voice.description),
+                      dense: true,
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),

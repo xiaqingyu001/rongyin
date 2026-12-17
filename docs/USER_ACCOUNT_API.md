@@ -27,7 +27,7 @@
 }
 ```
 
-成功返回 `201`，返回服务端创建的用户公开资料和会话凭据。用户名必须唯一。不得接受客户端传入的 user_id、role、level、verified_badges 或 account_status。
+成功返回 `201`，响应结构：`{"user": {公开资料字段}, "access_token": "短期访问令牌", "refresh_token": "高熵刷新令牌", "expires_in": 900}`。用户名必须唯一。不得接受客户端传入的 user_id、role、level、verified_badges 或 account_status。
 
 ### 登录
 
@@ -42,9 +42,9 @@
 }
 ```
 
-成功返回 `200`。对不存在的用户名和错误密码返回相同的通用错误，避免账号枚举。
+成功返回 `200`，响应结构与注册接口相同。对不存在的用户名和错误密码返回相同的通用错误，避免账号枚举。
 
-### 获取当前用户
+### 刷新会话\n\n`POST /api/v1/auth/refresh`\n\n请求：`{"refresh_token": "当前刷新令牌"}`。成功返回新的 `access_token`、新的 `refresh_token` 和 `expires_in`；旧刷新令牌立即失效。重复使用旧刷新令牌应撤销该令牌所属的令牌族并记录安全事件。\n\n### 获取当前用户
 
 `GET /api/v1/users/me`
 
@@ -60,7 +60,7 @@
 
 `POST /api/v1/auth/logout`
 
-撤销当前会话的刷新凭据。客户端同时清除本地会话。
+撤销当前会话的刷新凭据。请求体携带当前 `refresh_token`，客户端同时清除本地会话。
 
 ## 3. 公开用户资料结构
 

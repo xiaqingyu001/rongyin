@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'rongbao_chat_service.dart';
+import 'rongbao_memory_page.dart';
+import 'rongbao_memory_service.dart';
 
 class RongbaoChatPage extends StatefulWidget {
   const RongbaoChatPage({super.key});
@@ -11,6 +13,7 @@ class RongbaoChatPage extends StatefulWidget {
 
 class _RongbaoChatPageState extends State<RongbaoChatPage> {
   final _historyStore = RongbaoChatHistory();
+  final _memoryStore = RongbaoMemoryStore();
   final _provider = RongbaoHttpProvider.fromEnvironment();
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
@@ -84,9 +87,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     _scrollToBottom();
 
     try {
+      final memories = await _memoryStore.load();
       final reply = await _provider.generateReply(
         history: _messages,
-        systemPrompt: RongbaoPersonality.systemPrompt,
+        systemPrompt: RongbaoPersonality.systemPrompt +
+            _memoryStore.buildPromptContext(memories),
       );
       if (!mounted) return;
       final assistantMessage = RongbaoMessage(
@@ -158,6 +163,17 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                     Text('绒音智能助手', style: TextStyle(fontSize: 12)),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: '管理长期记忆',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const RongbaoMemoryPage(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.psychology_outlined),
               ),
               IconButton(
                 tooltip: '清空聊天记录',

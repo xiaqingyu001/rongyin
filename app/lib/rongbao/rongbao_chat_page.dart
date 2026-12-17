@@ -1,0 +1,342 @@
+import 'package:flutter/material.dart';
+
+import 'rongbao_chat_service.dart';
+
+class RongbaoChatPage extends StatefulWidget {
+  const RongbaoChatPage({super.key});
+
+  @override
+  State<RongbaoChatPage> createState() => _RongbaoChatPageState();
+}
+
+class _RongbaoChatPageState extends State<RongbaoChatPage> {
+  final _historyStore = RongbaoChatHistory();
+  final _provider = RongbaoHttpProvider.fromEnvironment();
+  final _inputController = TextEditingController();
+  final _scrollController = ScrollController();
+
+  List<RongbaoMessage> _messages = [];
+  bool _loading = true;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _scrollController.dispose();
+    _provider.close();
+    super.dispose();
+  }
+
+  Future<void> _loadHistory() async {
+    final history = await _historyStore.load();
+    if (!mounted) return;
+    setState(() {
+      _messages = history;
+      _loading = false;
+    });
+    _scrollToBottom();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _send() async {
+    final text = _inputController.text.trim();
+    if (text.isEmpty || _sending) return;
+
+    if (!_provider.isConfigured) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('绒宝的模型服务尚未接入，现在还不能发送消息。'),
+        ),
+      );
+      return;
+    }
+
+    final userMessage = RongbaoMessage(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      role: RongbaoMessageRole.user,
+      content: text,
+      createdAt: DateTime.now(),
+    );
+
+    setState(() {
+      _messages = [..._messages, userMessage];
+      _sending = true;
+    });
+    _inputController.clear();
+    await _historyStore.save(_messages);
+    _scrollToBottom();
+
+    try {
+      final reply = await _provider.generateReply(
+        history: _messages,
+        systemPrompt: RongbaoPersonality.systemPrompt,
+      );
+      if (!mounted) return;
+      final assistantMessage = RongbaoMessage(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        role: RongbaoMessageRole.assistant,
+        content: reply,
+        createdAt: DateTime.now(),
+      );
+      setState(() => _messages = [..._messages, assistantMessage]);
+      await _historyStore.save(_messages);
+      _scrollToBottom();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('绒宝暂时没有回应：$error')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _clearHistory() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清空聊天记录？'),
+        content: const Text('这会删除本机保存的绒宝聊天记录，无法撤销。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('清空'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _historyStore.clear();
+    if (mounted) setState(() => _messages = []);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.auto_awesome, color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('绒宝', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    Text('绒音智能助手', style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: '清空聊天记录',
+                onPressed: _messages.isEmpty ? null : _clearHistory,
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+        ),
+        _connectionBanner(colors),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _messages.isEmpty
+                  ? _welcome(colors)
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                      itemCount: _messages.length + (_sending ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (_sending && index == _messages.length) {
+                          return const _TypingIndicator();
+                        }
+                        return _MessageBubble(message: _messages[index]);
+                      },
+                    ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inputController,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.newline,
+                    decoration: const InputDecoration(
+                      hintText: '和绒宝说点什么……',
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(22)),
+                      ),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: '发送',
+                  onPressed: _provider.isConfigured && !_sending ? _send : null,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _connectionBanner(ColorScheme colors) {
+    final configured = _provider.isConfigured;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            configured ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+            size: 18,
+            color: configured ? colors.primary : colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              configured
+                  ? '模型网关已配置 · 对话通过绒音服务端转发'
+                  : '模型尚未连接 · 当前聊天界面与本地记录已就绪',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _welcome(ColorScheme colors) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.pets, size: 54, color: colors.primary),
+            const SizedBox(height: 16),
+            const Text(
+              '你好，我是绒宝。',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _provider.isConfigured
+                  ? '今天想聊些什么？'
+                  : '我的聊天界面已经准备好了，模型服务接入后，就能正式和你对话。',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            if (!_provider.isConfigured)
+              const Text(
+                '目前不会用模拟回复冒充真实 AI，也不会把 API Key 放在客户端。',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.message});
+
+  final RongbaoMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final isUser = message.role == RongbaoMessageRole.user;
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 560),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: isUser ? colors.primaryContainer : colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: SelectableText(
+          message.content,
+          style: TextStyle(
+            color: isUser ? colors.onPrimaryContainer : colors.onSurface,
+            height: 1.45,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TypingIndicator extends StatelessWidget {
+  const _TypingIndicator();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: EdgeInsets.all(12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 9),
+            Text('绒宝正在思考……'),
+          ],
+        ),
+      ),
+    );
+  }
+}

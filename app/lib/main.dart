@@ -10,6 +10,7 @@ import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
 import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
+import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
 import 'visual/visual_settings_page.dart';
@@ -314,12 +315,13 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '绒宝', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(settings: widget.settings),
     CommunityPage(settings: widget.settings),
     const ActivityCalendarPage(),
     CreatorWorkbenchPage(settings: widget.settings),
+    const RongbaoPage(),
     const FeaturePage(
       icon: Icons.account_circle_outlined,
       title: '我的',
@@ -329,10 +331,10 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onDestinationSelected(int index) {
     if (index < 0 || index >= pages.length) return;
-    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
+    if (index == 5 && selectedIndex != 5) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
-      _showAccountPage = index == 4;
+      _showAccountPage = index == 5;
     });
     if (_pageController.hasClients) {
       _pageController.animateToPage(
@@ -345,7 +347,7 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onPageChanged(int index) {
     if (!mounted) return;
-    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
+    if (index == 5 && selectedIndex != 5) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
       _showAccountPage = index == 4;
@@ -397,6 +399,7 @@ class _RongYinShellState extends State<RongYinShell> {
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
               NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
               NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
+              NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '绒宝'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ];
             return Scaffold(

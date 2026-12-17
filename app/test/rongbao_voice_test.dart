@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/rongbao/rongbao_page.dart';
+import 'package:rongyin_app/rongbao/rongbao_tts_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,17 @@ void main() {
 
     test('falls back to the default voice for an unknown id', () {
       expect(RongbaoVoiceProfile.byId('not-found').id, 'male_young');
+    });
+  });
+
+  group('Rongbao local TTS presets', () {
+    test('uses a distinct pitch preset for the shota voice', () {
+      expect(RongbaoTtsService.pitchForVoice('male_shota'), 1.28);
+      expect(RongbaoTtsService.pitchForVoice('male_young'), 1.08);
+    });
+
+    test('falls back safely for an unknown voice id', () {
+      expect(RongbaoTtsService.pitchForVoice('unknown'), 1.08);
     });
   });
 

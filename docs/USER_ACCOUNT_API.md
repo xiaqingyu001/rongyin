@@ -44,7 +44,13 @@
 
 成功返回 `200`，响应结构与注册接口相同。对不存在的用户名和错误密码返回相同的通用错误，避免账号枚举。
 
-### 刷新会话\n\n`POST /api/v1/auth/refresh`\n\n请求：`{"refresh_token": "当前刷新令牌"}`。成功返回新的 `access_token`、新的 `refresh_token` 和 `expires_in`；旧刷新令牌立即失效。重复使用旧刷新令牌应撤销该令牌所属的令牌族并记录安全事件。\n\n### 获取当前用户
+### 刷新会话
+
+`POST /api/v1/auth/refresh`
+
+请求：`{"refresh_token": "当前刷新令牌"}`。成功返回新的 `access_token`、新的 `refresh_token` 和 `expires_in`；旧刷新令牌立即失效。重复使用旧刷新令牌应撤销该令牌所属的令牌族并记录安全事件。
+
+### 获取当前用户
 
 `GET /api/v1/users/me`
 

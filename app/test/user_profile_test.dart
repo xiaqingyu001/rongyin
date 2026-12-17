@@ -62,7 +62,7 @@ void main() {
         userId: 'u1',
         username: 'user_01',
         displayName: '用户',
-        bio: '字' * 161,
+        bio: ''.padRight(161, '字'),
         createdAt: createdAt,
         updatedAt: updatedAt,
       ),

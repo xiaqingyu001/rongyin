@@ -25,7 +25,9 @@ class TogetherPlaybackState {
       );
     }
     if (positionMs < 0 || serverTimestampMs < 0 || revision < 0) {
-      throw ArgumentError('Playback position, timestamp and revision must be non-negative.');
+      throw ArgumentError(
+        'Playback position, timestamp and revision must be non-negative.',
+      );
     }
     if (trackId != null && trackId!.trim().isEmpty) {
       throw ArgumentError.value(trackId, 'trackId', 'must be null or non-empty');
@@ -46,7 +48,9 @@ class TogetherPlaybackState {
   int positionAtServerTime(int serverNowMs) {
     if (!isPlaying || trackId == null) return positionMs;
     final elapsed = serverNowMs - serverTimestampMs;
-    return (positionMs + (elapsed < 0 ? 0 : elapsed)).clamp(0, 1 << 62);
+    return (positionMs + (elapsed < 0 ? 0 : elapsed))
+        .clamp(0, 1 << 62)
+        .toInt();
   }
 
   /// Older or duplicate snapshots must never overwrite a newer state.
@@ -94,7 +98,9 @@ class TogetherPlaybackState {
         revision: revision,
       );
     } on ArgumentError catch (error) {
-      throw FormatException('Invalid together-listening playback snapshot: $error');
+      throw FormatException(
+        'Invalid together-listening playback snapshot: $error',
+      );
     }
   }
 }

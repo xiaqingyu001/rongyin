@@ -143,15 +143,14 @@ class UserAuthService {
     final token = await _storage.read(key: _accessTokenKey);
     if (token == null || token.isEmpty) return null;
     try {
-      final response = await _client
-          .get(
-            _endpoint('/api/v1/users/me'),
-            headers: {'authorization': 'Bearer $token'},
-          )
-          .timeout(const Duration(seconds: 12));
+      var response = await _fetchCurrentUser(token);
       if (response.statusCode == 401) {
-        await _clearSession();
-        return null;
+        final refreshedToken = await _refreshSession();
+        if (refreshedToken == null) {
+          await _clearSession();
+          return null;
+        }
+        response = await _fetchCurrentUser(refreshedToken);
       }
       final data = _decodeResponse(response);
       final user = data['user'];
@@ -166,14 +165,51 @@ class UserAuthService {
     }
   }
 
+  Future<http.Response> _fetchCurrentUser(String token) => _client
+      .get(
+        _endpoint('/api/v1/users/me'),
+        headers: {'authorization': 'Bearer $token'},
+      )
+      .timeout(const Duration(seconds: 12));
+
+  Future<String?> _refreshSession() async {
+    final refreshToken = await _storage.read(key: _refreshTokenKey);
+    if (refreshToken == null || refreshToken.isEmpty) return null;
+    final response = await _client
+        .post(
+          _endpoint('/api/v1/auth/refresh'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({'refresh_token': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode == 401) return null;
+    final data = _decodeResponse(response);
+    final accessToken = data['access_token'];
+    final nextRefreshToken = data['refresh_token'];
+    if (accessToken is! String ||
+        accessToken.isEmpty ||
+        nextRefreshToken is! String ||
+        nextRefreshToken.isEmpty) {
+      throw const UserAuthException('服务器返回的刷新凭据无效。');
+    }
+    await _storage.write(key: _accessTokenKey, value: accessToken);
+    await _storage.write(key: _refreshTokenKey, value: nextRefreshToken);
+    return accessToken;
+  }
+
   Future<void> logout() async {
     final token = await _storage.read(key: _accessTokenKey);
+    final refreshToken = await _storage.read(key: _refreshTokenKey);
     if (token != null && token.isNotEmpty) {
       try {
         await _client
             .post(
               _endpoint('/api/v1/auth/logout'),
-              headers: {'authorization': 'Bearer $token'},
+              headers: {
+                'authorization': 'Bearer $token',
+                'content-type': 'application/json',
+              },
+              body: jsonEncode({'refresh_token': refreshToken}),
             )
             .timeout(const Duration(seconds: 8));
       } catch (_) {

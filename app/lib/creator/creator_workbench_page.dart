@@ -110,18 +110,18 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   Future<void> _enqueueProjectSave({required bool showMessage}) {
     final snapshot = _localProjectSnapshot();
-    _saveQueue = _saveQueue.then((_) async {
+    final operation = _saveQueue.then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(snapshot));
+      final saved = await prefs.setString(_key, jsonEncode(snapshot));
+      if (!saved) throw StateError('系统未确认工程数据写入成功。');
       if (mounted && showMessage) {
-        setState(() => _message = '工程已保存在本机。');
-      }
-    }).catchError((Object error) {
-      if (mounted) {
-        setState(() => _error = '保存本地工程失败：$error');
+        setState(() => _message = '工程已保存在本机应用数据中；该位置不会显示在文件管理器里。');
       }
     });
-    return _saveQueue;
+    _saveQueue = operation.catchError((Object error) {
+      if (mounted) setState(() => _error = '保存本地工程失败：$error');
+    });
+    return operation;
   }
 
   Future<void> _saveProject() async {
@@ -248,7 +248,11 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
         bytes: bytes,
       );
       if (!mounted) return;
-      setState(() => _message = path == null ? '已取消导出。' : '创作工程 JSON 已导出。');
+      if (path == null || path.trim().isEmpty) {
+        setState(() => _message = '已取消导出，未生成文件。');
+      } else {
+        setState(() => _message = '创作工程 JSON 已导出：$path');
+      }
     } catch (error) {
       if (mounted) setState(() => _error = '导出工程失败：$error');
     }
@@ -515,7 +519,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
       children: [
         const Text('创作工作台', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
-        const Text('把灵感变成节奏与旋律。工程数据保存在本机。'),
+        const Text('把灵感变成节奏与旋律。工程自动保存在应用私有数据中，不会直接显示在手机文件管理器里；需要单独的 JSON 文件，请使用下方“导出工程 JSON”。'),
         const SizedBox(height: 14),
         if (!_loaded) const LinearProgressIndicator(),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

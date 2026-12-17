@@ -39,17 +39,17 @@ class RongbaoMemoryStore {
   Future<List<RongbaoMemoryItem>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(storageKey);
-    if (raw == null || raw.isEmpty) return const [];
+    if (raw == null || raw.isEmpty) return <RongbaoMemoryItem>[];
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
+      if (decoded is! List) return <RongbaoMemoryItem>[];
       return decoded.whereType<Map>()
           .map((e) => RongbaoMemoryItem.fromJson(Map<String, dynamic>.from(e)))
           .where((e) => e.content.trim().isNotEmpty).take(maxItems).toList();
     } on FormatException {
-      return const [];
+      return <RongbaoMemoryItem>[];
     } on TypeError {
-      return const [];
+      return <RongbaoMemoryItem>[];
     }
   }
 

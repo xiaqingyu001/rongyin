@@ -104,7 +104,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   void _scheduleProjectSave() {
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 450), () {
-      _enqueueProjectSave(showMessage: false);
+      _enqueueProjectSave(showMessage: false).catchError((Object _) {});
     });
   }
 
@@ -126,7 +126,11 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   Future<void> _saveProject() async {
     _saveTimer?.cancel();
-    await _enqueueProjectSave(showMessage: true);
+    try {
+      await _enqueueProjectSave(showMessage: true);
+    } catch (_) {
+      // The queued save already exposes the concrete error in the workbench.
+    }
   }
 
   Map<String, dynamic> _projectJsonData() => {

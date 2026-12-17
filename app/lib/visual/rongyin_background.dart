@@ -74,20 +74,20 @@ class _RongYinBackgroundState extends State<RongYinBackground>
           widget.settings,
           widget.settings.motionOffsetListenable,
         ]),
-        builder: (context, _) => CustomPaint(
-          painter: _StarFieldPainter(
-            offset: widget.settings.motionOffset,
-            meteorProgress: _meteorAnimation.value,
-            meteorCycle: _meteorCycle,
-            meteorEnabled:
-                widget.settings.meteorEnabled && !widget.settings.reduceMotion,
-            lightMode: widget.settings.themeMode == 'light',
-          ),
-          child: ColoredBox(
-            // The background painter only draws visual effects. Keep an
-            // explicit full-screen base layer so theme changes recolor the
-            // entire page, not just cards and Material surfaces.
-            color: widget.settings.surfaceColor,
+        builder: (context, _) => ColoredBox(
+          // Paint the opaque theme surface first. CustomPaint must be above
+          // this layer; placing the surface inside CustomPaint would cover
+          // the stars, meteors, and accelerometer-driven parallax.
+          color: widget.settings.surfaceColor,
+          child: CustomPaint(
+            painter: _StarFieldPainter(
+              offset: widget.settings.motionOffset,
+              meteorProgress: _meteorAnimation.value,
+              meteorCycle: _meteorCycle,
+              meteorEnabled:
+                  widget.settings.meteorEnabled && !widget.settings.reduceMotion,
+              lightMode: widget.settings.themeMode == 'light',
+            ),
             child: const SizedBox.expand(),
           ),
         ),

@@ -43,12 +43,16 @@ class RongbaoVoiceSettings {
 
   Future<String> loadVoiceId() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_voiceKey) ?? 'male_young';
+    final saved = prefs.getString(_voiceKey);
+    return RongbaoVoiceProfile.all.any((voice) => voice.id == saved)
+        ? saved!
+        : 'male_young';
   }
 
   Future<double> loadRate() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getDouble(_rateKey) ?? 1.0;
+    final saved = prefs.getDouble(_rateKey) ?? 1.0;
+    return saved.isFinite ? saved.clamp(0.75, 1.25).toDouble() : 1.0;
   }
 
   Future<bool> loadAutoSpeak() async {
@@ -57,17 +61,26 @@ class RongbaoVoiceSettings {
   }
 
   Future<void> saveVoiceId(String id) async {
+    if (!RongbaoVoiceProfile.all.any((voice) => voice.id == id)) {
+      throw ArgumentError.value(id, 'id', 'Unknown Rongbao voice profile');
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_voiceKey, id);
+    final saved = await prefs.setString(_voiceKey, id);
+    if (!saved) throw StateError('设备未能保存绒宝音色设置。');
   }
 
   Future<void> saveRate(double rate) async {
+    final normalizedRate = rate.isFinite
+        ? rate.clamp(0.75, 1.25).toDouble()
+        : 1.0;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_rateKey, rate.clamp(0.75, 1.25).toDouble());
+    final saved = await prefs.setDouble(_rateKey, normalizedRate);
+    if (!saved) throw StateError('设备未能保存绒宝语速设置。');
   }
 
   Future<void> saveAutoSpeak(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_autoSpeakKey, enabled);
+    final saved = await prefs.setBool(_autoSpeakKey, enabled);
+    if (!saved) throw StateError('设备未能保存自动朗读设置。');
   }
 }

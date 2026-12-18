@@ -370,8 +370,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_controller.text.trim()),
+          onPressed: _submit,
           child: const Text('创建'),
         ),
       ],

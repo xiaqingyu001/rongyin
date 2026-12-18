@@ -105,8 +105,8 @@ class VisualSettingsController extends ChangeNotifier with WidgetsBindingObserve
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
       final savedTheme = prefs.getString(_themeKey) ?? 'dark';
       _themeSelection = const ['system', 'light', 'dark', 'schedule'].contains(savedTheme) ? savedTheme : 'dark';
-      _dayStartMinutes = (prefs.getInt(_dayStartKey) ?? 420).clamp(0, 1439);
-      _nightStartMinutes = (prefs.getInt(_nightStartKey) ?? 1140).clamp(0, 1439);
+      _dayStartMinutes = (prefs.getInt(_dayStartKey) ?? 420).clamp(0, 1439).toInt();
+      _nightStartMinutes = (prefs.getInt(_nightStartKey) ?? 1140).clamp(0, 1439).toInt();
       _resolveThemeMode();
       _maskEnabled = prefs.getBool(_maskKey) ?? true;
       _primaryColorValue = prefs.getInt(_primaryColorKey) ?? 0xFF5946C8;
@@ -302,8 +302,8 @@ class VisualSettingsController extends ChangeNotifier with WidgetsBindingObserve
 
   Future<void> setScheduleTimes({int? dayStartMinutes, int? nightStartMinutes}) async {
     final wasLight = _themeMode == 'light';
-    if (dayStartMinutes != null) _dayStartMinutes = dayStartMinutes.clamp(0, 1439);
-    if (nightStartMinutes != null) _nightStartMinutes = nightStartMinutes.clamp(0, 1439);
+    if (dayStartMinutes != null) _dayStartMinutes = dayStartMinutes.clamp(0, 1439).toInt();
+    if (nightStartMinutes != null) _nightStartMinutes = nightStartMinutes.clamp(0, 1439).toInt();
     _resolveThemeMode();
     _applyDefaultSurfaceForBrightness(wasLight);
     _themeModeNotifier.value = _themeMode;

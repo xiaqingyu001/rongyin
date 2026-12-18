@@ -103,3 +103,54 @@ test('requires server-side credentials and an HTTPS provider', () => {
     /HTTPS/,
   );
 });
+
+test('bounds rate-limit records and reclaims expired entries', async () => {
+  let currentTime = 1000;
+  let providerCalls = 0;
+  const baseUrl = await startServer({
+    maxRateRecords: 1,
+    now: () => currentTime,
+    getClientIp: (request) => request.headers['x-test-ip'] ?? 'unknown',
+    fetchImpl: async () => {
+      providerCalls++;
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: 'ok' } }],
+      }), { status: 200 });
+    },
+  });
+
+  const send = (ip) => fetch(`${baseUrl}/v1/rongbao/chat`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-test-ip': ip,
+    },
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: 'hello' }],
+    }),
+  });
+
+  const first = await send('client-a');
+  assert.equal(first.status, 200);
+
+  const overCapacity = await send('client-b');
+  assert.equal(overCapacity.status, 503);
+  assert.equal(providerCalls, 1);
+
+  currentTime += 5 * 60 * 1000 + 1;
+  const afterExpiry = await send('client-b');
+  assert.equal(afterExpiry.status, 200);
+  assert.equal(providerCalls, 2);
+});
+
+test('rejects request bodies larger than the configured limit', async () => {
+  const baseUrl = await startServer();
+  const response = await fetch(`${baseUrl}/v1/rongbao/chat`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: 'x'.repeat(70 * 1024) }],
+    }),
+  });
+  assert.equal(response.status, 413);
+});

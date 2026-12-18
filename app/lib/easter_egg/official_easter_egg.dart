@@ -80,9 +80,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
     try {
       if (_reduceMotion) {
         if (!mounted) return;
-        setState(() => _stage = 1);
-        await Future<void>.delayed(Duration.zero);
-        if (mounted) setState(() => _stage = 2);
+        setState(() => _stage = 2);
         return;
       }
 
@@ -106,7 +104,6 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Material(
       color: const Color(0xFF070A13),
       child: SafeArea(
@@ -144,7 +141,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
                   duration: const Duration(milliseconds: 360),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
-                  child: _buildStage(scheme),
+                  child: _buildStage(),
                 ),
               ),
             ),
@@ -154,7 +151,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
     );
   }
 
-  Widget _buildStage(ColorScheme scheme) {
+  Widget _buildStage() {
     if (_stage == 0) {
       return AnimatedBuilder(
         key: const ValueKey('easter-egg-logo'),
@@ -162,7 +159,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
         builder: (context, child) {
           final value = Curves.easeOutBack.transform(_revealController.value);
           return Opacity(
-            opacity: _revealController.value.clamp(0, 1),
+            opacity: _revealController.value.clamp(0.0, 1.0).toDouble(),
             child: Transform.scale(scale: 0.45 + value * 0.55, child: child),
           );
         },

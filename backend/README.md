@@ -49,3 +49,7 @@ Failed logins are rate-limited (5 attempts per source IP per 15 minutes). Tokens
 - No public registration, user role, or password recovery route exists.
 - Configure a long random key out-of-band. Never send it in chat or commit it to the repository.
 - Before public launch, add persistent session storage, audit logging, backup/recovery, stronger proxy-aware rate limiting, and a reviewed deployment configuration.
+
+## Rongbao / DeepSeek model gateway
+
+The optional AI chat gateway is documented in [RONGBAO_CHAT.md](./RONGBAO_CHAT.md). Configure `DEEPSEEK_API_KEY` only in the backend host's secret/environment settings. Never add it to this repository, Flutter build arguments, or client assets. The old `RONGBAO_API_KEY` variable remains a compatibility fallback.

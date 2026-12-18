@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
+import 'music_playlist_events.dart';
 import 'music_submission_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
@@ -99,6 +100,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   @override
   void initState() {
     super.initState();
+    MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
@@ -106,6 +108,27 @@ class _MusicHomePageState extends State<MusicHomePage> {
       }
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _refreshPlaylistsFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_playlistsKey);
+      final decoded = raw == null ? <dynamic>[] : jsonDecode(raw);
+      if (decoded is! List) return;
+      final playlists = decoded
+          .map(_sanitizePlaylist)
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() {
+        _playlists
+          ..clear()
+          ..addAll(playlists);
+      });
+    } catch (error) {
+      debugPrint('Refreshing playlists failed: $error');
+    }
   }
 
   Future<void> _loadLibrary() async {
@@ -198,6 +221,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (!saved) {
       throw StateError('SharedPreferences rejected playlist persistence');
     }
+    MusicPlaylistEvents.notifyChanged();
   }
 
   Future<void> _importMusic() async {
@@ -707,6 +731,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   @override
   void dispose() {
+    MusicPlaylistEvents.revision.removeListener(_refreshPlaylistsFromStorage);
     _searchDebounce?.cancel();
     _searchController.dispose();
     _sectionController.dispose();

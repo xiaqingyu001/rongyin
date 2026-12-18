@@ -36,3 +36,9 @@ Future<void> removeAudioFile(String id, String location) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.remove('music_blob_$id');
 }
+
+Future<Uint8List> readAudioFileBytes(String location) async {
+  final prefix = location.indexOf(',');
+  if (prefix < 0 || !location.startsWith('data:')) throw const FormatException('网页音频数据格式无法识别。');
+  return Uint8List.fromList(base64Decode(location.substring(prefix + 1)));
+}

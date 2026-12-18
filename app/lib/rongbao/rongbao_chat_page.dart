@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'rongbao_ai_response.dart';
 import 'rongbao_chat_service.dart';
 import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
@@ -28,6 +29,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   List<RongbaoMessage> _messages = [];
   bool _loading = true;
   bool _sending = false;
+  RongbaoEmotion _currentEmotion = RongbaoEmotion.neutral;
 
   @override
   void initState() {
@@ -139,19 +141,24 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
 
     try {
       final memories = await _memoryStore.load();
-      final reply = await _provider.generateReply(
+      final rawReply = await _provider.generateReply(
         history: _messages,
         systemPrompt: RongbaoPersonality.systemPrompt +
-            _memoryStore.buildPromptContext(memories),
+            _memoryStore.buildPromptContext(memories) +
+            RongbaoAIResponse.systemPrompt,
       );
+      final response = RongbaoAIResponse.parse(rawReply);
       if (!mounted) return;
       final assistantMessage = RongbaoMessage(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         role: RongbaoMessageRole.assistant,
-        content: reply,
+        content: response.reply,
         createdAt: DateTime.now(),
       );
-      setState(() => _messages = [..._messages, assistantMessage]);
+      setState(() {
+        _messages = [..._messages, assistantMessage];
+        _currentEmotion = response.emotion;
+      });
       await _historyStore.save(_messages);
       _scrollToBottom();
     } catch (error) {
@@ -203,7 +210,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.auto_awesome, color: colors.onPrimaryContainer),
+                child: Icon(_emotionIcon(_currentEmotion), color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 11),
               const Expanded(
@@ -297,6 +304,18 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
         ),
       ],
     );
+  }
+
+  IconData _emotionIcon(RongbaoEmotion emotion) {
+    return switch (emotion) {
+      RongbaoEmotion.happy => Icons.sentiment_very_satisfied,
+      RongbaoEmotion.sad => Icons.sentiment_dissatisfied,
+      RongbaoEmotion.angry => Icons.mood_bad,
+      RongbaoEmotion.curious => Icons.psychology_alt_outlined,
+      RongbaoEmotion.shy => Icons.sentiment_satisfied_alt,
+      RongbaoEmotion.thinking => Icons.psychology_outlined,
+      RongbaoEmotion.neutral => Icons.auto_awesome,
+    };
   }
 
   Widget _connectionBanner(ColorScheme colors) {

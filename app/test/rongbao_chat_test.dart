@@ -115,6 +115,37 @@ void main() {
       expect(loaded.last.id, 'message-104');
     });
 
+    test('skips malformed history entries without discarding valid messages', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'rongbao.chat.history.v1',
+        jsonEncode([
+          {
+            'id': 'valid-1',
+            'role': 'user',
+            'content': '保留这条',
+            'createdAt': DateTime.utc(2026, 12, 18).toIso8601String(),
+          },
+          {
+            'id': 'broken',
+            'role': 7,
+            'content': '损坏记录',
+          },
+          {
+            'id': 'valid-2',
+            'role': 'assistant',
+            'content': '这条也保留',
+            'createdAt': DateTime.utc(2026, 12, 18).toIso8601String(),
+          },
+        ]),
+      );
+
+      final loaded = await RongbaoChatHistory().load();
+
+      expect(loaded, hasLength(2));
+      expect(loaded.map((message) => message.content), ['保留这条', '这条也保留']);
+    });
+
     test('persists and clears chat messages on device', () async {
       final store = RongbaoChatHistory();
       final message = RongbaoMessage(

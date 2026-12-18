@@ -16,7 +16,9 @@ class MyPage extends StatefulWidget {
 
 class _MyPageState extends State<MyPage> {
   static const _playlistsKey = 'rongyin.music.playlists.v1';
+  static const _tracksKey = 'rongyin.music.tracks.v1';
   List<Map<String, dynamic>> _playlists = [];
+  Map<String, Map<String, dynamic>> _tracks = {};
   bool _loading = true;
   String? _error;
 
@@ -38,6 +40,19 @@ class _MyPageState extends State<MyPage> {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_playlistsKey);
       final decoded = raw == null ? <dynamic>[] : jsonDecode(raw);
+      final rawTracks = prefs.getString(_tracksKey);
+      final decodedTracks = rawTracks == null ? <dynamic>[] : jsonDecode(rawTracks);
+      final tracks = <String, Map<String, dynamic>>{};
+      if (decodedTracks is List) {
+        for (final item in decodedTracks) {
+          if (item is! Map) continue;
+          final id = item['id'];
+          final name = item['name'];
+          if (id is String && name is String) {
+            tracks[id] = Map<String, dynamic>.from(item);
+          }
+        }
+      }
       final playlists = <Map<String, dynamic>>[];
       if (decoded is List) {
         for (final item in decoded) {
@@ -61,6 +76,7 @@ class _MyPageState extends State<MyPage> {
       if (!mounted) return;
       setState(() {
         _playlists = playlists;
+        _tracks = tracks;
         _loading = false;
         _error = null;
       });
@@ -97,6 +113,41 @@ class _MyPageState extends State<MyPage> {
       },
     ];
     await _save(updated);
+  }
+
+  Future<void> _openPlaylist(Map<String, dynamic> playlist) async {
+    final ids = playlist['trackIds'] as List<String>? ?? const <String>[];
+    final tracks = ids
+        .map((id) => _tracks[id])
+        .whereType<Map<String, dynamic>>()
+        .toList(growable: false);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(playlist['name'] as String),
+        content: tracks.isEmpty
+            ? const Text('这个歌单还没有歌曲。')
+            : SizedBox(
+                width: 360,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final track in tracks)
+                      ListTile(
+                        leading: const Icon(Icons.music_note_outlined),
+                        title: Text(track['name'] as String? ?? '未命名歌曲'),
+                      ),
+                  ],
+                ),
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _deletePlaylist(Map<String, dynamic> playlist) async {

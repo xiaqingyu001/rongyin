@@ -118,10 +118,7 @@ class _CommunityComposePageState extends State<CommunityComposePage> {
       status: LocalSubmissionStatus.pendingNetwork,
     ));
     if (!mounted) return;
-    Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未公开展示。')),
-    );
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -210,7 +207,7 @@ class _CommunityComposePageState extends State<CommunityComposePage> {
 
 class CommunitySubmissionCenterPage extends StatefulWidget {
   const CommunitySubmissionCenterPage({super.key, required this.onEditDraft});
-  final ValueChanged<LocalCommunitySubmission> onEditDraft;
+  final Future<void> Function(LocalCommunitySubmission) onEditDraft;
   @override
   State<CommunitySubmissionCenterPage> createState() => _CommunitySubmissionCenterPageState();
 }
@@ -249,7 +246,7 @@ class _CommunitySubmissionCenterPageState extends State<CommunitySubmissionCente
           const SizedBox(height: 12),
           Text('社区草稿箱（' + drafts.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
           if (drafts.isEmpty) const _SubmissionEmpty('还没有草稿，编辑中的内容可以保存到这里。'),
-          ...drafts.map((item) => _SubmissionTile(item: item, actionLabel: '继续编辑', onAction: () { widget.onEditDraft(item); Navigator.pop(context); }, onDelete: () => _delete(item.id))),
+          ...drafts.map((item) => _SubmissionTile(item: item, actionLabel: '继续编辑', onAction: () async { await widget.onEditDraft(item); if (mounted) Navigator.pop(context); }, onDelete: () => _delete(item.id))),
           const SizedBox(height: 20),
           Text('投稿记录（' + submissions.length.toString() + '）', style: Theme.of(context).textTheme.titleMedium),
           if (submissions.isEmpty) const _SubmissionEmpty('提交审核后的内容会显示在这里。'),

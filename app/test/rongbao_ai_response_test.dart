@@ -65,6 +65,22 @@ void main() {
       );
     });
 
+
+    test('rejects replies that exceed the app length limit', () {
+      final oversized = 'a' * (RongbaoAIResponse.maxTextLength + 1);
+      expect(
+        () => RongbaoAIResponse.parse(jsonEncode({'reply': oversized})),
+        throwsFormatException,
+      );
+    });
+
+    test('uses reply as the voice text when voice_text is missing', () {
+      final response = RongbaoAIResponse.parse(
+        jsonEncode({'reply': '默认朗读内容'}),
+      );
+      expect(response.voiceText, '默认朗读内容');
+    });
+
     test('rejects empty output', () {
       expect(
         () => RongbaoAIResponse.parse('  '),

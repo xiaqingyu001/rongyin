@@ -8,3 +8,5 @@ Future<String> saveAudioFile({
 }) => throw UnsupportedError('当前平台暂不支持本地音频文件保存。');
 
 Future<void> removeAudioFile(String id, String location) async {}
+
+Future<Uint8List> readAudioFileBytes(String location) => throw UnsupportedError('当前平台不支持读取音频文件。');

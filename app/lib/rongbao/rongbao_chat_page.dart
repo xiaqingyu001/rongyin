@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../easter_egg/official_easter_egg.dart';
 import 'rongbao_chat_service.dart';
 import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
@@ -61,6 +62,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   }
 
   Future<void> _send() async {
+    if (OfficialEasterEgg.tryConsume(
+      context,
+      _inputController.text,
+      clearInput: _inputController.clear,
+    )) return;
     final text = _inputController.text.trim();
     if (text.isEmpty || _sending) return;
 

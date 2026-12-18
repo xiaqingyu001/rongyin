@@ -219,7 +219,7 @@ class _RongYinSplashPageState extends State<RongYinSplashPage> with SingleTicker
   },child:Container(width:5,height:5,decoration:const BoxDecoration(shape:BoxShape.circle,color:Colors.white,boxShadow:[BoxShadow(color:Color(0xFFD4B8FF),blurRadius:10,spreadRadius:2)]))));
   @override
   Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFF080B2B),body:SizedBox.expand(child:Stack(fit:StackFit.expand,children:[
-    Image.asset('app/assets/branding/Image_1796301832534_707.jpg',fit:BoxFit.cover,alignment:Alignment.center),
+    Image.asset('assets/branding/Image_1796301832534_707.jpg',fit:BoxFit.cover,alignment:Alignment.center),
     IgnorePointer(child:Stack(children:[
       _orbit(.72,.20,.13,false),_orbit(.62,.16,.16,true),
       _note(const Alignment(-.78,.08),0,27),_note(const Alignment(.78,-.04),2.1,24),_note(const Alignment(.63,.53),4,20),

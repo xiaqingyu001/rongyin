@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../easter_egg/official_easter_egg.dart';
 import '../holiday_interaction/holiday_phrase_interaction.dart';
@@ -25,6 +26,8 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   List<RongbaoMessage> _messages = [];
   bool _loading = true;
   bool _sending = false;
+  static const int _maxAttachments = 10;
+  final List<PlatformFile> _pendingAttachments = [];
 
   @override
   void initState() {
@@ -62,6 +65,154 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     });
   }
 
+  Future<void> _pickAttachments() async {
+    if (_sending) return;
+    final remaining = _maxAttachments - _pendingAttachments.length;
+    if (remaining <= 0) {
+      _showAttachmentNotice('每条绒宝消息最多添加 10 个附件。');
+      return;
+    }
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        withData: true,
+      );
+      if (result == null || !mounted) return;
+      final picked = result.files;
+      final accepted = picked.take(remaining).toList();
+      setState(() => _pendingAttachments.addAll(accepted));
+      if (picked.length > remaining) {
+        _showAttachmentNotice('本次只添加了剩余的 $remaining 个名额，已有附件没有被替换。');
+      }
+      if (_pendingAttachments.any((file) => file.bytes == null)) {
+        _showAttachmentNotice('部分文件无法读取预览数据，请重新选择。');
+      }
+    } catch (error) {
+      if (mounted) _showAttachmentNotice('选择附件失败：$error');
+    }
+  }
+
+  void _removePendingAttachment(int index) {
+    setState(() => _pendingAttachments.removeAt(index));
+  }
+
+  void _showAttachmentNotice(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Widget _attachmentDraft() {
+    if (_pendingAttachments.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('待发送附件', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              Text('${_pendingAttachments.length}/$_maxAttachments',
+                  style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _pendingAttachments.length; i++)
+                _attachmentPreview(_pendingAttachments[i], i),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '本地预览已就绪；附件上传接口尚未接入，因此暂不能与文字一起提交给绒宝。',
+            style: TextStyle(fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _attachmentPreview(PlatformFile file, int index) {
+    final ext = file.extension?.toLowerCase() ?? '';
+    final isImage = const {'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'}
+        .contains(ext);
+    final bytes = file.bytes;
+    final child = isImage && bytes != null
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.memory(bytes, width: 76, height: 76, fit: BoxFit.cover),
+          )
+        : Container(
+            width: 76,
+            height: 76,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  const {'mp3', 'm4a', 'wav', 'aac', 'ogg', 'flac'}.contains(ext)
+                      ? Icons.audio_file_outlined
+                      : Icons.insert_drive_file_outlined,
+                ),
+                const SizedBox(height: 4),
+                Text(ext.isEmpty ? '文件' : ext.toUpperCase(),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10)),
+              ],
+            ),
+          );
+    return SizedBox(
+      width: 84,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              child,
+              Positioned(
+                top: -7,
+                right: -7,
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(width: 26, height: 26),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _removePendingAttachment(index),
+                  icon: const Icon(Icons.cancel, size: 19),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10)),
+          Text(_formatBytes(file.size), style: const TextStyle(fontSize: 9)),
+        ],
+      ),
+    );
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
   Future<void> _send() async {
     if (HolidayPhraseInteraction.tryConsumeChat(
       context,
@@ -74,7 +225,12 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       clearInput: _inputController.clear,
     )) return;
     final text = _inputController.text.trim();
-    if (text.isEmpty || _sending) return;
+    if (_sending) return;
+    if (_pendingAttachments.isNotEmpty) {
+      _showAttachmentNotice('附件预览已经完成，但上传服务尚未接入。为避免只发送文字而丢失附件，本次组合消息暂不提交。');
+      return;
+    }
+    if (text.isEmpty) return;
 
     if (!_provider.isConfigured) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -224,30 +380,41 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _inputController,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.newline,
-                    decoration: const InputDecoration(
-                      hintText: '和绒宝说点什么……',
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(22)),
-                      ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                _attachmentDraft(),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    IconButton(
+                      tooltip: '添加附件（最多 10 个）',
+                      onPressed: _sending ? null : _pickAttachments,
+                      icon: const Icon(Icons.add_circle_outline),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  tooltip: '发送',
-                  onPressed: _provider.isConfigured && !_sending ? _send : null,
-                  icon: const Icon(Icons.arrow_upward_rounded),
+                    Expanded(
+                      child: TextField(
+                        controller: _inputController,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.newline,
+                        decoration: const InputDecoration(
+                          hintText: '和绒宝说点什么……',
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(22)),
+                          ),
+                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: '发送',
+                      onPressed: _provider.isConfigured && !_sending ? _send : null,
+                      icon: const Icon(Icons.arrow_upward_rounded),
+                    ),
+                  ],
                 ),
               ],
             ),

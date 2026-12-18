@@ -6,6 +6,7 @@ const MAX_MESSAGES = 30;
 const MAX_MESSAGE_CHARS = 8000;
 const RATE_WINDOW_MS = 5 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 12;
+const MAX_RATE_RECORDS = 10000;
 
 function sendJson(response, status, payload, headers = {}) {
   response.writeHead(status, {
@@ -19,16 +20,20 @@ function sendJson(response, status, payload, headers = {}) {
 }
 
 async function readJson(request) {
-  let raw = '';
+  const chunks = [];
+  let totalBytes = 0;
   for await (const chunk of request) {
-    raw += chunk;
-    if (Buffer.byteLength(raw) > MAX_BODY_BYTES) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buffer.length;
+    if (totalBytes > MAX_BODY_BYTES) {
       const error = new Error('Request body too large');
       error.statusCode = 413;
       throw error;
     }
+    chunks.push(buffer);
   }
   try {
+    const raw = Buffer.concat(chunks, totalBytes).toString('utf8');
     return JSON.parse(raw || '{}');
   } catch {
     const error = new Error('Invalid JSON');
@@ -63,6 +68,8 @@ export function createRongbaoChatServer({
   allowedOrigin = process.env.RONGBAO_ALLOWED_ORIGIN,
   fetchImpl = fetch,
   now = () => Date.now(),
+  getClientIp = (request) => request.socket.remoteAddress ?? 'unknown',
+  maxRateRecords = MAX_RATE_RECORDS,
 } = {}) {
   if (typeof apiKey !== 'string' || apiKey.length < 16) {
     throw new Error('DEEPSEEK_API_KEY (or legacy RONGBAO_API_KEY) must be configured on the server.');
@@ -109,17 +116,31 @@ export function createRongbaoChatServer({
       return sendJson(response, 404, { error: 'not_found' }, corsHeaders);
     }
 
-    const ip = request.socket.remoteAddress ?? 'unknown';
+    const ip = String(getClientIp(request) ?? 'unknown').slice(0, 128);
     const currentTime = now();
-    const record = requests.get(ip);
+    let record = requests.get(ip);
+    if (!record && requests.size >= maxRateRecords) {
+      // Keep the per-IP limiter bounded even when clients rotate source
+      // addresses. Expired entries are reclaimed only when capacity is needed.
+      for (const [knownIp, knownRecord] of requests) {
+        if (currentTime - knownRecord.startedAt >= RATE_WINDOW_MS) {
+          requests.delete(knownIp);
+        }
+      }
+      if (requests.size >= maxRateRecords) {
+        return sendJson(response, 503, { error: 'rate_limiter_capacity' }, corsHeaders);
+      }
+      record = undefined;
+    }
     if (record && currentTime - record.startedAt < RATE_WINDOW_MS &&
         record.count >= MAX_REQUESTS_PER_WINDOW) {
       return sendJson(response, 429, { error: 'rate_limited' }, corsHeaders);
     }
     if (!record || currentTime - record.startedAt >= RATE_WINDOW_MS) {
       requests.set(ip, { startedAt: currentTime, count: 0 });
+      record = requests.get(ip);
     }
-    requests.get(ip).count += 1;
+    record.count += 1;
 
     let body;
     try {

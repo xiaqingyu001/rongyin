@@ -125,7 +125,7 @@ class _CommunityPageState extends State<CommunityPage> {
               await _savePosts();
             } catch (error) {
               if (!mounted) return;
-              setState(() => _posts.insert(index.clamp(0, _posts.length), post));
+              setState(() => _posts.insert(index.clamp(0, _posts.length).toInt(), post));
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
               );
@@ -172,7 +172,7 @@ class _CommunityPageState extends State<CommunityPage> {
       await _savePosts();
     } catch (error) {
       if (!mounted) return;
-      setState(() => _posts.insert(index.clamp(0, _posts.length), post));
+      setState(() => _posts.insert(index.clamp(0, _posts.length).toInt(), post));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
       );
@@ -418,6 +418,7 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   Future<void> _publishComment() async {
     final value = _commentController.text.trim();
     if (value.isEmpty) return;
+    final insertedIndex = widget.post.comments.length;
     setState(() => widget.post.comments.add(value));
     try {
       await widget.onSave();
@@ -425,7 +426,12 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
       _commentController.clear();
     } catch (error) {
       if (!mounted) return;
-      setState(() => widget.post.comments.removeLast());
+      setState(() {
+        if (insertedIndex < widget.post.comments.length &&
+            widget.post.comments[insertedIndex] == value) {
+          widget.post.comments.removeAt(insertedIndex);
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('评论保存失败，请重试：$error')),
       );
@@ -457,7 +463,7 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => widget.post.comments.insert(
-        index.clamp(0, widget.post.comments.length),
+        index.clamp(0, widget.post.comments.length).toInt(),
         removed,
       ));
       ScaffoldMessenger.of(context).showSnackBar(

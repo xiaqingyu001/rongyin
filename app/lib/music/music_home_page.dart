@@ -604,48 +604,6 @@ class _MusicHomePageState extends State<MusicHomePage> {
     _showPlaylistMessage('已添加到歌单。');
   }
 
-  Future<void> _deletePlaylist(String playlistId) async {
-    final playlistIndex = _playlists.indexWhere(
-      (item) => item['id'] == playlistId,
-    );
-    if (playlistIndex < 0) return;
-    final playlist = Map<String, dynamic>.from(_playlists[playlistIndex]);
-    final confirmed = await _showMusicDialog<bool>(
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('删除歌单？'),
-        content: Text('确定删除“${playlist['name']}”吗？歌曲文件不会被删除。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    final updatedPlaylists = [..._playlists]..removeWhere(
-        (item) => item['id'] == playlistId);
-    try {
-      await _savePlaylists(updatedPlaylists);
-    } catch (error, stackTrace) {
-      debugPrint('Playlist deletion persistence failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (mounted) _showPlaylistMessage('删除失败，原歌单已保留。');
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _playlists
-        ..clear()
-        ..addAll(updatedPlaylists);
-    });
-  }
-
   List<MusicTrack> get _visibleTracks {
     Iterable<MusicTrack> list = _tracks;
     if (_filter == '收藏') {

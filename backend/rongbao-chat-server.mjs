@@ -78,10 +78,28 @@ export function createRongbaoChatServer({
     throw new Error('RONGBAO_ALLOWED_ORIGIN must be an exact HTTPS origin.');
   }
 
-  const providerBase = new URL(providerBaseUrl);
-  if (providerBase.protocol !== 'https:') {
-    throw new Error('The model provider endpoint must use HTTPS.');
+  let configuredOrigin;
+  try {
+    configuredOrigin = new URL(allowedOrigin);
+  } catch {
+    throw new Error('RONGBAO_ALLOWED_ORIGIN must be an exact HTTPS origin.');
   }
+  if (configuredOrigin.protocol !== 'https:' ||
+      configuredOrigin.origin !== allowedOrigin) {
+    throw new Error('RONGBAO_ALLOWED_ORIGIN must be an exact HTTPS origin without a path.');
+  }
+
+  const providerBase = new URL(providerBaseUrl);
+  if (providerBase.protocol !== 'https:' ||
+      providerBase.username ||
+      providerBase.password ||
+      providerBase.search ||
+      providerBase.hash) {
+    throw new Error('The model provider endpoint must use a clean HTTPS base URL.');
+  }
+  const rateRecordLimit = Number.isSafeInteger(maxRateRecords) && maxRateRecords > 0
+    ? maxRateRecords
+    : MAX_RATE_RECORDS;
   const upstreamUrl = new URL(
     'chat/completions',
     providerBase.href.endsWith('/') ? providerBase.href : providerBase.href + '/',
@@ -119,7 +137,7 @@ export function createRongbaoChatServer({
     const ip = String(getClientIp(request) ?? 'unknown').slice(0, 128);
     const currentTime = now();
     let record = requests.get(ip);
-    if (!record && requests.size >= maxRateRecords) {
+    if (!record && requests.size >= rateRecordLimit) {
       // Keep the per-IP limiter bounded even when clients rotate source
       // addresses. Expired entries are reclaimed only when capacity is needed.
       for (const [knownIp, knownRecord] of requests) {
@@ -127,7 +145,7 @@ export function createRongbaoChatServer({
           requests.delete(knownIp);
         }
       }
-      if (requests.size >= maxRateRecords) {
+      if (requests.size >= rateRecordLimit) {
         return sendJson(response, 503, { error: 'rate_limiter_capacity' }, corsHeaders);
       }
       record = undefined;

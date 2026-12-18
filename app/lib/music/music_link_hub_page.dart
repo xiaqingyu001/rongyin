@@ -24,6 +24,27 @@ class MusicLinkHubPage extends StatefulWidget {
   State<MusicLinkHubPage> createState() => _MusicLinkHubPageState();
 }
 
+/// Returns true only for an HTTPS URL without embedded credentials.
+bool isSafeExternalMusicUri(Uri uri) =>
+    uri.scheme.toLowerCase() == 'https' &&
+    uri.host.isNotEmpty &&
+    uri.userInfo.isEmpty;
+
+/// Match provider domains on label boundaries. A lookalike such as
+/// "kugou.com.attacker.example" must never be identified as Kugou.
+String musicProviderForUri(Uri uri) {
+  final host = uri.host.toLowerCase();
+  bool isDomainOrSubdomain(String domain) =>
+      host == domain || host.endsWith('.$domain');
+
+  if (isDomainOrSubdomain('qq.com')) return 'QQ音乐';
+  if (isDomainOrSubdomain('163.com')) return '网易云音乐';
+  if (isDomainOrSubdomain('kugou.com')) return '酷狗音乐';
+  if (isDomainOrSubdomain('kuwo.cn')) return '酷我音乐';
+  // Douyin and Soda Music are not interchangeable services.
+  return '其他平台';
+}
+
 class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
   static const _storageKey = 'rongyin.external_music_links.v1';
   static const _providers = ['QQ音乐', '网易云音乐', '酷狗音乐', '酷我音乐', '汽水音乐'];
@@ -60,28 +81,18 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
     if (!ok) throw StateError('设备未能保存外部音乐收藏。');
   }
 
-  String _providerFor(Uri uri) {
-    final host = uri.host.toLowerCase();
-    if (host == 'qq.com' || host.endsWith('.qq.com')) return 'QQ音乐';
-    if (host == '163.com' || host.endsWith('.163.com')) return '网易云音乐';
-    if (host.contains('kugou.com')) return '酷狗音乐';
-    if (host.contains('kuwo.cn')) return '酷我音乐';
-    if (host.contains('douyin.com')) return '汽水音乐';
-    return '其他平台';
-  }
-
   Future<void> _addLink() async {
     final uri = Uri.tryParse(_urlController.text.trim());
-    if (uri == null || !['https', 'http'].contains(uri.scheme) || uri.host.isEmpty) {
-      setState(() => _error = '请粘贴有效的 http 或 https 音乐分享链接。');
+    if (uri == null || !isSafeExternalMusicUri(uri)) {
+      setState(() => _error = '请粘贴有效的 HTTPS 音乐分享链接，且链接中不能包含账号密码。');
       return;
     }
-    final url = uri.toString();
+    final url = uri.normalizePath().toString();
     if (_links.any((item) => item.url == url)) {
       setState(() => _error = '这条音乐链接已经收藏过了。');
       return;
     }
-    final provider = _providerFor(uri);
+    final provider = musicProviderForUri(uri);
     final typedTitle = _titleController.text.trim();
     final item = ExternalMusicLink(
       id: DateTime.now().microsecondsSinceEpoch.toString(),

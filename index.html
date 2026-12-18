@@ -1581,5 +1581,117 @@ window.addEventListener("load",()=>{
  window.setTimeout(()=>splash.remove(),650);
 },{once:true});
 </script>
+
+<script>
+/* ---------- 绒音官方首发纪念彩蛋（本地识别，不上传输入内容） ---------- */
+(()=>{
+ const TRIGGER="20270117";
+ let opened=false;
+ const reduceMotion=()=>document.documentElement.dataset.reduceMotion==="true"||
+   (window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ function buildOverlay(){
+  const root=document.createElement("div");
+  root.id="rongyinOfficialEasterEgg";
+  root.setAttribute("role","dialog");
+  root.setAttribute("aria-modal","true");
+  root.setAttribute("aria-label","绒音首发纪念彩蛋");
+  root.style.cssText="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(ellipse at 50% 35%,#243d68 0%,#10182b 48%,#070a13 100%);color:#e8edfa;text-align:center;font-family:system-ui,'Microsoft YaHei',sans-serif;overflow:auto;";
+  const style=document.createElement("style");
+  style.textContent=`
+   #rongyinOfficialEasterEgg .egg-stage{width:min(100%,680px);margin:auto;animation:ryEggFade .45s ease both}
+   #rongyinOfficialEasterEgg .egg-logo{width:112px;height:112px;object-fit:contain;border-radius:28px;box-shadow:0 12px 55px #789bdf55;animation:ryEggLogo .95s cubic-bezier(.2,.8,.2,1) both}
+   #rongyinOfficialEasterEgg .egg-title{font-size:clamp(27px,7vw,52px);font-weight:900;letter-spacing:1px;text-shadow:0 0 30px #789bdf;animation:ryEggTitle 1.25s cubic-bezier(.16,1,.3,1) both}
+   #rongyinOfficialEasterEgg .egg-blessing{font-size:16px;line-height:2;white-space:pre-line;max-width:570px;margin:22px auto}
+   #rongyinOfficialEasterEgg .egg-close{position:fixed;right:16px;top:16px;border:1px solid #ffffff55;border-radius:22px;background:#ffffff18;color:white;padding:9px 14px;font-size:14px}
+   #rongyinOfficialEasterEgg .egg-done{border:0;border-radius:24px;background:#b9ccff;color:#10182a;font-weight:800;padding:12px 28px;margin-top:16px}
+   @keyframes ryEggFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+   @keyframes ryEggLogo{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:scale(1)}}
+   @keyframes ryEggTitle{from{opacity:0;transform:scale(.12)}to{opacity:1;transform:scale(1)}}
+   @media(prefers-reduced-motion:reduce){#rongyinOfficialEasterEgg *{animation:none!important;transition:none!important}}
+  `;
+  root.appendChild(style);
+  const close=document.createElement("button");
+  close.type="button";close.className="egg-close";close.textContent="关闭";
+  close.addEventListener("click",()=>root.remove());
+  root.appendChild(close);
+  const stage=document.createElement("div");stage.className="egg-stage";stage.id="rongyinEggStage";
+  root.appendChild(stage);
+  const favicon=document.querySelector('link[rel~="icon"]');
+  const iconSrc=favicon?favicon.href:"";
+  const showBlessing=()=>{
+   if(!root.isConnected)return;
+   stage.innerHTML="";
+   const mark=document.createElement("div");mark.style.cssText="font-size:38px;color:#b9ccff;margin-bottom:18px";mark.textContent="✦";
+   const message=document.createElement("div");message.className="egg-blessing";
+   message.textContent="愿每一段旋律，都能陪你走过一段时光。\n\n愿你在绒音听见喜欢的声音，遇见同频的人，分享自己的热爱，也自在地做自己。\n\n感谢每一位来到这里的你。\n因为有你，绒音才有了真正的意义。\n\n愿未来的每一次打开，都有值得期待的小小惊喜。";
+   const done=document.createElement("button");done.type="button";done.className="egg-done";done.textContent="收下这份祝福";done.addEventListener("click",()=>root.remove());
+   stage.append(mark,message,done);
+  };
+  const showTitle=()=>{
+   if(!root.isConnected)return;
+   stage.innerHTML="";
+   const title=document.createElement("div");title.className="egg-title";title.textContent="绒音APP上线啦！！！";
+   title.addEventListener("animationend",showBlessing,{once:true});
+   stage.appendChild(title);
+   if(reduceMotion())showBlessing();
+  };
+  if(reduceMotion()){
+   showBlessing();
+  }else{
+   const logo=document.createElement("div");logo.className="egg-stage";
+   if(iconSrc){
+    const img=document.createElement("img");img.className="egg-logo";img.alt="绒音应用图标";img.src=iconSrc;logo.appendChild(img);
+   }else{
+    const fallback=document.createElement("div");fallback.className="egg-logo";fallback.textContent="♫";fallback.style.cssText+="display:grid;place-items:center;font-size:58px;color:#dce8ff;background:#243d68";logo.appendChild(fallback);
+   }
+   const brand=document.createElement("div");brand.textContent="绒音";brand.style.cssText="font-size:24px;font-weight:800;letter-spacing:7px;margin-top:20px";logo.appendChild(brand);
+   logo.addEventListener("animationend",showTitle,{once:true});
+   stage.appendChild(logo);
+  }
+  return root;
+ }
+ function consume(input,event){
+  if(!input||input.value!==TRIGGER)return false;
+  if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+  input.value="";
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  if(!opened){
+   opened=true;
+   const overlay=buildOverlay();
+   const finish=()=>{opened=false;document.removeEventListener("keydown",escapeHandler,true);};
+   const escapeHandler=e=>{if(e.key==="Escape"&&overlay.isConnected){overlay.remove();finish();}};
+   document.addEventListener("keydown",escapeHandler,true);
+   const observer=new MutationObserver(()=>{if(!overlay.isConnected){observer.disconnect();finish();}});
+   observer.observe(document.body,{childList:true});
+   document.body.appendChild(overlay);
+  }
+  return true;
+ }
+ function findExact(scope){
+  if(!scope)return null;
+  if(scope.matches&&scope.matches("input,textarea")&&scope.value===TRIGGER)return scope;
+  return [...(scope.querySelectorAll?scope.querySelectorAll("input,textarea"):[])].find(el=>el.value===TRIGGER)||null;
+ }
+ document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||e.shiftKey||e.isComposing)return;
+  const active=document.activeElement;
+  if(active&&active.matches("input,textarea"))consume(active,e);
+ },true);
+ document.addEventListener("submit",e=>{
+  const input=findExact(e.target)||findExact(document.activeElement);
+  if(input)consume(input,e);
+ },true);
+ document.addEventListener("click",e=>{
+  const button=e.target&&e.target.closest?e.target.closest("button,[role='button']"):null;
+  if(!button)return;
+  const label=(button.innerText||button.getAttribute("aria-label")||"").trim();
+  if(!/(发送|发布|提交|评论|send|post|submit)/i.test(label))return;
+  const scope=button.closest("form,.card,.comment-compose,.modal-panel,.window-panel,section")||button.parentElement;
+  const input=findExact(scope)||findExact(document.activeElement);
+  if(input)consume(input,e);
+ },true);
+})();
+</script>
+
 </body>
 </html>

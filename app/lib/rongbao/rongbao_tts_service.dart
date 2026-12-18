@@ -60,12 +60,20 @@ class RongbaoTtsService {
 
   Future<void> stop() async {
     if (_disposed) return;
-    await _engine.stop();
+    try {
+      await _engine.stop();
+    } catch (_) {
+      // Stop is best-effort: a missing platform TTS engine must not break chat.
+    }
   }
 
   Future<void> dispose() async {
     if (_disposed) return;
-    await _engine.stop();
     _disposed = true;
+    try {
+      await _engine.stop();
+    } catch (_) {
+      // Disposal must remain safe when the platform speech service is absent.
+    }
   }
 }

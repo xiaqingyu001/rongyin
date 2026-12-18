@@ -87,7 +87,7 @@ void main() {
 
   group('Rongbao user API adapter', () {
     test('sends app-owned system rules and parses compatible replies', () async {
-      http.Request? capturedRequest;
+      http.BaseRequest? capturedRequest;
       final client = MockClient((request) async {
         capturedRequest = request;
         return http.Response(

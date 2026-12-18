@@ -9,9 +9,9 @@ the app's chat UI or Rongbao personality layer.
 
 Set these variables on the server only:
 
-- `RONGBAO_API_KEY`: upstream model provider API key.
-- `RONGBAO_PROVIDER_BASE_URL`: HTTPS OpenAI-compatible API base URL; defaults to `https://api.deepseek.com/v1`.
-- `RONGBAO_MODEL`: model identifier; defaults to `deepseek-chat`.
+- `DEEPSEEK_API_KEY`: DeepSeek API key. This is the preferred variable name. The legacy `RONGBAO_API_KEY` is still accepted as a fallback.
+- `RONGBAO_PROVIDER_BASE_URL`: HTTPS OpenAI-compatible API base URL; defaults to `https://api.deepseek.com`.
+- `RONGBAO_MODEL`: model identifier; defaults to `deepseek-flash`.
 - `RONGBAO_ALLOWED_ORIGIN`: exact HTTPS web origin allowed by CORS.
 - `PORT`: optional; defaults to `8081`.
 

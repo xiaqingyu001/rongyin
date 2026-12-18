@@ -201,8 +201,16 @@ class RongYinSplashPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Center(
-        child: TweenAnimationBuilder<double>(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/branding/Image_1796301832534_707.jpg',
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
+          Center(
+            child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.82, end: 1),
           duration: const Duration(milliseconds: 430),
           curve: Curves.easeOutCubic,
@@ -249,8 +257,9 @@ class RongYinSplashPage extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

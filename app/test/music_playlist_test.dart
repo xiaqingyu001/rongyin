@@ -25,7 +25,10 @@ void main() {
     await tester.scrollUntilVisible(
       target,
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey<String>('music-section-recommend')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pumpAndSettle();
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,16 +16,21 @@ class MotionOffset {
   }
 }
 
-class VisualSettingsController extends ChangeNotifier {
+class VisualSettingsController extends ChangeNotifier with WidgetsBindingObserver {
   VisualSettingsController({
     Stream<AccelerometerEvent> Function()? sensorStreamFactory,
-  }) : _sensorStreamFactory = sensorStreamFactory;
+  }) : _sensorStreamFactory = sensorStreamFactory {
+    WidgetsBinding.instance.addObserver(this);
+    _themeTimer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshScheduledTheme());
+  }
 
   static const _motionKey = 'visual.motion.enabled';
   static const _meteorKey = 'visual.meteor.enabled';
   static const _parallaxKey = 'visual.parallax.enabled';
   static const _reduceMotionKey = 'visual.reduce_motion';
   static const _themeKey = 'visual.theme';
+  static const _dayStartKey = 'visual.theme.day_start';
+  static const _nightStartKey = 'visual.theme.night_start';
   static const _maskKey = 'visual.mask.enabled';
   static const _primaryColorKey = 'visual.color.primary';
   static const _surfaceColorKey = 'visual.color.surface';
@@ -39,6 +45,7 @@ class VisualSettingsController extends ChangeNotifier {
   final ValueNotifier<String> _themeModeNotifier = ValueNotifier('dark');
   StreamSubscription<AccelerometerEvent>? _sensorSubscription;
   Timer? _sensorTimeout;
+  Timer? _themeTimer;
   Timer? _motionFrameTimer;
   Offset _pendingMotionOffset = Offset.zero;
   final ValueNotifier<Offset> _motionOffsetNotifier = ValueNotifier(Offset.zero);
@@ -50,6 +57,9 @@ class VisualSettingsController extends ChangeNotifier {
   bool _reduceMotion = false;
   bool _maskEnabled = true;
   String _themeMode = 'dark';
+  String _themeSelection = 'dark';
+  int _dayStartMinutes = 420;
+  int _nightStartMinutes = 1140;
   int _primaryColorValue = 0xFF5946C8;
   int _surfaceColorValue = 0xFF000000;
   int _textColorValue = 0xFFF5F5F5;
@@ -74,6 +84,9 @@ class VisualSettingsController extends ChangeNotifier {
   bool get parallaxEnabled => _parallaxEnabled;
   bool get reduceMotion => _reduceMotion;
   String get themeMode => _themeMode;
+  String get themeSelection => _themeSelection;
+  int get dayStartMinutes => _dayStartMinutes;
+  int get nightStartMinutes => _nightStartMinutes;
   ValueListenable<String> get themeModeListenable => _themeModeNotifier;
   ValueListenable<Offset> get motionOffsetListenable => _motionOffsetNotifier;
   bool get maskEnabled => _maskEnabled;
@@ -90,7 +103,11 @@ class VisualSettingsController extends ChangeNotifier {
       _meteorEnabled = prefs.getBool(_meteorKey) ?? true;
       _parallaxEnabled = prefs.getBool(_parallaxKey) ?? true;
       _reduceMotion = prefs.getBool(_reduceMotionKey) ?? false;
-      _themeMode = prefs.getString(_themeKey) == 'light' ? 'light' : 'dark';
+      final savedTheme = prefs.getString(_themeKey) ?? 'dark';
+      _themeSelection = const ['system', 'light', 'dark', 'schedule'].contains(savedTheme) ? savedTheme : 'dark';
+      _dayStartMinutes = (prefs.getInt(_dayStartKey) ?? 420).clamp(0, 1439);
+      _nightStartMinutes = (prefs.getInt(_nightStartKey) ?? 1140).clamp(0, 1439);
+      _resolveThemeMode();
       _maskEnabled = prefs.getBool(_maskKey) ?? true;
       _primaryColorValue = prefs.getInt(_primaryColorKey) ?? 0xFF5946C8;
       _surfaceColorValue = prefs.getInt(_surfaceColorKey) ??
@@ -267,26 +284,85 @@ class VisualSettingsController extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(String mode) async {
+    if (!const ['system', 'light', 'dark', 'schedule'].contains(mode)) return;
     final wasLight = _themeMode == 'light';
-    _themeMode = mode == 'light' ? 'light' : 'dark';
-    if (wasLight != (_themeMode == 'light')) {
-      final newLight = _themeMode == 'light';
-      if (_surfaceColorValue == (wasLight ? 0xFFFFFFFF : 0xFF000000)) {
-        _surfaceColorValue = newLight ? 0xFFFFFFFF : 0xFF000000;
-      }
-      if (_textColorValue == (wasLight ? 0xFF151515 : 0xFFF5F5F5)) {
-        _textColorValue = newLight ? 0xFF151515 : 0xFFF5F5F5;
-      }
-    }
+    _themeSelection = mode;
+    _resolveThemeMode();
+    _applyDefaultSurfaceForBrightness(wasLight);
     _themeModeNotifier.value = _themeMode;
     try {
       final prefs = _preferences ?? await SharedPreferences.getInstance();
       _preferences = prefs;
-      await prefs.setString(_themeKey, _themeMode);
+      await prefs.setString(_themeKey, _themeSelection);
     } catch (error) {
       _motionStatus = '主题设置保存失败：$error';
     }
     notifyListeners();
+  }
+
+  Future<void> setScheduleTimes({int? dayStartMinutes, int? nightStartMinutes}) async {
+    final wasLight = _themeMode == 'light';
+    if (dayStartMinutes != null) _dayStartMinutes = dayStartMinutes.clamp(0, 1439);
+    if (nightStartMinutes != null) _nightStartMinutes = nightStartMinutes.clamp(0, 1439);
+    _resolveThemeMode();
+    _applyDefaultSurfaceForBrightness(wasLight);
+    _themeModeNotifier.value = _themeMode;
+    try {
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      _preferences = prefs;
+      await prefs.setInt(_dayStartKey, _dayStartMinutes);
+      await prefs.setInt(_nightStartKey, _nightStartMinutes);
+    } catch (error) {
+      _motionStatus = '昼夜时间保存失败：$error';
+    }
+    notifyListeners();
+  }
+
+  void _applyDefaultSurfaceForBrightness(bool wasLight) {
+    final isLight = _themeMode == 'light';
+    if (wasLight == isLight) return;
+    if (_surfaceColorValue == (wasLight ? 0xFFFFFFFF : 0xFF000000)) {
+      _surfaceColorValue = isLight ? 0xFFFFFFFF : 0xFF000000;
+    }
+    if (_textColorValue == (wasLight ? 0xFF151515 : 0xFFF5F5F5)) {
+      _textColorValue = isLight ? 0xFF151515 : 0xFFF5F5F5;
+    }
+  }
+
+  void _resolveThemeMode() {
+    final now = DateTime.now();
+    final minute = now.hour * 60 + now.minute;
+    switch (_themeSelection) {
+      case 'system':
+        _themeMode = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.light ? 'light' : 'dark';
+        break;
+      case 'light':
+        _themeMode = 'light';
+        break;
+      case 'schedule':
+        final isNight = _nightStartMinutes >= _dayStartMinutes
+            ? minute >= _nightStartMinutes || minute < _dayStartMinutes
+            : minute >= _nightStartMinutes && minute < _dayStartMinutes;
+        _themeMode = isNight ? 'dark' : 'light';
+        break;
+      default:
+        _themeMode = 'dark';
+    }
+  }
+
+  void _refreshScheduledTheme() {
+    if (!_loaded || (_themeSelection != 'schedule' && _themeSelection != 'system')) return;
+    final previous = _themeMode;
+    _resolveThemeMode();
+    if (previous == _themeMode) return;
+    _applyDefaultSurfaceForBrightness(previous == 'light');
+    _themeModeNotifier.value = _themeMode;
+    notifyListeners();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (_themeSelection == 'system') _refreshScheduledTheme();
   }
 
   void _startSensor() {
@@ -385,6 +461,9 @@ class VisualSettingsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _themeTimer?.cancel();
+    _themeTimer = null;
     _sensorSubscription?.cancel();
     _sensorSubscription = null;
     _sensorTimeout?.cancel();

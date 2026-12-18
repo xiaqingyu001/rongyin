@@ -28,12 +28,16 @@ void main() {
     expect(find.text('绒音社区'), findsOneWidget);
     expect(find.textContaining('本地预览阶段'), findsOneWidget);
 
+    await tester.tap(find.text('发布帖子'));
+    await tester.pumpAndSettle();
+    expect(find.text('发布帖子'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), '测试一条社区投稿');
-    await tester.tap(find.text('提交审核'));
+    await tester.tap(find.text('提交帖子'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TextField).first, findsOneWidget);
-    expect((tester.widget<TextField>(find.byType(TextField).first).controller!).text, isEmpty);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('绒音社区'), findsOneWidget);
 
     final submissions = await CommunitySubmissionStore.load();
     expect(submissions, hasLength(1));

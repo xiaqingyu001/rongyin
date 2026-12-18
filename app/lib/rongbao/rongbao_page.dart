@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongbao_chat_page.dart';
 import 'rongbao_voice_settings.dart';
+import 'rongbao_tts_service.dart';
 
 class RongbaoPage extends StatelessWidget {
   const RongbaoPage({super.key});
@@ -36,6 +37,8 @@ class _RongbaoVoiceSettingsPageState
   double _rate = 1;
   bool _autoSpeak = false;
   bool _loading = true;
+  bool _previewing = false;
+  final _tts = RongbaoTtsService();
 
   @override
   void initState() {
@@ -56,6 +59,36 @@ class _RongbaoVoiceSettingsPageState
       _autoSpeak = values[2] as bool;
       _loading = false;
     });
+  }
+
+  @override
+  void dispose() {
+    _tts.dispose();
+    super.dispose();
+  }
+
+  Future<void> _previewVoice() async {
+    if (_previewing) {
+      await _tts.stop();
+      if (mounted) setState(() => _previewing = false);
+      return;
+    }
+    setState(() => _previewing = true);
+    try {
+      await _tts.speak(
+        text: '你好，我是绒宝。很高兴认识你，今天也一起加油吧。',
+        profile: RongbaoVoiceProfile.byId(_voiceId),
+        rate: _rate,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('语音试听失败：$error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
   }
 
   Future<void> _selectVoice(RongbaoVoiceProfile voice) async {
@@ -86,7 +119,7 @@ class _RongbaoVoiceSettingsPageState
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '语音系统目前暂未接入。这里暂时保留你的声线偏好，但试听和自动朗读尚不可用。',
+                    '使用设备当前安装的中文语音引擎进行朗读。不同手机提供的声音不同，音色名称是风格偏好，不保证能生成完全一致的真人声线。',
                   ),
                 ),
               ],
@@ -95,6 +128,11 @@ class _RongbaoVoiceSettingsPageState
         ),
         _voiceGroup('男声', RongbaoVoiceGender.male),
         _voiceGroup('女声', RongbaoVoiceGender.female),
+        FilledButton.icon(
+          onPressed: _previewVoice,
+          icon: Icon(_previewing ? Icons.stop : Icons.play_arrow),
+          label: Text(_previewing ? '停止试听' : '试听当前音色'),
+        ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -115,7 +153,7 @@ class _RongbaoVoiceSettingsPageState
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('自动朗读回复'),
-                  subtitle: const Text('语音功能开放后生效'),
+                  subtitle: const Text('收到绒宝回复后自动使用设备语音引擎朗读'),
                   value: _autoSpeak,
                   onChanged: (value) async {
                     setState(() => _autoSpeak = value);

@@ -543,7 +543,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
               Text('RONGYIN CREATIVE STUDIO', style: TextStyle(color: Color(0xFFDCE7FF), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 13),
-            const Text('让灵感，\\n长成一首歌。', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.25, fontWeight: FontWeight.w800)),
+            const Text('让灵感，\n长成一首歌。', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.25, fontWeight: FontWeight.w800)),
             const SizedBox(height: 7),
             Text('写下想法，选择声音的方向，再慢慢打磨作品。', style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 12)),
           ]),
@@ -646,7 +646,6 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
           const SizedBox(height: 4),
           Text('使用鼓机与钢琴卷帘手动编排，工程会自动保存在本机应用数据中。', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
-        if (_workbenchTab == '制作工具') ...[
         if (_workbenchTab == '制作工具') ...[
         if (!_loaded) const LinearProgressIndicator(),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

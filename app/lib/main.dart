@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -189,24 +190,142 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       platform: TargetPlatform.android,
     ).black.apply(
       bodyColor: foreground,
-      displayColor: foreground,
-    ),
-  );
+      displayColor:class RongYinSplashPage extends StatefulWidget {
+  const RongYinSplashPage({super.key});
+
+  @override
+  State<RongYinSplashPage> createState() => _RongYinSplashPageState();
 }
 
-class RongYinSplashPage extends StatelessWidget {
-  const RongYinSplashPage({super.key});
+class _RongYinSplashPageState extends State<RongYinSplashPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 22),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  Widget _orbit({required double widthFactor, required double heightFactor, required double topFactor, required bool reverse}) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: FractionallySizedBox(
+          widthFactor: widthFactor,
+          heightFactor: heightFactor,
+          child: AnimatedBuilder(
+            animation: _motion,
+            builder: (context, child) => Transform.rotate(
+              angle: (reverse ? -1 : 1) * _motion.value * math.pi * 2,
+              child: child,
+            ),
+            child: Container(
+              margin: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * topFactor),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0x99C7B5FF), width: 1.2),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x668F79FF), blurRadius: 13, spreadRadius: 1),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _floatingNote(Alignment alignment, double phase, double size) {
+    return Align(
+      alignment: alignment,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final wave = math.sin((_motion.value * math.pi * 2) + phase);
+          return Transform.translate(
+            offset: Offset(0, wave * 12),
+            child: Transform.rotate(
+              angle: wave * 0.12,
+              child: Opacity(
+                opacity: 0.68 + ((wave + 1) * 0.16),
+                child: child,
+              ),
+            ),
+          );
+        },
+        child: Icon(Icons.music_note_rounded, size: size, color: const Color(0xFFE4D5FF),
+          shadows: const [Shadow(color: Color(0xFF9C7BFF), blurRadius: 15)]),
+      ),
+    );
+  }
+
+  Widget _twinkle(Alignment alignment, double phase) {
+    return Align(
+      alignment: alignment,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final glow = (math.sin((_motion.value * math.pi * 2) + phase) + 1) / 2;
+          return Opacity(
+            opacity: 0.2 + glow * 0.8,
+            child: Transform.scale(scale: 0.7 + glow * 0.65, child: child),
+          );
+        },
+        child: Container(
+          width: 5,
+          height: 5,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: Color(0xFFD4B8FF), blurRadius: 10, spreadRadius: 2)],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF080B2B),
       body: SizedBox.expand(
-        child: Image.asset(
-          'assets/branding/Image_1796301832534_707.jpg',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/branding/Image_1796301832534_707.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+            IgnorePointer(
+              child: Stack(
+                children: [
+                  _orbit(widthFactor: 0.72, heightFactor: 0.20, topFactor: 0.13, reverse: false),
+                  _orbit(widthFactor: 0.62, heightFactor: 0.16, topFactor: 0.16, reverse: true),
+                  _floatingNote(const Alignment(-0.78, 0.08), 0, 27),
+                  _floatingNote(const Alignment(0.78, -0.04), 2.1, 24),
+                  _floatingNote(const Alignment(0.63, 0.53), 4.0, 20),
+                  _twinkle(const Alignment(-0.78, -0.72), 0.5),
+                  _twinkle(const Alignment(0.76, -0.40), 2.4),
+                  _twinkle(const Alignment(-0.60, 0.54), 4.1),
+                  _twinkle(const Alignment(0.82, 0.78), 1.7),
+                ],
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+   ),
       ),
     );
   }

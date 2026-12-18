@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'music_file_store.dart';
 import 'music_playlist_events.dart';
 import 'music_submission_page.dart';
+import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
 
@@ -828,22 +829,10 @@ class _MusicHomePageState extends State<MusicHomePage> {
     _buildEmptyHint('排行榜数据服务尚未接入，接入后将在这里展示真实榜单。', Icons.leaderboard_outlined),
   ]);
 
-  Widget _buildCreationSection() => _sectionList('creation', [
-    _buildSectionHeader('创作中心', '提交作品'),
-    _buildCreatorEntry(),
-    const SizedBox(height: 16),
-    Card(
-      child: ListTile(
-        leading: const Icon(Icons.graphic_eq_rounded),
-        title: const Text('音乐投稿'),
-        subtitle: const Text('提交原创音乐，填写作品与创作者信息。'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => const MusicSubmissionPage()),
-        ),
-      ),
-    ),
-  ]);
+  Widget _buildCreationSection() => CreatorWorkbenchPage(
+    settings: widget.settings,
+    key: const PageStorageKey<String>('music-creator-workbench'),
+  );
 
   Widget _buildMusicSearch() => TextField(
     controller: _searchController,

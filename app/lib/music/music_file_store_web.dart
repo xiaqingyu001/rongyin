@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'audio_file_sample.dart';
+
 Future<String> saveAudioFile({
   required String id,
   required String name,
@@ -37,8 +39,22 @@ Future<void> removeAudioFile(String id, String location) async {
   await prefs.remove('music_blob_$id');
 }
 
-Future<Uint8List> readAudioFileBytes(String location) async {
+Future<AudioFileSample> readAudioFileSample(String location) async {
   final prefix = location.indexOf(',');
-  if (prefix < 0 || !location.startsWith('data:')) throw const FormatException('网页音频数据格式无法识别。');
-  return Uint8List.fromList(base64Decode(location.substring(prefix + 1)));
+  if (prefix < 0 || !location.startsWith('data:')) {
+    throw const FormatException('网页音频数据格式无法识别。');
+  }
+  final encoded = location.substring(prefix + 1);
+  final totalLength = base64.normalize(encoded).length * 3 ~/ 4 -
+      (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0);
+  const maxHeaderBytes = 1024 * 1024;
+  final headerChars = ((maxHeaderBytes + 2) ~/ 3) * 4;
+  final headerEncoded = encoded.substring(
+    0,
+    encoded.length < headerChars ? encoded.length : headerChars,
+  );
+  return AudioFileSample(
+    headerBytes: Uint8List.fromList(base64Decode(headerEncoded)),
+    totalLength: totalLength,
+  );
 }

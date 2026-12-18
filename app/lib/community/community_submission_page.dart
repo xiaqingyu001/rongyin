@@ -67,6 +67,147 @@ String submissionStatusLabel(LocalSubmissionStatus status) {
   }
 }
 
+class CommunityComposePage extends StatefulWidget {
+  const CommunityComposePage({this.initialContent, this.draftId, super.key});
+
+  final String? initialContent;
+  final String? draftId;
+
+  @override
+  State<CommunityComposePage> createState() => _CommunityComposePageState();
+}
+
+class _CommunityComposePageState extends State<CommunityComposePage> {
+  late final TextEditingController _controller;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialContent ?? '');
+  }
+
+  String get _submissionId => widget.draftId ??
+      DateTime.now().microsecondsSinceEpoch.toString();
+
+  Future<void> _saveDraft() async {
+    final content = _controller.text.trim();
+    if (content.isEmpty || _saving) return;
+    setState(() => _saving = true);
+    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+      id: _submissionId,
+      content: content,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      status: LocalSubmissionStatus.draft,
+    ));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已保存到本地草稿箱。')),
+    );
+  }
+
+  Future<void> _submit() async {
+    final content = _controller.text.trim();
+    if (content.isEmpty || _saving) return;
+    setState(() => _saving = true);
+    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+      id: _submissionId,
+      content: content,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      status: LocalSubmissionStatus.pendingNetwork,
+    ));
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未公开展示。')),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('发布帖子')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('分享此刻', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    minLines: 7,
+                    maxLines: 14,
+                    maxLength: 1200,
+                    decoration: const InputDecoration(
+                      hintText: '今天有什么想分享的？可以写 Today、打卡、创作或生活动态……',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.image_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '图片发布将在媒体存储接入后开放。',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.48),
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('当前为本地预览阶段。保存草稿和提交内容只会保存在本机；提交后进入待联网队列，尚未上传服务器，也不会公开展示。'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _saving ? null : _saveDraft,
+                  child: const Text('保存草稿'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _saving ? null : _submit,
+                  icon: const Icon(Icons.send_rounded),
+                  label: const Text('提交帖子'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class CommunitySubmissionCenterPage extends StatefulWidget {
   const CommunitySubmissionCenterPage({super.key, required this.onEditDraft});
   final ValueChanged<LocalCommunitySubmission> onEditDraft;

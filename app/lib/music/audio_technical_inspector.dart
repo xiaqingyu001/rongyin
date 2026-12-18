@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'audio_file_sample.dart';
+
 /// Conservative, header-based audio inspection. Unknown values stay null;
 /// this utility never invents a bit depth or upgrades a lossy source.
 class AudioTechnicalInfo {
@@ -56,22 +58,27 @@ class AudioTechnicalInfo {
       );
 }
 
-AudioTechnicalInfo inspectAudioBytes(Uint8List bytes) {
-  if (bytes.isEmpty) {
+AudioTechnicalInfo inspectAudioBytes(Uint8List bytes) =>
+    inspectAudioSample(AudioFileSample(headerBytes: bytes, totalLength: bytes.length));
+
+AudioTechnicalInfo inspectAudioSample(AudioFileSample sample) {
+  final bytes = sample.headerBytes;
+  final totalLength = sample.totalLength;
+  if (bytes.isEmpty || totalLength <= 0) {
     return const AudioTechnicalInfo(format: '空文件', warnings: ['文件没有音频数据。']);
   }
   final data = ByteData.sublistView(bytes);
   final tags = _readId3Tags(bytes);
   if (_matches(bytes, 0, const [0x52, 0x49, 0x46, 0x46]) &&
       _matches(bytes, 8, const [0x57, 0x41, 0x56, 0x45])) {
-    return _inspectWav(bytes, data, tags);
+    return _inspectWav(bytes, data, tags, totalLength);
   }
   if (_matches(bytes, 0, const [0x66, 0x4C, 0x61, 0x43])) {
     return _inspectFlac(bytes, data, tags);
   }
-  final mp3 = _inspectMp3(bytes, tags);
+  final mp3 = _inspectMp3(bytes, tags, totalLength);
   if (mp3 != null) return mp3;
-  final aac = _inspectAac(bytes);
+  final aac = _inspectAac(bytes, totalLength);
   if (aac != null) return aac;
   return AudioTechnicalInfo(
     format: '无法识别',
@@ -106,7 +113,7 @@ AudioTechnicalInfo _inspectWav(
       bitDepth = data.getUint16(body + 14, Endian.little);
     } else if (chunkId == 'data') {
       dataSize = chunkSize;
-      truncatedData = body + chunkSize > bytes.length;
+      truncatedData = body + chunkSize > totalLength;
     }
     final next = body + chunkSize + (chunkSize.isOdd ? 1 : 0);
     if (next <= offset || next > bytes.length) break;
@@ -168,7 +175,7 @@ AudioTechnicalInfo _inspectFlac(
   );
 }
 
-AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags) {
+AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags, int totalLength) {
   var offset = 0;
   if (_matches(bytes, 0, const [0x49, 0x44, 0x33]) && bytes.length >= 10) {
     final size = ((bytes[6] & 0x7f) << 21) |
@@ -196,7 +203,7 @@ AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags) {
     final sampleRate = rates[rateIndex] ~/ (version == 3 ? 1 : version == 2 ? 2 : 4);
     final channelMode = (header >> 6) & 3;
     final channels = channelMode == 3 ? 1 : 2;
-    final duration = bitrate > 0 ? (bytes.length - i) * 8 * 1000 ~/ (bitrate * 1000) : null;
+    final duration = bitrate > 0 ? (totalLength - i) * 8 * 1000 ~/ (bitrate * 1000) : null;
     return AudioTechnicalInfo(
       format: 'MP3',
       sampleRate: sampleRate,
@@ -212,7 +219,7 @@ AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags) {
   return null;
 }
 
-AudioTechnicalInfo? _inspectAac(Uint8List bytes) {
+AudioTechnicalInfo? _inspectAac(Uint8List bytes, int totalLength) {
   const rates = <int>[96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050,
     16000, 12000, 11025, 8000, 7350];
   for (var i = 0; i + 7 <= bytes.length && i < 65536; i++) {
@@ -225,7 +232,7 @@ AudioTechnicalInfo? _inspectAac(Uint8List bytes) {
     final sampleRate = rates[rateIndex];
     final channels = channelConfig == 0 ? null : channelConfig;
     final duration = frameLength > 0
-        ? (bytes.length * 1024 * 1000 ~/ (frameLength * sampleRate))
+        ? (totalLength * 1024 * 1000 ~/ (frameLength * sampleRate))
         : null;
     return AudioTechnicalInfo(
       format: 'AAC (ADTS)',
@@ -246,7 +253,7 @@ Map<String, String> _readId3Tags(Uint8List bytes) {
   final tagSize = ((bytes[6] & 0x7f) << 21) |
       ((bytes[7] & 0x7f) << 14) |
       ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
-  final end = (10 + tagSize).clamp(10, bytes.length);
+  final end = (10 + tagSize).clamp(10, bytes.length).toInt();
   var offset = 10;
   while (offset + 10 <= end) {
     final id = String.fromCharCodes(bytes.sublist(offset, offset + 4));

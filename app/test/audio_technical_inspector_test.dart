@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rongyin_app/music/audio_file_sample.dart';
 import 'package:rongyin_app/music/audio_technical_inspector.dart';
 
 Uint8List _wavFixture() {
@@ -39,6 +40,30 @@ void main() {
       expect(info.channels, 2);
       expect(info.durationMs, 1000);
       expect(info.warnings, isEmpty);
+    });
+
+    test('inspects a bounded header while using the real file length', () {
+      final fullFile = _wavFixture();
+      final sample = AudioFileSample(
+        headerBytes: Uint8List.fromList(fullFile.sublist(0, 44)),
+        totalLength: fullFile.length,
+      );
+
+      final info = inspectAudioSample(sample);
+
+      expect(info.format, 'WAV');
+      expect(info.durationMs, 1000);
+      expect(info.warnings, isEmpty);
+    });
+
+    test('marks a WAV truncated when its declared data exceeds file length', () {
+      final info = inspectAudioSample(AudioFileSample(
+        headerBytes: Uint8List.fromList(_wavFixture().sublist(0, 44)),
+        totalLength: 100,
+      ));
+
+      expect(info.durationMs, isNull);
+      expect(info.warnings, contains('WAV 数据区长度与文件实际大小不符，文件可能不完整。'));
     });
 
     test('does not invent technical properties for unknown data', () {

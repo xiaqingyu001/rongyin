@@ -13,7 +13,7 @@ String _validatedStorageId(String id) {
 }
 
 String _safeExtension(String name) {
-  final leafName = name.replaceAll('\\\\', '/').split('/').last;
+  final leafName = name.split(RegExp(r'[/\\\\]')).last;
   final extension = leafName.contains('.') ? leafName.split('.').last.toLowerCase() : '';
   return RegExp(r'^[a-z0-9]{1,10}$').hasMatch(extension)
       ? '.$extension'

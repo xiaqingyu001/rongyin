@@ -21,12 +21,12 @@ String _formatAudioFileSize(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
-AlertDialog buildAudioInfoDialog(Map<String, dynamic>? info) {
+AlertDialog buildAudioInfoDialog(BuildContext context, Map<String, dynamic>? info) {
   if (info == null) {
     return AlertDialog(
       title: const Text('音频信息'),
       content: const Text('当前没有可用的音频技术信息。可以重新导入该文件以尝试识别。'),
-      actions: [TextButton(onPressed: () => Navigator.pop, child: const Text('关闭'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭'))],
     );
   }
 

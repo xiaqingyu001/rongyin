@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'music_file_store.dart';
 import 'music_playlist_events.dart';
 import 'music_submission_page.dart';
+import 'music_link_hub_page.dart';
 import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
@@ -687,7 +688,21 @@ class _MusicHomePageState extends State<MusicHomePage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: _buildMusicSearch(),
+          child: Row(
+            children: [
+              Expanded(child: _buildMusicSearch()),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                tooltip: '跨平台音乐中心',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MusicLinkHubPage(),
+                  ),
+                ),
+                icon: const Icon(Icons.sync_alt_rounded),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         _buildHomeTabs(),

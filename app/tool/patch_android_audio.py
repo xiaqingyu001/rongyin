@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure and verify Android components required by just_audio_background."""
+"""Configure and verify Android audio playback and native TTS visibility."""
 
 from pathlib import Path
 import re
@@ -108,4 +108,4 @@ def configure_android_audio(root: Path) -> None:
 
 if __name__ == "__main__":
     configure_android_audio(Path(__file__).resolve().parents[1])
-    print("Verified MainActivity inheritance, AudioService, media receiver and permissions.")
+    print("Verified audio service, media receiver, permissions and TTS service visibility.")

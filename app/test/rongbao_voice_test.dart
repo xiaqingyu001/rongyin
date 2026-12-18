@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rongyin_app/rongbao/rongbao_page.dart';
+import 'package:rongyin_app/rongbao/rongbao_voice_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -11,6 +11,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../easter_egg/official_easter_egg.dart';
 import '../music/music_submission_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
@@ -182,6 +183,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   Future<void> _submitCurrentProject() async {
+    if (OfficialEasterEgg.tryConsumeAny(context, [_ideaController, _lyricsController, _styleController])) return;
     if (!_loaded || _rendering || _isPlaying) return;
     _saveTimer?.cancel();
     await _enqueueProjectSave(showMessage: false);

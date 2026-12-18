@@ -159,12 +159,25 @@ class RongbaoChatHistory {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      final messages = decoded
-          .whereType<Map>()
-          .map((item) => RongbaoMessage.fromJson(
-                Map<String, dynamic>.from(item),
-              ))
-          .toList(growable: false);
+      final messages = <RongbaoMessage>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        try {
+          final json = Map<String, dynamic>.from(item);
+          final role = json['role'];
+          if (role is! String || !['user', 'assistant'].contains(role)) {
+            continue;
+          }
+          if (json['content'] is! String) continue;
+          messages.add(RongbaoMessage.fromJson(json));
+        } on FormatException {
+          continue;
+        } on TypeError {
+          continue;
+        } on ArgumentError {
+          continue;
+        }
+      }
       // Apply the same retention bound while reading legacy or manually
       // modified preferences, not only when writing new history.
       return messages.length > 100
@@ -182,14 +195,16 @@ class RongbaoChatHistory {
     final bounded = messages.length > 100
         ? messages.sublist(messages.length - 100)
         : messages;
-    await prefs.setString(
+    final saved = await prefs.setString(
       _storageKey,
       jsonEncode(bounded.map((message) => message.toJson()).toList()),
     );
+    if (!saved) throw StateError('设备未能保存绒宝聊天记录。');
   }
 
   Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_storageKey);
+    final removed = await prefs.remove(_storageKey);
+    if (!removed) throw StateError('设备未能清除绒宝聊天记录。');
   }
 }

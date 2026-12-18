@@ -50,10 +50,11 @@ class _CommunityPageState extends State<CommunityPage> {
 
   Future<void> _savePosts() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    final saved = await prefs.setString(
       _storageKey,
       jsonEncode(_posts.map((post) => post.toJson()).toList()),
     );
+    if (!saved) throw StateError('系统未确认社区动态保存成功。');
   }
 
   List<_CommunityPost> get _visiblePosts {
@@ -89,11 +90,24 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _toggleLike(_CommunityPost post) async {
+    final previousLiked = post.liked;
+    final previousLikes = post.likes;
     setState(() {
-      post.liked = !post.liked;
-      post.likes = (post.likes + (post.liked ? 1 : -1)).clamp(0, 999999).toInt();
+      post.liked = !previousLiked;
+      post.likes = (previousLikes + (post.liked ? 1 : -1)).clamp(0, 999999).toInt();
     });
-    await _savePosts();
+    try {
+      await _savePosts();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        post.liked = previousLiked;
+        post.likes = previousLikes;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('点赞状态保存失败，已恢复原状态：$error')),
+      );
+    }
   }
 
   Future<void> _openPostDetail(_CommunityPost post) async {
@@ -104,8 +118,19 @@ class _CommunityPageState extends State<CommunityPage> {
           settings: widget.settings,
           onSave: _savePosts,
           onDelete: () async {
-            setState(() => _posts.removeWhere((item) => item.id == post.id));
-            await _savePosts();
+            final index = _posts.indexWhere((item) => item.id == post.id);
+            if (index < 0) return;
+            setState(() => _posts.removeAt(index));
+            try {
+              await _savePosts();
+            } catch (error) {
+              if (!mounted) return;
+              setState(() => _posts.insert(index.clamp(0, _posts.length), post));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
+              );
+              rethrow;
+            }
           },
         ),
       ),
@@ -139,9 +164,19 @@ class _CommunityPageState extends State<CommunityPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    setState(() => _posts.removeWhere((item) => item.id == post.id));
-    await _savePosts();
+    if (confirmed != true || !mounted) return;
+    final index = _posts.indexWhere((item) => item.id == post.id);
+    if (index < 0) return;
+    setState(() => _posts.removeAt(index));
+    try {
+      await _savePosts();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _posts.insert(index.clamp(0, _posts.length), post));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
+      );
+    }
   }
 
   void _showLocalOnly(String feature) {
@@ -383,11 +418,18 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   Future<void> _publishComment() async {
     final value = _commentController.text.trim();
     if (value.isEmpty) return;
-    setState(() {
-      widget.post.comments.add(value);
+    setState(() => widget.post.comments.add(value));
+    try {
+      await widget.onSave();
+      if (!mounted) return;
       _commentController.clear();
-    });
-    await widget.onSave();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => widget.post.comments.removeLast());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('评论保存失败，请重试：$error')),
+      );
+    }
   }
 
   Future<void> _deleteComment(int index) async {
@@ -408,8 +450,20 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final removed = widget.post.comments[index];
     setState(() => widget.post.comments.removeAt(index));
-    await widget.onSave();
+    try {
+      await widget.onSave();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => widget.post.comments.insert(
+        index.clamp(0, widget.post.comments.length),
+        removed,
+      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('评论删除失败，已恢复原内容：$error')),
+      );
+    }
   }
 
   Future<void> _deletePost() async {

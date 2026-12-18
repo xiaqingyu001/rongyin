@@ -98,7 +98,7 @@ bool _matches(Uint8List bytes, int offset, List<int> signature) {
 }
 
 AudioTechnicalInfo _inspectWav(
-    Uint8List bytes, ByteData data, Map<String, String> tags) {
+    Uint8List bytes, ByteData data, Map<String, String> tags, int totalLength) {
   var offset = 12;
   int? sampleRate, bitDepth, channels, byteRate, dataSize;
   var truncatedData = false;

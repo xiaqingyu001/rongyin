@@ -67,7 +67,10 @@ void main() {
 
 
     test('rejects replies that exceed the app length limit', () {
-      final oversized = 'a' * (RongbaoAIResponse.maxTextLength + 1);
+      final oversized = List<String>.filled(
+        RongbaoAIResponse.maxTextLength + 1,
+        'a',
+      ).join();
       expect(
         () => RongbaoAIResponse.parse(jsonEncode({'reply': oversized})),
         throwsFormatException,

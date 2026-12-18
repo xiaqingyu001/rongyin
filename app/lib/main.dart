@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import 'music/music_home_page.dart';
 import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
+import 'visual/rongyin_mark.dart';
 import 'visual/visual_settings_controller.dart';
 import 'visual/visual_settings_page.dart';
 
@@ -188,104 +190,136 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       platform: TargetPlatform.android,
     ).black.apply(
       bodyColor: foreground,
-      displayColor: foreground,
-    ),
-  );
-}
-
-class RongYinSplashPage extends StatelessWidget {
+      displayColor:class RongYinSplashPage extends StatefulWidget {
   const RongYinSplashPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Center(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.82, end: 1),
-          duration: const Duration(milliseconds: 430),
-          curve: Curves.easeOutCubic,
-          builder: (context, scale, child) => Opacity(
-            opacity: ((scale - 0.82) / 0.18).clamp(0, 1),
-            child: Transform.scale(scale: scale, child: child),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const RongYinMark(size: 88),
-              const SizedBox(height: 18),
-              Text(
-                '绒音',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 5,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                '让音乐，自由生长。',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-                  fontSize: 12,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 23),
-              SizedBox(
-                width: 34,
-                height: 2,
-                child: LinearProgressIndicator(
-                  backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
-                  color: const Color(0xFF9BBCFF),
-                ),
-              ),
+  State<RongYinSplashPage> createState() => _RongYinSplashPageState();
+}
+
+class _RongYinSplashPageState extends State<RongYinSplashPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 22),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  Widget _orbit({required double widthFactor, required double heightFactor, required double topFactor, required bool reverse}) {
+    final size = MediaQuery.sizeOf(context);
+    return Positioned(
+      top: size.height * topFactor,
+      left: size.width * (1 - widthFactor) / 2,
+      width: size.width * widthFactor,
+      height: size.height * heightFactor,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) => Transform.rotate(
+          angle: (reverse ? -1 : 1) * _motion.value * math.pi * 2,
+          child: child,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0x99C7B5FF), width: 1.2),
+            boxShadow: const [
+              BoxShadow(color: Color(0x668F79FF), blurRadius: 13, spreadRadius: 1),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class RongYinMark extends StatelessWidget {
-  const RongYinMark({this.size = 54, super.key});
+  Widget _floatingNote(Alignment alignment, double phase, double size) {
+    return Align(
+      alignment: alignment,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final wave = math.sin((_motion.value * math.pi * 2) + phase);
+          return Transform.translate(
+            offset: Offset(0, wave * 12),
+            child: Transform.rotate(
+              angle: wave * 0.12,
+              child: Opacity(
+                opacity: 0.68 + ((wave + 1) * 0.16),
+                child: child,
+              ),
+            ),
+          );
+        },
+        child: Icon(Icons.music_note_rounded, size: size, color: const Color(0xFFE4D5FF),
+          shadows: const [Shadow(color: Color(0xFF9C7BFF), blurRadius: 15)]),
+      ),
+    );
+  }
 
-  final double size;
+  Widget _twinkle(Alignment alignment, double phase) {
+    return Align(
+      alignment: alignment,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final glow = (math.sin((_motion.value * math.pi * 2) + phase) + 1) / 2;
+          return Opacity(
+            opacity: 0.2 + glow * 0.8,
+            child: Transform.scale(scale: 0.7 + glow * 0.65, child: child),
+          );
+        },
+        child: Container(
+          width: 5,
+          height: 5,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: Color(0xFFD4B8FF), blurRadius: 10, spreadRadius: 2)],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.29),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF243D68), Color(0xFF55416F)],
+    return Scaffold(
+      backgroundColor: const Color(0xFF080B2B),
+      body: SizedBox.expand(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/branding/Image_1796301832534_707.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+            IgnorePointer(
+              child: Stack(
+                children: [
+                  _orbit(widthFactor: 0.72, heightFactor: 0.20, topFactor: 0.13, reverse: false),
+                  _orbit(widthFactor: 0.62, heightFactor: 0.16, topFactor: 0.16, reverse: true),
+                  _floatingNote(const Alignment(-0.78, 0.08), 0, 27),
+                  _floatingNote(const Alignment(0.78, -0.04), 2.1, 24),
+                  _floatingNote(const Alignment(0.63, 0.53), 4.0, 20),
+                  _twinkle(const Alignment(-0.78, -0.72), 0.5),
+                  _twinkle(const Alignment(0.76, -0.40), 2.4),
+                  _twinkle(const Alignment(-0.60, 0.54), 4.1),
+                  _twinkle(const Alignment(0.82, 0.78), 1.7),
+                ],
+              ),
+            ),
+          ],
         ),
-        border: Border.all(color: const Color(0xFF9BBCFF).withValues(alpha: 0.55)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF789BDF).withValues(alpha: 0.24),
-            blurRadius: size * 0.34,
-            spreadRadius: 1,
-          ),
-        ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.pets_rounded, size: size * 0.57, color: Colors.white),
-          Positioned(
-            right: size * 0.10,
-            bottom: size * 0.08,
-            child: Icon(Icons.music_note_rounded,
-                size: size * 0.31, color: const Color(0xFFC8D9FF)),
-          ),
-        ],
+    );
+  }
+}
+   ),
       ),
     );
   }

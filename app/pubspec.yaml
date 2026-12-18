@@ -1,7 +1,7 @@
 name: rongyin_app
 description: RongYin cross-platform music and creator community app.
 publish_to: 'none'
-version: 1.0.113+113
+version: 1.0.114+114
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -25,3 +25,5 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/Image_1796301832534_707.jpg

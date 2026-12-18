@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../easter_egg/official_easter_egg.dart';
 import 'rongbao_memory_service.dart';
 
 class RongbaoMemoryPage extends StatefulWidget {
@@ -46,6 +47,7 @@ class _RongbaoMemoryPageState extends State<RongbaoMemoryPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('取消')),
             FilledButton(onPressed: () {
+              if (OfficialEasterEgg.tryConsume(context, controller.text, clearInput: controller.clear)) return;
               final content = controller.text.trim();
               if (content.isEmpty) return;
               final now = DateTime.now();

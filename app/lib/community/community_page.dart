@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'rongyin_expression_picker.dart';
 import 'private_messages_preview_page.dart';
 import 'community_submission_page.dart';
+import '../easter_egg/official_easter_egg.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
 
@@ -65,6 +66,11 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _saveDraft() async {
+    if (OfficialEasterEgg.tryConsume(
+      context,
+      _composer.text,
+      clearInput: _composer.clear,
+    )) return;
     final content = _composer.text.trim();
     if (content.isEmpty) return;
     await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
@@ -81,6 +87,11 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _submitForReview() async {
+    if (OfficialEasterEgg.tryConsume(
+      context,
+      _composer.text,
+      clearInput: _composer.clear,
+    )) return;
     final content = _composer.text.trim();
     if (content.isEmpty) return;
     await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
@@ -456,6 +467,11 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   }
 
   Future<void> _publishComment() async {
+    if (OfficialEasterEgg.tryConsume(
+      context,
+      _commentController.text,
+      clearInput: _commentController.clear,
+    )) return;
     final value = _commentController.text.trim();
     if (value.isEmpty) return;
     setState(() {

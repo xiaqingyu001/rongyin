@@ -279,6 +279,35 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
 
 
 
+  Future<void> _deleteTextSticker(int index) async {
+    if (index < 0 || index >= _custom.length) return;
+    final value = _custom[index];
+    final confirmed = await _showStickerDialog<bool>(
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条文字表情？'),
+        content: Text('将从本机「我的创作」中删除：\n$value'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final next = [..._custom]..removeAt(index);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, next);
+    if (mounted) {
+      setState(() => _custom = next);
+      _showMessage('文字表情已删除。');
+    }
+  }
+
   Future<void> _importImageSticker() async {
     try {
       final result = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false);
@@ -523,6 +552,7 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
                           onTap: () { if (_tab == 4) { _previewImageSticker(items[index]); } else { Navigator.pop(context, items[index]); } },
+                          onLongPress: _tab == 3 ? () => _deleteTextSticker(index) : null,
                           child: Center(child: Padding(
                             padding: const EdgeInsets.all(5),
                             child: _tab == 4
@@ -538,8 +568,14 @@ class _RongYinExpressionSheetState extends State<_RongYinExpressionSheet> {
                       ),
                     ),
             ),
-            if (_tab == 3)
+            if (_tab == 3) ...[
+              if (_custom.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text('轻点插入；长按即可删除自己制作的文字表情。', style: theme.textTheme.bodySmall),
+                ),
               SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _createTextSticker, icon: const Icon(Icons.add), label: const Text('制作文字表情'))),
+            ],
             if (_tab == 4) ...[
               SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _importImageSticker, icon: const Icon(Icons.add_photo_alternate_outlined), label: const Text('从手机导入图片贴纸'))),
               if (_images.isNotEmpty) Padding(

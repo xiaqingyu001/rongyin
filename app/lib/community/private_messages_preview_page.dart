@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'rongyin_expression_picker.dart';
+import '../easter_egg/official_easter_egg.dart';
+import '../holiday_interaction/holiday_phrase_interaction.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
 
@@ -162,6 +164,16 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
   }
 
   void _send(String value) {
+    if (HolidayPhraseInteraction.tryConsumeChat(
+      context,
+      value,
+      clearInput: _controller.clear,
+    )) return;
+    if (OfficialEasterEgg.tryConsume(
+      context,
+      value,
+      clearInput: _controller.clear,
+    )) return;
     final text = value.trim();
     if (text.isEmpty) return;
     setState(() {

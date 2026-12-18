@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../easter_egg/official_easter_egg.dart';
 import 'user_auth_service.dart';
 import 'user_profile.dart';
 
@@ -64,6 +65,7 @@ class _UserAuthPageState extends State<UserAuthPage> {
   }
 
   Future<void> _submit() async {
+    if (OfficialEasterEgg.tryConsumeAny(context, [_identifierController, _usernameController, _displayNameController, _passwordController, _confirmPasswordController])) return;
     if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _busy = true;

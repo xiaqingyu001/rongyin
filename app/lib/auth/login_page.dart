@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import '../easter_egg/official_easter_egg.dart';
 import '../visual/rongyin_background.dart';
 import '../visual/visual_settings_controller.dart';
 import 'admin_auth_service.dart';
@@ -35,6 +36,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
+    if (OfficialEasterEgg.tryConsume(context, _keyController.text, clearInput: _keyController.clear)) return;
     final key = _keyController.text.trim();
     if (key.isEmpty) {
       setState(() => _message = '请输入管理员密钥。');

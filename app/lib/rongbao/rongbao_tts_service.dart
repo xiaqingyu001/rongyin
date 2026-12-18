@@ -42,6 +42,7 @@ class RongbaoTtsService {
 
   final RongbaoSpeechEngine _engine;
   bool _disposed = false;
+  int _playbackGeneration = 0;
 
   Future<void> speak({
     required String text,
@@ -63,6 +64,7 @@ class RongbaoTtsService {
     required double rate,
   }) async {
     if (_disposed) return;
+    final playbackGeneration = ++_playbackGeneration;
     final normalizedSegments = segments
         .map((segment) => segment.trim())
         .where((segment) => segment.isNotEmpty)
@@ -73,14 +75,19 @@ class RongbaoTtsService {
       rate: rate.clamp(0.75, 1.25).toDouble(),
       pitch: profile.pitch,
     );
+    if (_disposed || playbackGeneration != _playbackGeneration) return;
     for (final segment in normalizedSegments) {
-      if (_disposed) return;
+      if (_disposed || playbackGeneration != _playbackGeneration) return;
       await _engine.speak(segment);
+      if (_disposed || playbackGeneration != _playbackGeneration) return;
     }
   }
 
   Future<void> stop() async {
     if (_disposed) return;
+    // Invalidate the playback loop before asking the native engine to stop.
+    // This prevents a later sentence from starting after the current one ends.
+    _playbackGeneration++;
     try {
       await _engine.stop();
     } catch (_) {
@@ -91,6 +98,7 @@ class RongbaoTtsService {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _playbackGeneration++;
     try {
       await _engine.stop();
     } catch (_) {

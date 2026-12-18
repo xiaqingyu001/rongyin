@@ -94,6 +94,7 @@ AudioTechnicalInfo _inspectWav(
     Uint8List bytes, ByteData data, Map<String, String> tags) {
   var offset = 12;
   int? sampleRate, bitDepth, channels, byteRate, dataSize;
+  var truncatedData = false;
   while (offset + 8 <= bytes.length) {
     final chunkId = String.fromCharCodes(bytes.sublist(offset, offset + 4));
     final chunkSize = data.getUint32(offset + 4, Endian.little);
@@ -105,6 +106,7 @@ AudioTechnicalInfo _inspectWav(
       bitDepth = data.getUint16(body + 14, Endian.little);
     } else if (chunkId == 'data') {
       dataSize = chunkSize;
+      truncatedData = body + chunkSize > bytes.length;
     }
     final next = body + chunkSize + (chunkSize.isOdd ? 1 : 0);
     if (next <= offset || next > bytes.length) break;
@@ -117,12 +119,15 @@ AudioTechnicalInfo _inspectWav(
     sampleRate: valid ? sampleRate : null,
     channels: valid ? channels : null,
     bitDepth: valid ? bitDepth : null,
-    durationMs: byteRate != null && byteRate > 0 && dataSize != null
+    durationMs: !truncatedData && byteRate != null && byteRate > 0 && dataSize != null
         ? (dataSize * 1000 ~/ byteRate) : null,
     title: tags['title'],
     artist: tags['artist'],
     album: tags['album'],
-    warnings: valid ? const [] : const ['WAV 文件头不完整，部分参数无法确认。'],
+    warnings: [
+      if (!valid) 'WAV 文件头不完整，部分参数无法确认。',
+      if (truncatedData) 'WAV 数据区长度与文件实际大小不符，文件可能不完整。',
+    ],
   );
 }
 
@@ -185,7 +190,9 @@ AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags) {
     final rateIndex = (header >> 10) & 3;
     if (version == 1 || layer != 1 || bitrateIndex == 0 ||
         bitrateIndex == 15 || rateIndex == 3) continue;
-    final bitrate = bitrates[bitrateIndex];
+    final bitrate = version == 3
+        ? bitrates[bitrateIndex]
+        : const <int>[0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0][bitrateIndex];
     final sampleRate = rates[rateIndex] ~/ (version == 3 ? 1 : version == 2 ? 2 : 4);
     final channelMode = (header >> 6) & 3;
     final channels = channelMode == 3 ? 1 : 2;

@@ -39,6 +39,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   bool _loading = true;
   bool _sending = false;
   bool _speaking = false;
+  int _speechUiGeneration = 0;
   RongbaoEmotion _currentEmotion = RongbaoEmotion.neutral;
 
   @override
@@ -222,29 +223,34 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
 
   Future<void> _speakText(String text) async {
     if (_speaking || text.trim().isEmpty) return;
+    final speechGeneration = ++_speechUiGeneration;
     setState(() => _speaking = true);
     try {
       final values = await Future.wait<Object>([
         _voiceSettings.loadVoiceId(),
         _voiceSettings.loadRate(),
       ]);
+      if (speechGeneration != _speechUiGeneration) return;
       await _ttsService.speakSegments(
         segments: const RongbaoSpeechSegmenter().split(text),
         profile: RongbaoVoiceProfile.byId(values[0] as String),
         rate: values[1] as double,
       );
     } catch (error) {
-      if (mounted) {
+      if (mounted && speechGeneration == _speechUiGeneration) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('语音播放失败：$error')),
         );
       }
     } finally {
-      if (mounted) setState(() => _speaking = false);
+      if (mounted && speechGeneration == _speechUiGeneration) {
+        setState(() => _speaking = false);
+      }
     }
   }
 
   Future<void> _stopSpeech() async {
+    _speechUiGeneration++;
     await _ttsService.stop();
     if (mounted) setState(() => _speaking = false);
   }

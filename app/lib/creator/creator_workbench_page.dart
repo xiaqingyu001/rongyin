@@ -46,6 +46,11 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   String? _message, _error;
   Timer? _saveTimer;
   Future<void> _saveQueue = Future<void>.value();
+  final TextEditingController _ideaController = TextEditingController();
+  final TextEditingController _lyricsController = TextEditingController();
+  final TextEditingController _styleController = TextEditingController();
+  String _workbenchTab = '灵感创作';
+  String _selectedGenre = '流行';
   File? _previewFile;
 
   @override
@@ -514,17 +519,135 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
   }
 
   @override
-  void dispose() { _saveTimer?.cancel(); ++_previewRunId; unawaited(_releasePreviewResources()); _player.dispose(); super.dispose(); }
+  void dispose() { _saveTimer?.cancel(); ++_previewRunId; unawaited(_releasePreviewResources()); _ideaController.dispose(); _lyricsController.dispose(); _styleController.dispose(); _player.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        const Text('创作工作台', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+        const Text('绒音创作空间', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
-        const Text('把灵感变成节奏与旋律。工程自动保存在应用私有数据中，不会直接显示在手机文件管理器里；需要单独的 JSON 文件，请使用下方“导出工程 JSON”。'),
-        const SizedBox(height: 14),
+        Text('从一个灵感开始，逐步完成你的作品。', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 15),
+        Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF253D68), Color(0xFF55436F), Color(0xFF292B49)]),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [
+              Icon(Icons.auto_awesome_rounded, color: Color(0xFFDCE7FF)),
+              SizedBox(width: 8),
+              Text('RONGYIN CREATIVE STUDIO', style: TextStyle(color: Color(0xFFDCE7FF), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 13),
+            const Text('让灵感，\\n长成一首歌。', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.25, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 7),
+            Text('写下想法，选择声音的方向，再慢慢打磨作品。', style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(height: 15),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: '灵感创作', label: Text('灵感创作'), icon: Icon(Icons.auto_awesome_outlined)),
+            ButtonSegment(value: '高级创作', label: Text('高级创作'), icon: Icon(Icons.tune_rounded)),
+            ButtonSegment(value: '制作工具', label: Text('制作工具'), icon: Icon(Icons.graphic_eq_rounded)),
+          ],
+          selected: {_workbenchTab},
+          onSelectionChanged: (value) => setState(() => _workbenchTab = value.first),
+        ),
+        if (_workbenchTab != '制作工具') ...[
+          const SizedBox(height: 15),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('创作灵感', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 5),
+                Text('描述你想创作的歌曲，可以是一段故事、一种情绪，或几个关键词。', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _ideaController,
+                  minLines: 3,
+                  maxLines: 5,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    hintText: '例如：一首关于深夜城市、离别与重新出发的歌……',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                const Text('音乐风格', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 7, runSpacing: 7, children: [
+                  for (final genre in ['流行', '摇滚', '民谣', '电子', '说唱', '古风', '氛围音乐', 'R&B'])
+                    ChoiceChip(label: Text(genre), selected: _selectedGenre == genre, onSelected: (_) => setState(() => _selectedGenre = genre)),
+                ]),
+                if (_workbenchTab == '高级创作') ...[
+                  const SizedBox(height: 15),
+                  const Text('歌词编辑', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: _lyricsController,
+                    minLines: 5,
+                    maxLines: 10,
+                    maxLength: 3000,
+                    decoration: const InputDecoration(
+                      hintText: '在这里写下自己的歌词……',
+                      alignLabelWithHint: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('声音与编曲描述', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: _styleController,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: 500,
+                    decoration: const InputDecoration(
+                      hintText: '例如：女声、温柔但有力量，钢琴开场，副歌加入鼓组与弦乐。',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 13),
+                Row(children: [
+                  const Icon(Icons.info_outline, size: 17),
+                  const SizedBox(width: 7),
+                  Expanded(child: Text('AI歌曲生成服务尚未接入；当前可先整理创作方向，再使用下方制作工具编排节奏与旋律。', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                ]),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: null,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('AI生成歌曲（服务接入后开放）'),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Center(child: TextButton.icon(
+                  onPressed: () => setState(() => _workbenchTab = '制作工具'),
+                  icon: const Icon(Icons.graphic_eq_rounded),
+                  label: const Text('进入节奏与旋律制作'),
+                )),
+              ]),
+            ),
+          ),
+        ],
+        if (_workbenchTab == '制作工具') ...[
+          const SizedBox(height: 10),
+          const Text('节奏与旋律制作', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('使用鼓机与钢琴卷帘手动编排，工程会自动保存在本机应用数据中。', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ],
+        if (_workbenchTab == '制作工具') ...[
+        if (_workbenchTab == '制作工具') ...[
         if (!_loaded) const LinearProgressIndicator(),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -637,6 +760,7 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         if (_rendering) const LinearProgressIndicator(),
         if (_isPlaying) const LinearProgressIndicator(),
+        ],
       ],
     );
   }

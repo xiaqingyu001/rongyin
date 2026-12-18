@@ -31,6 +31,7 @@ class AudioTechnicalInfo {
   final List<String> warnings;
 
   Map<String, dynamic> toJson() => {
+    'schemaVersion': 1,
     'format': format,
     'durationMs': durationMs,
     'sampleRate': sampleRate,

@@ -272,7 +272,6 @@ void main() {
         },
       ]),
       'rongyin.music.playlists.v1': '{broken-json',
-      'rongyin.music.history.v1': <String>['track-still-loads'],
     });
     await openMusicPage(tester);
 

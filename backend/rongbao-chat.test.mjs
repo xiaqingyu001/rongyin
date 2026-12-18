@@ -154,3 +154,24 @@ test('rejects request bodies larger than the configured limit', async () => {
   });
   assert.equal(response.status, 413);
 });
+
+test('rejects an allowed origin that contains a path', () => {
+  assert.throws(
+    () => createRongbaoChatServer({
+      apiKey: 'test-secret-key-123456',
+      allowedOrigin: 'https://rongyin.example/app',
+    }),
+    /exact HTTPS origin/,
+  );
+});
+
+test('rejects provider base URLs containing credentials or query parameters', () => {
+  assert.throws(
+    () => createRongbaoChatServer({
+      apiKey: 'test-secret-key-123456',
+      allowedOrigin: 'https://rongyin.example',
+      providerBaseUrl: 'https://user:pass@provider.example/v1',
+    }),
+    /clean HTTPS base URL/,
+  );
+});

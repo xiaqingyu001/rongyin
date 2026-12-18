@@ -7,7 +7,7 @@ const servers = [];
 async function startServer(options = {}) {
   const server = createRongbaoChatServer({
     apiKey: 'test-secret-key-123456',
-    providerBaseUrl: 'https://provider.example/v1',
+    providerBaseUrl: 'https://provider.example',
     model: 'test-chat-model',
     allowedOrigin: 'https://rongyin.example',
     ...options,
@@ -48,7 +48,7 @@ test('forwards chat to the configured model and returns the assistant reply', as
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { reply: '你好，我是绒宝。' });
-  assert.equal(captured.url, 'https://provider.example/v1/chat/completions');
+  assert.equal(captured.url, 'https://provider.example/chat/completions');
   assert.equal(captured.options.headers.authorization, 'Bearer test-secret-key-123456');
   const forwarded = JSON.parse(captured.options.body);
   assert.equal(forwarded.model, 'test-chat-model');

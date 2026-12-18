@@ -75,6 +75,6 @@ AlertDialog buildAudioInfoDialog(BuildContext context, Map<String, dynamic>? inf
         ],
       ],
     )),
-    actions: [TextButton(onPressed: () => Navigator.pop, child: const Text('关闭'))],
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭'))],
   );
 }

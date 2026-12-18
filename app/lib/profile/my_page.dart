@@ -270,7 +270,9 @@ class _MyPageState extends State<MyPage> {
                   subtitle: Text(
                     '${(playlist['trackIds'] as List).length} 首歌曲',
                   ),
+                  onTap: () => _openPlaylist(playlist),
                   trailing: PopupMenuButton<String>(
+                    tooltip: '歌单操作',
                     onSelected: (value) {
                       if (value == 'delete') _deletePlaylist(playlist);
                     },

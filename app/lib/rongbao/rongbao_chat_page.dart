@@ -212,12 +212,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   Future<void> _interruptCurrentTurn() async {
     if (!_conversation.canInterrupt) return;
     _conversation.interrupt();
-    await _ttsService.stop();
+    // Also invalidate any pending voice-preference read before it can start
+    // playback after this stop request.
+    await _stopSpeech();
     if (mounted) {
-      setState(() {
-        _sending = false;
-        _speaking = false;
-      });
+      setState(() => _sending = false);
     }
   }
 

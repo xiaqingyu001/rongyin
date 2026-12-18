@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../easter_egg/official_easter_egg.dart';
 import '../music/music_playlist_events.dart';
 
 class MyPage extends StatefulWidget {
@@ -346,6 +347,11 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    if (OfficialEasterEgg.tryConsume(context, _controller.text, clearInput: _controller.clear)) return;
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -356,8 +362,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
         maxLength: 30,
         textInputAction: TextInputAction.done,
         decoration: const InputDecoration(hintText: '输入歌单名称'),
-        onSubmitted: (_) =>
-            Navigator.of(context).pop(_controller.text.trim()),
+        onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(

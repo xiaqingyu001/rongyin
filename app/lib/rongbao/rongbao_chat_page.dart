@@ -33,6 +33,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   final _scrollController = ScrollController();
 
   List<RongbaoMessage> _messages = [];
+  final Map<String, String> _voiceTextByMessageId = {};
   bool _loading = true;
   bool _sending = false;
   bool _speaking = false;
@@ -133,6 +134,8 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       return;
     }
 
+    if (_speaking) await _stopSpeech();
+
     final userMessage = RongbaoMessage(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       role: RongbaoMessageRole.user,
@@ -166,6 +169,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       );
       setState(() {
         _messages = [..._messages, assistantMessage];
+        _voiceTextByMessageId[assistantMessage.id] = response.voiceText;
         _currentEmotion = response.emotion;
       });
       await _historyStore.save(_messages);
@@ -315,7 +319,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                         return _MessageBubble(
                           message: message,
                           onSpeak: message.role == RongbaoMessageRole.assistant
-                              ? () => _speakText(message.content)
+                              ? () => _speakText(_voiceTextByMessageId[message.id] ?? message.content)
                               : null,
                         );
                       },

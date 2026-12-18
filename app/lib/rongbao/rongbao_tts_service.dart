@@ -2,11 +2,45 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import 'rongbao_voice_settings.dart';
 
+/// Small seam around the platform plugin so speech behavior can be tested
+/// without invoking native platform channels.
+abstract interface class RongbaoSpeechEngine {
+  Future<void> configure({required double rate, required double pitch});
+  Future<void> speak(String text);
+  Future<void> stop();
+}
+
+class FlutterTtsRongbaoSpeechEngine implements RongbaoSpeechEngine {
+  FlutterTtsRongbaoSpeechEngine({FlutterTts? tts}) : _tts = tts ?? FlutterTts();
+
+  final FlutterTts _tts;
+
+  @override
+  Future<void> configure({required double rate, required double pitch}) async {
+    await _tts.awaitSpeakCompletion(true);
+    await _tts.setLanguage('zh-CN');
+    await _tts.setSpeechRate(rate);
+    await _tts.setPitch(pitch);
+    await _tts.setVolume(1.0);
+  }
+
+  @override
+  Future<void> speak(String text) async {
+    await _tts.speak(text);
+  }
+
+  @override
+  Future<void> stop() async {
+    await _tts.stop();
+  }
+}
+
 /// Device-native speech output. No audio is sent to Rongyin servers.
 class RongbaoTtsService {
-  RongbaoTtsService({FlutterTts? engine}) : _engine = engine ?? FlutterTts();
+  RongbaoTtsService({RongbaoSpeechEngine? engine})
+      : _engine = engine ?? FlutterTtsRongbaoSpeechEngine();
 
-  final FlutterTts _engine;
+  final RongbaoSpeechEngine _engine;
   bool _disposed = false;
 
   Future<void> speak({
@@ -17,11 +51,10 @@ class RongbaoTtsService {
     final normalizedText = text.trim();
     if (_disposed || normalizedText.isEmpty) return;
 
-    await _engine.awaitSpeakCompletion(true);
-    await _engine.setLanguage('zh-CN');
-    await _engine.setSpeechRate(rate.clamp(0.75, 1.25).toDouble());
-    await _engine.setPitch(profile.pitch);
-    await _engine.setVolume(1.0);
+    await _engine.configure(
+      rate: rate.clamp(0.75, 1.25).toDouble(),
+      pitch: profile.pitch,
+    );
     await _engine.speak(normalizedText);
   }
 

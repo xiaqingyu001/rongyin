@@ -9,6 +9,7 @@ import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
+import 'community/community_submission_page.dart';
 import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
 import 'rongbao/rongbao_page.dart';
@@ -451,6 +452,12 @@ class _RongYinShellState extends State<RongYinShell> {
     }
   }
 
+  void _openCommunityComposePage() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const CommunityComposePage()),
+    );
+  }
+
   void _openVisualSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -535,8 +542,19 @@ class _RongYinShellState extends State<RongYinShell> {
                   ? null
                   : NavigationBar(
                       selectedIndex: selectedIndex,
-                      onDestinationSelected: _onDestinationSelected,
-                      destinations: destinations,
+                      onDestinationSelected: (index) {
+                        if (selectedIndex == 1 && index == 1) {
+                          _openCommunityComposePage();
+                        } else {
+                          _onDestinationSelected(index);
+                        }
+                      },
+                      destinations: [
+                        for (var i = 0; i < destinations.length; i++)
+                          selectedIndex == 1 && i == 1
+                              ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
+                              : destinations[i],
+                      ],
                     ),
             );
           },

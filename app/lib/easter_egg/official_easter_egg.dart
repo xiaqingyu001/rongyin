@@ -13,6 +13,23 @@ class OfficialEasterEgg {
 
   static bool matches(String submittedText) => submittedText == firstLaunchCode;
 
+  /// Checks a group of app-owned text controllers before a normal submit.
+  static bool tryConsumeAny(
+    BuildContext context,
+    Iterable<TextEditingController> controllers,
+  ) {
+    for (final controller in controllers) {
+      if (matches(controller.text)) {
+        return tryConsume(
+          context,
+          controller.text,
+          clearInput: controller.clear,
+        );
+      }
+    }
+    return false;
+  }
+
   /// Exact-match only. Returns true when the text is consumed as an easter egg.
   ///
   /// [clearInput] is called before showing the overlay so the trigger code can

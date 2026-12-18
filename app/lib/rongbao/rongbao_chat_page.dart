@@ -152,10 +152,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       _sending = true;
     });
     _inputController.clear();
-    await _historyStore.save(_messages);
     _scrollToBottom();
 
     try {
+      await _historyStore.save(_messages);
+      if (!_conversation.isCurrentGeneration(generation)) return;
       final memories = await _memoryStore.load();
       if (!_conversation.isCurrentGeneration(generation)) return;
       final requestHistory = List<RongbaoMessage>.unmodifiable(_messages);

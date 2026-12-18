@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 class HolidayPhraseInteraction {
   HolidayPhraseInteraction._();
 
-  static const Map<String, _HolidayPhrase> phrases = {
+  static const Map<String, _HolidayPhrase> _phrases = {
     '国庆快乐': _HolidayPhrase(
       title: '国庆快乐',
       greeting: '祝大家国庆节快乐！',
@@ -59,7 +59,7 @@ class HolidayPhraseInteraction {
     String submittedText, {
     VoidCallback? clearInput,
   }) {
-    final phrase = phrases[submittedText];
+    final phrase = _phrases[submittedText];
     if (phrase == null) return false;
 
     clearInput?.call();

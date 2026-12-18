@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/rongbao/rongbao_chat_service.dart';
 
@@ -31,6 +35,44 @@ void main() {
     test('reports an empty endpoint as not configured', () {
       final provider = RongbaoHttpProvider(baseUrl: '');
       expect(provider.isConfigured, isFalse);
+      provider.close();
+    });
+
+
+    test('sends the newest 30 valid messages to the model', () async {
+      Map<String, dynamic>? capturedBody;
+      final client = MockClient((request) async {
+        capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({'reply': '收到最新上下文'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final provider = RongbaoHttpProvider(
+        baseUrl: 'https://api.rongyin.example',
+        client: client,
+      );
+      final history = List.generate(
+        35,
+        (index) => RongbaoMessage(
+          id: 'message-$index',
+          role: RongbaoMessageRole.user,
+          content: '消息 $index',
+          createdAt: DateTime.utc(2026, 12, 18).add(Duration(minutes: index)),
+        ),
+      );
+
+      final reply = await provider.generateReply(
+        history: history,
+        systemPrompt: RongbaoPersonality.systemPrompt,
+      );
+
+      final sentMessages = capturedBody!['messages'] as List<dynamic>;
+      expect(reply, '收到最新上下文');
+      expect(sentMessages, hasLength(30));
+      expect(sentMessages.first['content'], '消息 5');
+      expect(sentMessages.last['content'], '消息 34');
       provider.close();
     });
 

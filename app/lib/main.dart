@@ -211,31 +211,25 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
   }
 
   Widget _orbit({required double widthFactor, required double heightFactor, required double topFactor, required bool reverse}) {
+    final size = MediaQuery.sizeOf(context);
     return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: FractionallySizedBox(
-          widthFactor: widthFactor,
-          heightFactor: heightFactor,
-          child: AnimatedBuilder(
-            animation: _motion,
-            builder: (context, child) => Transform.rotate(
-              angle: (reverse ? -1 : 1) * _motion.value * math.pi * 2,
-              child: child,
-            ),
-            child: Container(
-              margin: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * topFactor),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0x99C7B5FF), width: 1.2),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x668F79FF), blurRadius: 13, spreadRadius: 1),
-                ],
-              ),
-            ),
+      top: size.height * topFactor,
+      left: size.width * (1 - widthFactor) / 2,
+      width: size.width * widthFactor,
+      height: size.height * heightFactor,
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) => Transform.rotate(
+          angle: (reverse ? -1 : 1) * _motion.value * math.pi * 2,
+          child: child,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0x99C7B5FF), width: 1.2),
+            boxShadow: const [
+              BoxShadow(color: Color(0x668F79FF), blurRadius: 13, spreadRadius: 1),
+            ],
           ),
         ),
       ),

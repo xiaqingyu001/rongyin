@@ -8,7 +8,6 @@ import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
-import 'creator/creator_workbench_page.dart';
 import 'music/music_home_page.dart';
 import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
@@ -307,7 +306,6 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
   bool _showAccountPage = false;
-  int _returnIndex = 0;
   late final PageController _pageController = PageController(initialPage: selectedIndex);
 
   @override

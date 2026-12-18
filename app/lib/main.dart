@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,60 +194,38 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
   );
 }
 
-class RongYinSplashPage extends StatelessWidget {
+class RongYinSplashPage extends StatefulWidget {
   const RongYinSplashPage({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Center(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.82, end: 1),
-          duration: const Duration(milliseconds: 430),
-          curve: Curves.easeOutCubic,
-          builder: (context, scale, child) => Opacity(
-            opacity: ((scale - 0.82) / 0.18).clamp(0, 1),
-            child: Transform.scale(scale: scale, child: child),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const RongYinMark(size: 88),
-              const SizedBox(height: 18),
-              Text(
-                '绒音',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 5,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                '让音乐，自由生长。',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-                  fontSize: 12,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 23),
-              SizedBox(
-                width: 34,
-                height: 2,
-                child: LinearProgressIndicator(
-                  backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
-                  color: const Color(0xFF9BBCFF),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  State<RongYinSplashPage> createState() => _RongYinSplashPageState();
+}
+class _RongYinSplashPageState extends State<RongYinSplashPage> with SingleTickerProviderStateMixin {
+  late final AnimationController _motion=AnimationController(vsync:this,duration:const Duration(seconds:22))..repeat();
+  @override
+  void dispose(){_motion.dispose();super.dispose();}
+  Widget _orbit(double w,double h,double top,bool reverse){
+    final size=MediaQuery.sizeOf(context);
+    return Positioned(top:size.height*top,left:size.width*(1-w)/2,width:size.width*w,height:size.height*h,
+      child:AnimatedBuilder(animation:_motion,builder:(context,child)=>Transform.rotate(angle:(reverse?-1:1)*_motion.value*math.pi*2,child:child),
+        child:Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(999),border:Border.all(color:const Color(0x99C7B5FF),width:1.2),boxShadow:const[BoxShadow(color:Color(0x668F79FF),blurRadius:13,spreadRadius:1)]))));
   }
+  Widget _note(Alignment at,double phase,double size)=>Align(alignment:at,child:AnimatedBuilder(animation:_motion,builder:(context,child){
+    final wave=math.sin(_motion.value*math.pi*2+phase);
+    return Transform.translate(offset:Offset(0,wave*12),child:Transform.rotate(angle:wave*.12,child:Opacity(opacity:.68+(wave+1)*.16,child:child)));
+  },child:Icon(Icons.music_note_rounded,size:size,color:const Color(0xFFE4D5FF),shadows:const[Shadow(color:Color(0xFF9C7BFF),blurRadius:15)])));
+  Widget _star(Alignment at,double phase)=>Align(alignment:at,child:AnimatedBuilder(animation:_motion,builder:(context,child){
+    final glow=(math.sin(_motion.value*math.pi*2+phase)+1)/2;
+    return Opacity(opacity:.2+glow*.8,child:Transform.scale(scale:.7+glow*.65,child:child));
+  },child:Container(width:5,height:5,decoration:const BoxDecoration(shape:BoxShape.circle,color:Colors.white,boxShadow:[BoxShadow(color:Color(0xFFD4B8FF),blurRadius:10,spreadRadius:2)]))));
+  @override
+  Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFF080B2B),body:SizedBox.expand(child:Stack(fit:StackFit.expand,children:[
+    Image.asset('$asset',fit:BoxFit.cover,alignment:Alignment.center),
+    IgnorePointer(child:Stack(children:[
+      _orbit(.72,.20,.13,false),_orbit(.62,.16,.16,true),
+      _note(const Alignment(-.78,.08),0,27),_note(const Alignment(.78,-.04),2.1,24),_note(const Alignment(.63,.53),4,20),
+      _star(const Alignment(-.78,-.72),.5),_star(const Alignment(.76,-.40),2.4),_star(const Alignment(-.60,.54),4.1),_star(const Alignment(.82,.78),1.7)
+    ]))
+  ])));
 }
 
 class RongYinMark extends StatelessWidget {

@@ -498,7 +498,7 @@ class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
       return null;
     }
     final index = (position.dx / (_barWidth / widget.destinations.length)).floor();
-    return index.clamp(0, widget.destinations.length - 1);
+    return index.clamp(0, widget.destinations.length - 1).toInt();
   }
 
   void _startDrag(LongPressStartDetails details) {

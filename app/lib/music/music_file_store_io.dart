@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'audio_file_sample.dart';
+
 import 'package:path_provider/path_provider.dart';
 
 String _validatedStorageId(String id) {
@@ -61,4 +63,18 @@ Future<void> removeAudioFile(String id, String location) async {
   }
 }
 
-Future<Uint8List> readAudioFileBytes(String location) => File(location).readAsBytes();
+Future<AudioFileSample> readAudioFileSample(String location) async {
+  final file = File(location);
+  final totalLength = await file.length();
+  const maxHeaderBytes = 1024 * 1024;
+  final handle = await file.open();
+  try {
+    final bytes = await handle.read(totalLength < maxHeaderBytes ? totalLength : maxHeaderBytes);
+    return AudioFileSample(
+      headerBytes: Uint8List.fromList(bytes),
+      totalLength: totalLength,
+    );
+  } finally {
+    await handle.close();
+  }
+}

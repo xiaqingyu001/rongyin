@@ -23,7 +23,7 @@ class VisualSettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '设置会保存在当前设备。重力感应数据只用于本机背景视差，不会上传。',
+              '支持跟随系统、固定浅色、固定深色和按时间自动切换。时间设置保存在本机；重力感应数据只用于背景视差，不会上传。',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
@@ -35,14 +35,52 @@ class VisualSettingsPage extends StatelessWidget {
                   children: [
                     const Text('主题', style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'dark', label: Text('纯黑'), icon: Icon(Icons.dark_mode_outlined)),
-                        ButtonSegment(value: 'light', label: Text('纯白'), icon: Icon(Icons.light_mode_outlined)),
+                    DropdownButtonFormField<String>(
+                      initialValue: settings.themeSelection,
+                      decoration: const InputDecoration(labelText: '昼夜模式'),
+                      items: const [
+                        DropdownMenuItem(value: 'system', child: Text('跟随系统')),
+                        DropdownMenuItem(value: 'light', child: Text('固定浅色 · 白天花园')),
+                        DropdownMenuItem(value: 'dark', child: Text('固定深色 · 星空夜幕')),
+                        DropdownMenuItem(value: 'schedule', child: Text('按时间自动切换')),
                       ],
-                      selected: {settings.themeMode},
-                      onSelectionChanged: (value) => settings.setThemeMode(value.first),
+                      onChanged: (value) {
+                        if (value != null) settings.setThemeMode(value);
+                      },
                     ),
+                    if (settings.themeSelection == 'schedule') ...[
+                      const SizedBox(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.wb_sunny_outlined),
+                        title: const Text('白天开始时间'),
+                        subtitle: const Text('到达此时间后切换为春日花园'),
+                        trailing: Text(_themeTimeLabel(settings.dayStartMinutes)),
+                        onTap: () async {
+                          final current = settings.dayStartMinutes;
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+                          );
+                          if (picked != null) settings.setScheduleTimes(dayStartMinutes: picked.hour * 60 + picked.minute);
+                        },
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.nightlight_round),
+                        title: const Text('黑夜开始时间'),
+                        subtitle: const Text('到达此时间后切换为深空星夜'),
+                        trailing: Text(_themeTimeLabel(settings.nightStartMinutes)),
+                        onTap: () async {
+                          final current = settings.nightStartMinutes;
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+                          );
+                          if (picked != null) settings.setScheduleTimes(nightStartMinutes: picked.hour * 60 + picked.minute);
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -376,6 +414,8 @@ Future<void> showRongYinMaskPreview(
   );
 }
 
+
+String _themeTimeLabel(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
 double uiContrastRatio(Color first, Color second) {
   final a = first.computeLuminance();

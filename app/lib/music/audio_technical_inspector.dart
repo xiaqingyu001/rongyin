@@ -193,13 +193,17 @@ AudioTechnicalInfo? _inspectMp3(Uint8List bytes, Map<String, String> tags, int t
   for (var i = offset; i + 4 <= bytes.length && i < offset + 65536; i++) {
     final header = (bytes[i] << 24) | (bytes[i + 1] << 16) |
         (bytes[i + 2] << 8) | bytes[i + 3];
-    if ((header & 0xffe00000) != 0xffe00000) continue;
+    if ((header & 0xffe00000) != 0xffe00000) {
+      continue;
+    }
     final version = (header >> 19) & 3;
     final layer = (header >> 17) & 3;
     final bitrateIndex = (header >> 12) & 15;
     final rateIndex = (header >> 10) & 3;
     if (version == 1 || layer != 1 || bitrateIndex == 0 ||
-        bitrateIndex == 15 || rateIndex == 3) continue;
+        bitrateIndex == 15 || rateIndex == 3) {
+      continue;
+    }
     final bitrate = version == 3
         ? bitrates[bitrateIndex]
         : const <int>[0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0][bitrateIndex];
@@ -226,9 +230,13 @@ AudioTechnicalInfo? _inspectAac(Uint8List bytes, int totalLength) {
   const rates = <int>[96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050,
     16000, 12000, 11025, 8000, 7350];
   for (var i = 0; i + 7 <= bytes.length && i < 65536; i++) {
-    if (bytes[i] != 0xff || (bytes[i + 1] & 0xf6) != 0xf0) continue;
+    if (bytes[i] != 0xff || (bytes[i + 1] & 0xf6) != 0xf0) {
+      continue;
+    }
     final rateIndex = (bytes[i + 2] >> 2) & 15;
-    if (rateIndex >= rates.length) continue;
+    if (rateIndex >= rates.length) {
+      continue;
+    }
     final channelConfig = ((bytes[i + 2] & 1) << 2) | (bytes[i + 3] >> 6);
     final frameLength = ((bytes[i + 3] & 3) << 11) |
         (bytes[i + 4] << 3) | (bytes[i + 5] >> 5);

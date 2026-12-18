@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'audio_file_sample.dart';
+
 Future<String> saveAudioFile({
   required String id,
   required String name,
@@ -9,4 +11,4 @@ Future<String> saveAudioFile({
 
 Future<void> removeAudioFile(String id, String location) async {}
 
-Future<Uint8List> readAudioFileBytes(String location) => throw UnsupportedError('当前平台不支持读取音频文件。');
+Future<AudioFileSample> readAudioFileSample(String location) => throw UnsupportedError('当前平台不支持读取音频文件。');

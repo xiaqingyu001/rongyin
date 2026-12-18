@@ -451,10 +451,10 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
               bottomNavigationBar: useNavigationRail
                   ? null
-                  : NavigationBar(
+                  : _DraggableNavigationBar(
                       selectedIndex: selectedIndex,
-                      onDestinationSelected: _onDestinationSelected,
                       destinations: destinations,
+                      onDestinationSelected: _onDestinationSelected,
                     ),
             );
           },
@@ -467,6 +467,197 @@ class _RongYinShellState extends State<RongYinShell> {
             ),
           ),
       ],
+      ),
+    );
+  }
+}
+
+class _DraggableNavigationBar extends StatefulWidget {
+  const _DraggableNavigationBar({
+    required this.selectedIndex,
+    required this.destinations,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final List<NavigationDestination> destinations;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  State<_DraggableNavigationBar> createState() => _DraggableNavigationBarState();
+}
+
+class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
+  int? _dragTarget;
+  bool _dragging = false;
+  double _barWidth = 0;
+
+  int? _indexAt(Offset position) {
+    if (_barWidth <= 0 || position.dx < 0 || position.dx >= _barWidth ||
+        position.dy < 0 || position.dy > 82) {
+      return null;
+    }
+    final index = (position.dx / (_barWidth / widget.destinations.length)).floor();
+    return index.clamp(0, widget.destinations.length - 1);
+  }
+
+  void _startDrag(LongPressStartDetails details) {
+    setState(() {
+      _dragging = true;
+      _dragTarget = _indexAt(details.localPosition);
+    });
+  }
+
+  void _moveDrag(LongPressMoveUpdateDetails details) {
+    final next = _indexAt(details.localPosition);
+    if (next != _dragTarget) {
+      setState(() => _dragTarget = next);
+    }
+  }
+
+  void _endDrag(LongPressEndDetails details) {
+    final target = _indexAt(details.localPosition) ?? _dragTarget;
+    setState(() {
+      _dragging = false;
+      _dragTarget = null;
+    });
+    if (target != null) widget.onDestinationSelected(target);
+  }
+
+  void _cancelDrag() {
+    if (!_dragging) return;
+    setState(() {
+      _dragging = false;
+      _dragTarget = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _barWidth = constraints.maxWidth;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPressStart: _startDrag,
+            onLongPressMoveUpdate: _moveDrag,
+            onLongPressEnd: _endDrag,
+            onLongPressCancel: _cancelDrag,
+            child: Container(
+              height: 82,
+              padding: const EdgeInsets.fromLTRB(5, 7, 5, 5),
+              decoration: BoxDecoration(
+                color: scheme.surface.withValues(alpha: 0.96),
+                border: Border(
+                  top: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.22),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < widget.destinations.length; index++)
+                    Expanded(
+                      child: _NavigationDragItem(
+                        destination: widget.destinations[index],
+                        selected: widget.selectedIndex == index,
+                        highlighted: _dragging && _dragTarget == index,
+                        glow: _dragging && _dragTarget == index,
+                        onTap: () => widget.onDestinationSelected(index),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NavigationDragItem extends StatelessWidget {
+  const _NavigationDragItem({
+    required this.destination,
+    required this.selected,
+    required this.highlighted,
+    required this.glow,
+    required this.onTap,
+  });
+
+  final NavigationDestination destination;
+  final bool selected;
+  final bool highlighted;
+  final bool glow;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = selected || highlighted;
+    final accent = scheme.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 190),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: active ? accent.withValues(alpha: glow ? 0.19 : 0.11) : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: glow ? accent.withValues(alpha: 0.8) : Colors.transparent,
+              width: 1,
+            ),
+            boxShadow: glow
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.42),
+                      blurRadius: 17,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: AnimatedScale(
+            scale: glow ? 1.10 : 1,
+            duration: const Duration(milliseconds: 190),
+            curve: Curves.easeOutBack,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme(
+                  data: IconThemeData(
+                    size: 23,
+                    color: active ? accent : scheme.onSurfaceVariant,
+                  ),
+                  child: destination.icon,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? accent : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

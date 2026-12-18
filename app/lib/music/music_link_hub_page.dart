@@ -85,7 +85,7 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
     final typedTitle = _titleController.text.trim();
     final item = ExternalMusicLink(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: typedTitle.isEmpty ? provider + ' · 外部音乐' : typedTitle,
+      title: typedTitle.isEmpty ? '$provider · 外部音乐' : typedTitle,
       url: url, provider: provider, addedAt: DateTime.now().millisecondsSinceEpoch,
     );
     setState(() { _links.insert(0, item); _error = null; _notice = null; });
@@ -119,7 +119,7 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(provider + '账号连接'),
+        title: Text('$provider账号连接'),
         content: const Text(
           '当前版本尚未接入该平台经过官方授权的收藏读取／写入接口，因此不会要求你输入平台密码，也不会显示虚假的连接成功状态。\n\n'
           '只有在官方 OAuth 或等效授权接口、平台许可及必要审核具备后，才会开放真实同步。外部链接收藏不受影响。',
@@ -178,7 +178,7 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
           const SizedBox(height: 18),
           Row(children: [
             const Expanded(child: Text('外部音乐收藏', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-            Text(_links.length.toString() + ' 条', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+            Text('${_links.length} 条', style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
           ]),
           const SizedBox(height: 8),
           if (_loading)
@@ -198,7 +198,7 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
                   leading: CircleAvatar(backgroundColor: scheme.secondaryContainer,
                     child: Icon(Icons.open_in_new, color: scheme.secondary)),
                   title: Text(_links[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(_links[i].provider + ' · 外部链接', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${_links[i].provider} · 外部链接', maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => _openLink(_links[i]),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {

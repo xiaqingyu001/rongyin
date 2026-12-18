@@ -9,6 +9,7 @@ import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
+import 'community/community_submission_page.dart';
 import 'music/music_home_page.dart';
 import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
@@ -425,6 +426,12 @@ class _RongYinShellState extends State<RongYinShell> {
     setState(() => selectedIndex = index);
   }
 
+  void _openCommunityComposePage() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const CommunityComposePage()),
+    );
+  }
+
   void _openAccountPage() {
     setState(() => _showAccountPage = true);
   }
@@ -518,6 +525,7 @@ class _RongYinShellState extends State<RongYinShell> {
                       selectedIndex: selectedIndex,
                       destinations: destinations,
                       onDestinationSelected: _onDestinationSelected,
+                      onCompose: _openCommunityComposePage,
                     ),
             );
           },
@@ -540,11 +548,13 @@ class _DraggableNavigationBar extends StatefulWidget {
     required this.selectedIndex,
     required this.destinations,
     required this.onDestinationSelected,
+    required this.onCompose,
   });
 
   final int selectedIndex;
   final List<NavigationDestination> destinations;
   final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onCompose;
 
   @override
   State<_DraggableNavigationBar> createState() => _DraggableNavigationBarState();
@@ -626,11 +636,19 @@ class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
                   for (var index = 0; index < widget.destinations.length; index++)
                     Expanded(
                       child: _NavigationDragItem(
-                        destination: widget.destinations[index],
+                        destination: widget.selectedIndex == 1 && index == 1
+                            ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
+                            : widget.destinations[index],
                         selected: widget.selectedIndex == index,
                         highlighted: _dragging && _dragTarget == index,
                         glow: _dragging && _dragTarget == index,
-                        onTap: () => widget.onDestinationSelected(index),
+                        onTap: () {
+                          if (widget.selectedIndex == 1 && index == 1) {
+                            widget.onCompose();
+                          } else {
+                            widget.onDestinationSelected(index);
+                          }
+                        },
                       ),
                     ),
                 ],

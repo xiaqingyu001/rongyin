@@ -160,16 +160,21 @@ void main() {
     await tester.tap(find.byTooltip('外观与效果'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('纯白'));
-    await tester.pump();
+    final themeDropdown = find.byType(DropdownButtonFormField<String>).first;
+    await tester.tap(themeDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('固定浅色 · 白天花园').last);
+    await tester.pumpAndSettle();
 
     app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.scaffoldBackgroundColor, const Color(0xFFFFFFFF));
     expect(app.theme!.colorScheme.surface, const Color(0xFFFFFFFF));
     expect(app.theme!.cardTheme.color, const Color(0xFFFFFFFF));
 
-    await tester.tap(find.text('纯黑'));
-    await tester.pump();
+    await tester.tap(themeDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('固定深色 · 星空夜幕').last);
+    await tester.pumpAndSettle();
     app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.scaffoldBackgroundColor, const Color(0xFF000000));
     expect(app.theme!.colorScheme.surface, const Color(0xFF000000));

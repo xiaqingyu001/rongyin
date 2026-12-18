@@ -1685,7 +1685,7 @@ window.addEventListener("load",()=>{
   const button=e.target&&e.target.closest?e.target.closest("button,[role='button']"):null;
   if(!button)return;
   const label=(button.innerText||button.getAttribute("aria-label")||"").trim();
-  if(!/(发送|发布|提交|评论|send|post|submit)/i.test(label))return;
+  if(!/(发送|发布|提交|评论|保存|创建|确认|登录|注册|更新|完成|添加|搜索|send|post|submit|save|create|confirm|login|register|update)/i.test(label))return;
   const scope=button.closest("form,.card,.comment-compose,.modal-panel,.window-panel,section")||button.parentElement;
   const input=findExact(scope)||findExact(document.activeElement);
   if(input)consume(input,e);

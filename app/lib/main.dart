@@ -452,10 +452,15 @@ class _RongYinShellState extends State<RongYinShell> {
     }
   }
 
-  void _openCommunityComposePage() {
-    Navigator.of(context).push<void>(
+  Future<void> _openCommunityComposePage() async {
+    final submitted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const CommunityComposePage()),
     );
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未公开展示。')),
+      );
+    }
   }
 
   void _openVisualSettings() {

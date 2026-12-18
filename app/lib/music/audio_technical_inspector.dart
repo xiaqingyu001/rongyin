@@ -230,10 +230,9 @@ AudioTechnicalInfo? _inspectAac(Uint8List bytes, int totalLength) {
     final frameLength = ((bytes[i + 3] & 3) << 11) |
         (bytes[i + 4] << 3) | (bytes[i + 5] >> 5);
     final sampleRate = rates[rateIndex];
+    if (frameLength < 7 || i + frameLength > totalLength) continue;
     final channels = channelConfig == 0 ? null : channelConfig;
-    final duration = frameLength > 0
-        ? (totalLength * 1024 * 1000 ~/ (frameLength * sampleRate))
-        : null;
+    final duration = totalLength * 1024 * 1000 ~/ (frameLength * sampleRate);
     return AudioTechnicalInfo(
       format: 'AAC (ADTS)',
       sampleRate: sampleRate,

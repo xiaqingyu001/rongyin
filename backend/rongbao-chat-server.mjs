@@ -57,15 +57,15 @@ function validateMessages(body) {
 }
 
 export function createRongbaoChatServer({
-  apiKey = process.env.RONGBAO_API_KEY,
-  providerBaseUrl = process.env.RONGBAO_PROVIDER_BASE_URL ?? 'https://api.deepseek.com/v1',
-  model = process.env.RONGBAO_MODEL ?? 'deepseek-chat',
+  apiKey = process.env.DEEPSEEK_API_KEY ?? process.env.RONGBAO_API_KEY,
+  providerBaseUrl = process.env.RONGBAO_PROVIDER_BASE_URL ?? 'https://api.deepseek.com',
+  model = process.env.RONGBAO_MODEL ?? 'deepseek-flash',
   allowedOrigin = process.env.RONGBAO_ALLOWED_ORIGIN,
   fetchImpl = fetch,
   now = () => Date.now(),
 } = {}) {
   if (typeof apiKey !== 'string' || apiKey.length < 16) {
-    throw new Error('RONGBAO_API_KEY must be configured on the server.');
+    throw new Error('DEEPSEEK_API_KEY (or legacy RONGBAO_API_KEY) must be configured on the server.');
   }
   if (typeof allowedOrigin !== 'string' || !allowedOrigin.startsWith('https://')) {
     throw new Error('RONGBAO_ALLOWED_ORIGIN must be an exact HTTPS origin.');

@@ -313,7 +313,7 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
 .launch-name{font-size:24px;font-weight:800;letter-spacing:5px}
 .launch-tagline{font-size:11px;letter-spacing:1.5px;color:#aebbd4}
 .launch-line{width:32px;height:2px;margin-top:8px;border-radius:3px;background:linear-gradient(90deg,#9bbcff,#c5b5ff);animation:launchLine .55s ease both}
-@keyframes launchFloat{from{opacity:0;transform:translateY(7px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes launchFloat{0%{opacity:0;transform:translateY(10px) scale(.76) rotate(-9deg);filter:blur(5px)}70%{opacity:1;transform:translateY(-2px) scale(1.04) rotate(2deg);filter:blur(0);text-shadow:0 0 28px #9bbcff88}100%{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:blur(0)}}
 @keyframes launchLine{from{transform:scaleX(.25);opacity:.35}to{transform:scaleX(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.launch-mark,.launch-line{animation:none!important}.launch-splash{transition:none}}
 </style>

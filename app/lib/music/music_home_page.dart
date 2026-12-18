@@ -865,7 +865,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
           const SizedBox(height: 3),
           Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 10)),
         ]),
-      ]);
+      ]));
     });
   }
 

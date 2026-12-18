@@ -239,6 +239,32 @@ void main() {
     expect(find.text('绒音创作空间'), findsOneWidget);
   });
 
+  testWidgets('music starts on recommendation and hands off from creator to community',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 550));
+
+    expect(find.text('雷达'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
+
+    await tester.tap(find.text('创作'));
+    await tester.pumpAndSettle();
+    expect(find.text('绒音创作空间'), findsOneWidget);
+
+    final musicPager = find.byType(PageView).last;
+    await tester.drag(musicPager, const Offset(-320, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Furry 社区'), findsOneWidget);
+  });
+
   testWidgets('preview flag never blocks the normal guest experience',
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});

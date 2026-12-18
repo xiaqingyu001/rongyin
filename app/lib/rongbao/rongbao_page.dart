@@ -134,8 +134,15 @@ class _RongbaoVoiceSettingsPageState
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    return ListView(
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('绒宝音色')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('绒宝音色')),
+      body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Card(
@@ -189,6 +196,7 @@ class _RongbaoVoiceSettingsPageState
           ),
         ),
       ],
+      ),
     );
   }
 

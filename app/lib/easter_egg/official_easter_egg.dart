@@ -94,6 +94,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
   }
 
   Future<void> _playSequence() async {
+    if (!mounted) return;
     try {
       if (_reduceMotion) {
         if (!mounted) return;
@@ -208,7 +209,7 @@ class _FirstLaunchEasterEggState extends State<_FirstLaunchEasterEgg>
             _revealController.value,
           ) * 1.02;
           return Opacity(
-            opacity: _revealController.value.clamp(0, 1),
+            opacity: _revealController.value.clamp(0.0, 1.0).toDouble(),
             child: Transform.scale(scale: scale, child: child),
           );
         },

@@ -796,6 +796,9 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Widget _buildMusicSearch() => TextField(
     controller: _searchController,
     onChanged: _onSearchChanged,
+    onSubmitted: (value) => OfficialEasterEgg.tryConsume(
+      context, value, clearInput: _searchController.clear,
+    ),
     decoration: InputDecoration(
       hintText: '搜索歌曲、歌手、专辑',
       prefixIcon: const Icon(Icons.search_rounded),

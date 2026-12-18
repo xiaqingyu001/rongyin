@@ -47,7 +47,7 @@ def configure_android_audio(root: Path) -> None:
             insert_at = queries_match.end()
             text = text[:insert_at] + "\n" + tts_query + text[insert_at:]
         else:
-            queries_block = "    <queries>\\n" + tts_query + "    </queries>\\n"
+            queries_block = "    <queries>\n" + tts_query + "    </queries>\n"
             text = text.replace("<application", queries_block + "    <application", 1)
 
     if "xmlns:tools=" not in text:

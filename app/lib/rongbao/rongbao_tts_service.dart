@@ -47,15 +47,36 @@ class RongbaoTtsService {
     required String text,
     required RongbaoVoiceProfile profile,
     required double rate,
+  }) {
+    return speakSegments(
+      segments: [text],
+      profile: profile,
+      rate: rate,
+    );
+  }
+
+  /// Speaks already-generated text in order, configuring the native engine
+  /// once for the complete response.
+  Future<void> speakSegments({
+    required Iterable<String> segments,
+    required RongbaoVoiceProfile profile,
+    required double rate,
   }) async {
-    final normalizedText = text.trim();
-    if (_disposed || normalizedText.isEmpty) return;
+    if (_disposed) return;
+    final normalizedSegments = segments
+        .map((segment) => segment.trim())
+        .where((segment) => segment.isNotEmpty)
+        .toList(growable: false);
+    if (normalizedSegments.isEmpty) return;
 
     await _engine.configure(
       rate: rate.clamp(0.75, 1.25).toDouble(),
       pitch: profile.pitch,
     );
-    await _engine.speak(normalizedText);
+    for (final segment in normalizedSegments) {
+      if (_disposed) return;
+      await _engine.speak(segment);
+    }
   }
 
   Future<void> stop() async {

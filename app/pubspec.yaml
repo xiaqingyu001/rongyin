@@ -26,4 +26,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - app/assets/branding/Image_1796301832534_707.jpg
+    - assets/branding/Image_1796301832534_707.jpg

@@ -120,6 +120,10 @@ class _StarFieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
+    if (lightMode) {
+      _paintGarden(canvas, size);
+      return;
+    }
 
     // A deterministic star field keeps the background stable between frames.
     // Each depth layer responds differently to the accelerometer offset.
@@ -163,6 +167,63 @@ class _StarFieldPainter extends CustomPainter {
 
     if (meteorEnabled) {
       _paintMeteors(canvas, size, starColor);
+    }
+  }
+
+  void _paintGarden(Canvas canvas, Size size) {
+    final sky = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFEAF5FF), Color(0xFFFFF5E6)],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, sky);
+
+    final sunPaint = Paint()..color = const Color(0xFFFFD98A).withValues(alpha: 0.88);
+    canvas.drawCircle(Offset(size.width * 0.82, size.height * 0.16), size.shortestSide * 0.075, sunPaint);
+
+    final farHill = Path()
+      ..moveTo(0, size.height * 0.62)
+      ..cubicTo(size.width * 0.22, size.height * 0.43, size.width * 0.42, size.height * 0.68, size.width * 0.62, size.height * 0.54)
+      ..cubicTo(size.width * 0.79, size.height * 0.43, size.width * 0.91, size.height * 0.55, size.width, size.height * 0.48)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(farHill, Paint()..color = const Color(0xFFB9DDB6));
+
+    final nearHill = Path()
+      ..moveTo(0, size.height * 0.76)
+      ..cubicTo(size.width * 0.24, size.height * 0.60, size.width * 0.46, size.height * 0.83, size.width * 0.68, size.height * 0.68)
+      ..cubicTo(size.width * 0.82, size.height * 0.59, size.width * 0.91, size.height * 0.70, size.width, size.height * 0.64)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(nearHill, Paint()..color = const Color(0xFF83BE8B));
+
+    final trunk = Paint()..color = const Color(0xFF8A684B)..strokeWidth = 5..strokeCap = StrokeCap.round;
+    final canopy = Paint()..color = const Color(0xFF4F9A68);
+    for (final x in [0.12, 0.91]) {
+      final base = Offset(size.width * x, size.height * 0.70);
+      canvas.drawLine(base, base.translate(0, -size.height * 0.20), trunk);
+      canvas.drawCircle(base.translate(-8, -size.height * 0.20), size.shortestSide * 0.055, canopy);
+      canvas.drawCircle(base.translate(8, -size.height * 0.23), size.shortestSide * 0.060, Paint()..color = const Color(0xFF69AD72));
+      canvas.drawCircle(base.translate(0, -size.height * 0.27), size.shortestSide * 0.064, canopy);
+    }
+
+    final stem = Paint()..color = const Color(0xFF397D50)..strokeWidth = 1.7..strokeCap = StrokeCap.round;
+    final petals = [const Color(0xFFFFB6C8), const Color(0xFFFFD36E), const Color(0xFFC9B6FF), const Color(0xFFFFF2F0)];
+    for (var i = 0; i < 22; i++) {
+      final x = ((i * 0.173 + 0.035) % 1) * size.width;
+      final y = size.height * (0.78 + (i % 4) * 0.045);
+      final h = size.height * (0.035 + (i % 3) * 0.008);
+      canvas.drawLine(Offset(x, y), Offset(x + (i.isEven ? 3 : -3), y - h), stem);
+      final center = Offset(x + (i.isEven ? 3 : -3), y - h);
+      final petalPaint = Paint()..color = petals[i % petals.length];
+      for (var p = 0; p < 5; p++) {
+        final angle = p * math.pi * 2 / 5;
+        canvas.drawCircle(center.translate(math.cos(angle) * 3.4, math.sin(angle) * 3.4), 3.2, petalPaint);
+      }
+      canvas.drawCircle(center, 2.1, Paint()..color = const Color(0xFFFFD65C));
     }
   }
 

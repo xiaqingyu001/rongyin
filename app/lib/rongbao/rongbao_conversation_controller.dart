@@ -14,6 +14,7 @@ class RongbaoConversationController extends ChangeNotifier {
   RongbaoConversationPhase _phase = RongbaoConversationPhase.idle;
   int _generation = 0;
   String? _errorMessage;
+  bool _disposed = false;
 
   RongbaoConversationPhase get phase => _phase;
   int get generation => _generation;
@@ -71,7 +72,13 @@ class RongbaoConversationController extends ChangeNotifier {
   void _setPhase(RongbaoConversationPhase next) {
     if (_phase == next) return;
     _phase = next;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 

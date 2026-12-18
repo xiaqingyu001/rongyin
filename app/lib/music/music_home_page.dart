@@ -266,8 +266,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
           );
           Map<String, dynamic>? audioInfo;
           try {
-            final audioBytes = await readAudioFileBytes(location);
-            audioInfo = inspectAudioBytes(audioBytes).toJson();
+            final audioSample = await readAudioFileSample(location);
+            audioInfo = inspectAudioSample(audioSample).toJson();
           } catch (inspectionError) {
             debugPrint('Audio metadata inspection skipped for ${file.name}: $inspectionError');
           }

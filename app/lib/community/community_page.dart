@@ -21,7 +21,6 @@ class CommunityPage extends StatefulWidget {
 class _CommunityPageState extends State<CommunityPage> {
   static const _storageKey = 'rongyin.community.local_posts.v1';
   static const _tabs = ['推荐', '关注', '最新'];
-  final TextEditingController _composer = TextEditingController();
   final List<_CommunityPost> _posts = [];
   bool _loading = true;
   int _selectedTab = 0;
@@ -64,49 +63,21 @@ class _CommunityPageState extends State<CommunityPage> {
     return posts;
   }
 
-  Future<void> _saveDraft() async {
-    final content = _composer.text.trim();
-    if (content.isEmpty) return;
-    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      content: content,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-      status: LocalSubmissionStatus.draft,
+  Future<void> _openComposePage({String? initialContent, String? draftId}) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => CommunityComposePage(
+        initialContent: initialContent,
+        draftId: draftId,
+      ),
     ));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已保存到本地草稿箱。')),
-      );
-    }
-  }
-
-  Future<void> _submitForReview() async {
-    final content = _composer.text.trim();
-    if (content.isEmpty) return;
-    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      content: content,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-      status: LocalSubmissionStatus.pendingNetwork,
-    ));
-    _composer.clear();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未开始真实审核。')),
-      );
-    }
   }
 
   Future<void> _openSubmissionCenter() async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => CommunitySubmissionCenterPage(
         onEditDraft: (item) async {
-          await CommunitySubmissionStore.remove(item.id);
           if (!mounted) return;
-          setState(() {
-            _composer.text = item.content;
-            _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
-          });
+          await _openComposePage(initialContent: item.content, draftId: item.id);
         },
       ),
     ));
@@ -176,7 +147,6 @@ class _CommunityPageState extends State<CommunityPage> {
 
   @override
   void dispose() {
-    _composer.dispose();
     super.dispose();
   }
 
@@ -225,65 +195,15 @@ class _CommunityPageState extends State<CommunityPage> {
           ],
         ),
         const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const CircleAvatar(child: Icon(Icons.pets_rounded)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _composer,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 1200,
-                        decoration: const InputDecoration(
-                          hintText: '今天想和大家分享什么？',
-                          border: InputBorder.none,
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                    RongYinExpressionButton(
-                      settings: widget.settings,
-                      onSelected: (value) {
-                        _composer.text = '${_composer.text}$value';
-                        _composer.selection = TextSelection.collapsed(offset: _composer.text.length);
-                      },
-                    ),
-                  ],
-                ),
-                const Divider(height: 18),
-                Row(
-                  children: [
-                    const Icon(Icons.image_outlined, size: 19),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text('图片发布将在媒体存储接入后开放',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _saveDraft,
-                      child: const Text('存草稿'),
-                    ),
-                    const SizedBox(width: 6),
-                    FilledButton(
-                      onPressed: _submitForReview,
-                      child: const Text('提交审核'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _openComposePage,
+            icon: const Icon(Icons.edit_note_rounded),
+            label: const Text('发布帖子'),
           ),
         ),
+        const SizedBox(height: 12),
         const SizedBox(height: 12),
         Card(
           color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.48),
@@ -332,7 +252,7 @@ class _CommunityPageState extends State<CommunityPage> {
           _CommunityEmptyState(
             icon: Icons.forum_outlined,
             title: '社区正在搭建中',
-            description: '先发布一条本地动态试试。联网发布、图片和其他用户内容将在服务端接入后开放。',
+            description: '这里会展示社区动态。点击上方“发布帖子”即可进入独立发布页面；联网发布和其他用户内容将在服务端接入后开放。',
           )
         else
           ...posts.map((post) => _PostCard(

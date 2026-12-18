@@ -66,8 +66,25 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
       if (raw != null) {
         final decoded = jsonDecode(raw);
         if (decoded is List) {
-          _links.addAll(decoded.whereType<Map>().map((item) =>
-            ExternalMusicLink.fromJson(Map<String, dynamic>.from(item))));
+          var skipped = 0;
+          for (final item in decoded) {
+            if (item is! Map) {
+              skipped++;
+              continue;
+            }
+            try {
+              _links.add(
+                ExternalMusicLink.fromJson(Map<String, dynamic>.from(item)),
+              );
+            } catch (_) {
+              skipped++;
+            }
+          }
+          if (skipped > 0) {
+            _error = '有 $skipped 条旧收藏数据无法读取，其他有效收藏已保留。';
+          }
+        } else {
+          _error = '外部音乐收藏数据格式异常。';
         }
       }
     } catch (error) { _error = '读取外部音乐收藏失败：$error'; }
@@ -102,16 +119,24 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
     setState(() { _links.insert(0, item); _error = null; _notice = null; });
     try {
       await _saveLinks();
-      _urlController.clear(); _titleController.clear();
-      if (mounted) setState(() => _notice = '已添加。当前保存的是原平台链接，不是音频文件。');
+      if (!mounted) return;
+      _urlController.clear();
+      _titleController.clear();
+      setState(() => _notice = '已添加。当前保存的是原平台链接，不是音频文件。');
     } catch (error) {
-      setState(() { _links.removeWhere((link) => link.id == item.id); _error = '保存失败：$error'; });
+      _links.removeWhere((link) => link.id == item.id);
+      if (mounted) setState(() => _error = '保存失败：$error');
     }
   }
 
   Future<void> _openLink(ExternalMusicLink item) async {
+    final uri = Uri.tryParse(item.url);
+    if (uri == null || !isSafeExternalMusicUri(uri)) {
+      if (mounted) setState(() => _error = '这条旧收藏不是安全的 HTTPS 链接，请重新添加。');
+      return;
+    }
     try {
-      final ok = await launchUrl(Uri.parse(item.url), mode: LaunchMode.externalApplication);
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) setState(() => _error = '无法打开原平台链接。');
     } catch (error) { if (mounted) setState(() => _error = '打开链接失败：$error'); }
   }
@@ -122,7 +147,8 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
     setState(() { _links.removeAt(index); _error = null; });
     try { await _saveLinks(); }
     catch (error) {
-      setState(() { _links.insert(index, item); _error = '删除失败，已恢复列表：$error'; });
+      _links.insert(index, item);
+      if (mounted) setState(() => _error = '删除失败，已恢复列表：$error');
     }
   }
 

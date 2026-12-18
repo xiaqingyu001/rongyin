@@ -940,6 +940,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     ]))));
   }
 
+}
 
 class _CreatePlaylistDialog extends StatefulWidget {
   const _CreatePlaylistDialog();

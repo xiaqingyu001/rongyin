@@ -29,6 +29,27 @@ Uint8List _wavFixture() {
   return bytes;
 }
 
+
+Uint8List _flacFixture() {
+  final bytes = Uint8List(42);
+  final data = ByteData.sublistView(bytes);
+  bytes.setRange(0, 4, [0x66, 0x4c, 0x61, 0x43]);
+  bytes.setRange(4, 8, [0x80, 0, 0, 34]);
+  final packed = (44100 << 44) | (1 << 41) | (15 << 36) | 44100;
+  data.setUint64(18, packed, Endian.big);
+  return bytes;
+}
+
+Uint8List _mp3Fixture() => Uint8List.fromList([
+  0xff, 0xfb, 0x90, 0x64,
+  ...List<int>.filled(413, 0),
+]);
+
+Uint8List _aacFixture() => Uint8List.fromList([
+  0xff, 0xf1, 0x50, 0x80, 0x01, 0x7f, 0xfc,
+  ...List<int>.filled(1093, 0),
+]);
+
 void main() {
   group('inspectAudioBytes', () {
     test('reads WAV format, sample rate, bit depth and channels', () {
@@ -40,6 +61,35 @@ void main() {
       expect(info.channels, 2);
       expect(info.durationMs, 1000);
       expect(info.warnings, isEmpty);
+    });
+
+    test('reads FLAC STREAMINFO fields', () {
+      final info = inspectAudioBytes(_flacFixture());
+
+      expect(info.format, 'FLAC');
+      expect(info.sampleRate, 44100);
+      expect(info.channels, 2);
+      expect(info.bitDepth, 16);
+      expect(info.durationMs, 1000);
+    });
+
+    test('reads MP3 frame parameters without inventing bit depth', () {
+      final info = inspectAudioBytes(_mp3Fixture());
+
+      expect(info.format, 'MP3');
+      expect(info.sampleRate, 44100);
+      expect(info.channels, 2);
+      expect(info.bitrateKbps, 128);
+      expect(info.bitDepth, isNull);
+    });
+
+    test('reads ADTS AAC sample rate and channel configuration', () {
+      final info = inspectAudioBytes(_aacFixture());
+
+      expect(info.format, 'AAC (ADTS)');
+      expect(info.sampleRate, 44100);
+      expect(info.channels, 2);
+      expect(info.bitDepth, isNull);
     });
 
     test('inspects a bounded header while using the real file length', () {

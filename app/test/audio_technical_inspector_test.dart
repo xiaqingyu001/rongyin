@@ -50,6 +50,20 @@ Uint8List _aacFixture() => Uint8List.fromList([
   ...List<int>.filled(1093, 0),
 ]);
 
+
+Uint8List _mp3WithId3v24Title() {
+  final bytes = Uint8List(25 + 417);
+  bytes.setRange(0, 3, [0x49, 0x44, 0x33]);
+  bytes[3] = 4;
+  bytes[9] = 15;
+  bytes.setRange(10, 14, [0x54, 0x49, 0x54, 0x32]);
+  bytes[17] = 5;
+  bytes[20] = 3;
+  bytes.setRange(21, 25, [0x54, 0x65, 0x73, 0x74]);
+  bytes.setRange(25, 29, [0xff, 0xfb, 0x90, 0x64]);
+  return bytes;
+}
+
 void main() {
   group('inspectAudioBytes', () {
     test('reads WAV format, sample rate, bit depth and channels', () {
@@ -81,6 +95,23 @@ void main() {
       expect(info.channels, 2);
       expect(info.bitrateKbps, 128);
       expect(info.bitDepth, isNull);
+    });
+
+    test('reads ID3v2.4 UTF-8 title metadata', () {
+      final info = inspectAudioBytes(_mp3WithId3v24Title());
+
+      expect(info.format, 'MP3');
+      expect(info.title, 'Test');
+    });
+
+    test('maps AAC channel configuration seven to eight channels', () {
+      final bytes = _aacFixture();
+      bytes[2] = 0x51;
+      bytes[3] = 0xc0;
+
+      final info = inspectAudioBytes(bytes);
+
+      expect(info.channels, 8);
     });
 
     test('reads ADTS AAC sample rate and channel configuration', () {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rongbao_ai_response.dart';
 import 'rongbao_chat_service.dart';
+import 'rongbao_conversation_controller.dart';
 import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
 import 'rongbao_provider_settings.dart';
@@ -25,6 +26,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   final _memoryStore = RongbaoMemoryStore();
   final _providerSettings = RongbaoProviderSettingsStore();
   final _voiceSettings = RongbaoVoiceSettings();
+  final _conversation = RongbaoConversationController();
   late final RongbaoTtsService _ttsService;
   RongbaoModelProvider _provider = RongbaoHttpProvider.fromEnvironment();
   bool _usingUserProvider = false;
@@ -51,6 +53,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   void dispose() {
     _inputController.dispose();
     _scrollController.dispose();
+    _conversation.dispose();
     _closeProvider();
     unawaited(_ttsService.dispose());
     super.dispose();
@@ -135,6 +138,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     }
 
     if (_speaking) await _stopSpeech();
+    final generation = _conversation.beginThinking();
 
     final userMessage = RongbaoMessage(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -153,12 +157,15 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
 
     try {
       final memories = await _memoryStore.load();
+      if (!_conversation.isCurrentGeneration(generation)) return;
+      final requestHistory = List<RongbaoMessage>.unmodifiable(_messages);
       final rawReply = await _provider.generateReply(
-        history: _messages,
+        history: requestHistory,
         systemPrompt: RongbaoPersonality.systemPrompt +
             _memoryStore.buildPromptContext(memories) +
             RongbaoAIResponse.systemPrompt,
       );
+      if (!_conversation.isCurrentGeneration(generation)) return;
       final response = RongbaoAIResponse.parse(rawReply);
       if (!mounted) return;
       final assistantMessage = RongbaoMessage(
@@ -174,16 +181,41 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       });
       await _historyStore.save(_messages);
       _scrollToBottom();
+
       if (await _voiceSettings.loadAutoSpeak()) {
-        unawaited(_speakText(response.voiceText));
+        unawaited(_speakTurnText(response.voiceText, generation));
+      } else {
+        _conversation.finishTurn(generation);
       }
     } catch (error) {
+      if (!_conversation.isCurrentGeneration(generation)) return;
+      _conversation.failTurn(generation, error);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('绒宝暂时没有回应：$error')),
       );
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted && _conversation.isCurrentGeneration(generation)) {
+        setState(() => _sending = false);
+      }
+    }
+  }
+
+  Future<void> _speakTurnText(String text, int generation) async {
+    if (!_conversation.markSpeaking(generation)) return;
+    await _speakText(text);
+    _conversation.finishTurn(generation);
+  }
+
+  Future<void> _interruptCurrentTurn() async {
+    if (!_conversation.canInterrupt) return;
+    _conversation.interrupt();
+    await _ttsService.stop();
+    if (mounted) {
+      setState(() {
+        _sending = false;
+        _speaking = false;
+      });
     }
   }
 
@@ -195,8 +227,8 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
         _voiceSettings.loadVoiceId(),
         _voiceSettings.loadRate(),
       ]);
-      await _ttsService.speak(
-        text: text,
+      await _ttsService.speakSegments(
+        segments: const RongbaoSpeechSegmenter().split(text),
         profile: RongbaoVoiceProfile.byId(values[0] as String),
         rate: values[1] as double,
       );
@@ -289,9 +321,19 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                 icon: const Icon(Icons.psychology_outlined),
               ),
               IconButton(
-                tooltip: '停止语音',
-                onPressed: _speaking ? _stopSpeech : null,
-                icon: const Icon(Icons.volume_off_outlined),
+                tooltip: _conversation.isThinking
+                    ? '打断当前回复'
+                    : '停止语音',
+                onPressed: _conversation.canInterrupt
+                    ? _interruptCurrentTurn
+                    : _speaking
+                        ? _stopSpeech
+                        : null,
+                icon: Icon(
+                  _conversation.isThinking
+                      ? Icons.stop_circle_outlined
+                      : Icons.volume_off_outlined,
+                ),
               ),
               IconButton(
                 tooltip: '选择音色',
@@ -307,6 +349,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
           ),
         ),
         _connectionBanner(colors),
+        _conversationStatus(colors),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -377,6 +420,37 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       RongbaoEmotion.thinking => Icons.psychology_outlined,
       RongbaoEmotion.neutral => Icons.auto_awesome,
     };
+  }
+
+  Widget _conversationStatus(ColorScheme colors) {
+    return AnimatedBuilder(
+      animation: _conversation,
+      builder: (context, _) {
+        final phase = _conversation.phase;
+        final label = switch (phase) {
+          RongbaoConversationPhase.idle => '',
+          RongbaoConversationPhase.thinking => '绒宝正在思考……可以随时打断',
+          RongbaoConversationPhase.speaking => '绒宝正在朗读……',
+          RongbaoConversationPhase.waitingForUser => '绒宝说完了，正在等你回应',
+          RongbaoConversationPhase.interrupted => '这一轮已打断',
+          RongbaoConversationPhase.error => '本轮回复遇到问题',
+        };
+        if (label.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _connectionBanner(ColorScheme colors) {

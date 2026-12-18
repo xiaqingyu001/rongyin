@@ -516,7 +516,7 @@ class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
   }
 
   void _endDrag(LongPressEndDetails details) {
-    final target = _indexAt(details.localPosition) ?? _dragTarget;
+    final target = _indexAt(details.localPosition);
     setState(() {
       _dragging = false;
       _dragTarget = null;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import '../easter_egg/official_easter_egg.dart';
 import '../visual/rongyin_background.dart';
 import '../visual/visual_settings_controller.dart';
 import 'admin_auth_service.dart';

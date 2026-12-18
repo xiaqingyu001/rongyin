@@ -21,6 +21,43 @@ void main() {
       expect(restored.createdAt, original.createdAt);
     });
 
+    test('round-trips mixed text and attachment metadata in one message', () {
+      final original = RongbaoMessage(
+        id: 'mixed-1',
+        role: RongbaoMessageRole.user,
+        content: '看看这个文件',
+        createdAt: DateTime.utc(2026, 12, 18),
+        attachments: const [
+          RongbaoAttachment(
+            id: 'file-1',
+            name: 'photo.png',
+            extension: 'png',
+            sizeBytes: 2048,
+            localPath: '/local/photo.png',
+            mimeType: 'image/png',
+          ),
+        ],
+      );
+
+      final restored = RongbaoMessage.fromJson(original.toJson());
+      expect(restored.content, '看看这个文件');
+      expect(restored.attachments, hasLength(1));
+      expect(restored.attachments.single.name, 'photo.png');
+      expect(restored.attachments.single.sizeBytes, 2048);
+      expect(restored.attachments.single.mimeType, 'image/png');
+    });
+
+    test('reads older messages without an attachments field', () {
+      final restored = RongbaoMessage.fromJson({
+        'id': 'old-1',
+        'role': 'user',
+        'content': '旧消息',
+        'createdAt': '2026-12-17T00:00:00.000Z',
+      });
+      expect(restored.content, '旧消息');
+      expect(restored.attachments, isEmpty);
+    });
+
     test('keeps Rongbao personality independent from the model provider', () {
       expect(RongbaoPersonality.systemPrompt, contains('你是“绒宝”'));
       expect(RongbaoPersonality.systemPrompt, contains('不要编造事实'));

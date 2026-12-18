@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/rongbao/rongbao_tts_service.dart';
@@ -10,6 +12,8 @@ class FakeRongbaoSpeechEngine implements RongbaoSpeechEngine {
   final List<String> spokenTexts = [];
   int stopCount = 0;
   int configureCount = 0;
+  Future<void>? speakGate;
+  Completer<void>? speakStarted;
 
   @override
   Future<void> configure({required double rate, required double pitch}) async {
@@ -22,6 +26,10 @@ class FakeRongbaoSpeechEngine implements RongbaoSpeechEngine {
   Future<void> speak(String text) async {
     spokenText = text;
     spokenTexts.add(text);
+    if (speakStarted != null && !speakStarted!.isCompleted) {
+      speakStarted!.complete();
+    }
+    await speakGate;
   }
 
   @override
@@ -74,6 +82,26 @@ void main() {
 
       expect(engine.spokenTexts, ['第一句。', '第二句！']);
       expect(engine.configureCount, 1);
+    });
+
+    test('stops queued segments after the current native speech completes', () async {
+      final started = Completer<void>();
+      final release = Completer<void>();
+      engine.speakStarted = started;
+      engine.speakGate = release.future;
+
+      final playback = service.speakSegments(
+        segments: ['正在朗读。', '不应继续朗读！'],
+        profile: RongbaoVoiceProfile.byId('male_young'),
+        rate: 1.0,
+      );
+
+      await started.future;
+      await service.stop();
+      release.complete();
+      await playback;
+
+      expect(engine.spokenTexts, ['正在朗读。']);
     });
 
     test('does not invoke the engine for empty text', () async {

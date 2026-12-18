@@ -96,11 +96,16 @@ class _MyPageState extends State<MyPage> {
     );
     if (!mounted || name == null) return;
     final normalized = name.trim();
-    if (normalized.isEmpty) return;
+    if (normalized.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('歌单名称不能为空。')),
+      );
+      return;
+    }
     if (_playlists.any((item) =>
         (item['name'] as String).toLowerCase() == normalized.toLowerCase())) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已经存在同名歌单。')),
+        const SnackBar(content: Text('已经存在同名歌单，请换一个名称。')),
       );
       return;
     }

@@ -1,23 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'music_file_store.dart';
-import 'music_track.dart';
-import 'audio_technical_inspector.dart';
-import 'audio_info_presentation.dart';
-import 'music_playlist_events.dart';
-import 'music_submission_page.dart';
-import 'music_link_hub_page.dart';
 import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
+import 'audio_info_presentation.dart';
+import 'audio_technical_inspector.dart';
+import 'music_file_store.dart';
+import 'music_link_hub_page.dart';
+import 'music_playlist_events.dart';
+import 'music_submission_page.dart';
+import 'music_track.dart';
 
 class MusicHomePage extends StatefulWidget {
   const MusicHomePage({this.settings, this.onRequestCommunity, super.key});

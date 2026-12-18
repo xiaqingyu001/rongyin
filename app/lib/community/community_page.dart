@@ -64,12 +64,17 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _openComposePage({String? initialContent, String? draftId}) async {
-    await Navigator.of(context).push<void>(MaterialPageRoute(
+    final submitted = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => CommunityComposePage(
         initialContent: initialContent,
         draftId: draftId,
       ),
     ));
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未公开展示。')),
+      );
+    }
   }
 
   Future<void> _openSubmissionCenter() async {

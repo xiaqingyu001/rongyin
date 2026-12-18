@@ -233,7 +233,9 @@ AudioTechnicalInfo? _inspectAac(Uint8List bytes, int totalLength) {
     final frameLength = ((bytes[i + 3] & 3) << 11) |
         (bytes[i + 4] << 3) | (bytes[i + 5] >> 5);
     final sampleRate = rates[rateIndex];
-    if (frameLength < 7 || i + frameLength > totalLength) continue;
+    if (frameLength < 7 || i + frameLength > totalLength) {
+      continue;
+    }
     const channelCounts = <int?>[null, 1, 2, 3, 4, 5, 6, 8];
     final channels = channelCounts[channelConfig];
     final duration = totalLength * 1024 * 1000 ~/ (frameLength * sampleRate);
@@ -285,8 +287,8 @@ Map<String, String> _readId3Tags(Uint8List bytes) {
       try {
         value = switch (encoding) {
           0 => latin1.decode(raw, allowInvalid: true),
-          1 => utf16.decode(raw, allowMalformed: true),
-          2 => utf16.decode(raw, allowMalformed: true),
+          1 => _decodeId3Utf16(raw, littleEndianFromBom: true),
+          2 => _decodeId3Utf16(raw, littleEndianFromBom: false),
           3 => utf8.decode(raw, allowMalformed: true),
           _ => '',
         };
@@ -297,4 +299,26 @@ Map<String, String> _readId3Tags(Uint8List bytes) {
     offset = body + size;
   }
   return result;
+}
+
+
+String _decodeId3Utf16(List<int> bytes, {required bool littleEndianFromBom}) {
+  var offset = 0;
+  var littleEndian = false;
+  if (littleEndianFromBom && bytes.length >= 2) {
+    if (bytes[0] == 0xff && bytes[1] == 0xfe) {
+      littleEndian = true;
+      offset = 2;
+    } else if (bytes[0] == 0xfe && bytes[1] == 0xff) {
+      offset = 2;
+    }
+  }
+  final codeUnits = <int>[];
+  for (var i = offset; i + 1 < bytes.length; i += 2) {
+    final unit = littleEndian
+        ? bytes[i] | (bytes[i + 1] << 8)
+        : (bytes[i] << 8) | bytes[i + 1];
+    codeUnits.add(unit);
+  }
+  return String.fromCharCodes(codeUnits);
 }

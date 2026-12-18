@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../music/music_playlist_events.dart';
 
 class MyPage extends StatefulWidget {
-  const MyPage({super.key});
+  const MyPage({this.onOpenAccount, super.key});
+
+  final VoidCallback? onOpenAccount;
 
   @override
   State<MyPage> createState() => _MyPageState();
@@ -231,6 +233,15 @@ class _MyPageState extends State<MyPage> {
                 ),
               )),
         const SizedBox(height: 20),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.manage_accounts_outlined),
+            title: const Text('账号与个人资料'),
+            subtitle: const Text('登录、账号信息与个人资料设置。'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.onOpenAccount,
+          ),
+        ),
         const Text('个人中心',
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const Card(

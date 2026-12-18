@@ -9,6 +9,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../easter_egg/official_easter_egg.dart';
 import 'music_file_store.dart';
 
 enum MusicSubmissionStatus { draft, pendingNetwork, reviewing, approved, rejected, uploadFailed, withdrawn }
@@ -376,6 +377,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
   }
 
   Future<void> _save({required bool submit}) async {
+    if (OfficialEasterEgg.tryConsumeAny(context, [_title, _artist, _description, _lyrics])) return;
     if (_saving) return;
     final title = _title.text.trim();
     if (title.isEmpty) {

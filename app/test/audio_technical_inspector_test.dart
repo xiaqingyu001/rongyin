@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/music/audio_technical_inspector.dart';
 
 Uint8List _wavFixture() {
-  final bytes = Uint8List(48);
+  final bytes = Uint8List(176444);
   final data = ByteData.sublistView(bytes);
   void ascii(int offset, String value) {
     for (var i = 0; i < value.length; i++) {

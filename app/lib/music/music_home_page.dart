@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../easter_egg/official_easter_egg.dart';
 import 'music_file_store.dart';
 import 'music_playlist_events.dart';
 import 'music_submission_page.dart';
@@ -970,6 +971,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
   }
 
   void _submit() {
+    if (OfficialEasterEgg.tryConsume(context, _controller.text, clearInput: _controller.clear)) return;
     Navigator.of(context, rootNavigator: true)
         .pop<String>(_controller.text.trim());
   }

@@ -62,8 +62,8 @@ class _MusicLinkHubPageState extends State<MusicLinkHubPage> {
 
   String _providerFor(Uri uri) {
     final host = uri.host.toLowerCase();
-    if (host.endsWith('qq.com')) return 'QQ音乐';
-    if (host.endsWith('163.com')) return '网易云音乐';
+    if (host == 'qq.com' || host.endsWith('.qq.com')) return 'QQ音乐';
+    if (host == '163.com' || host.endsWith('.163.com')) return '网易云音乐';
     if (host.contains('kugou.com')) return '酷狗音乐';
     if (host.contains('kuwo.cn')) return '酷我音乐';
     if (host.contains('douyin.com')) return '汽水音乐';

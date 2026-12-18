@@ -36,6 +36,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
+    if (OfficialEasterEgg.tryConsume(context, _keyController.text, clearInput: _keyController.clear)) return;
     final key = _keyController.text.trim();
     if (key.isEmpty) {
       setState(() => _message = '请输入管理员密钥。');

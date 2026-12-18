@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'rongbao_chat_service.dart';
 import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
+import 'rongbao_provider_settings.dart';
+import 'rongbao_provider_settings_page.dart';
 
 class RongbaoChatPage extends StatefulWidget {
   const RongbaoChatPage({this.onOpenVoiceSettings, super.key});
@@ -16,7 +18,10 @@ class RongbaoChatPage extends StatefulWidget {
 class _RongbaoChatPageState extends State<RongbaoChatPage> {
   final _historyStore = RongbaoChatHistory();
   final _memoryStore = RongbaoMemoryStore();
-  final _provider = RongbaoHttpProvider.fromEnvironment();
+  final _providerSettings = RongbaoProviderSettingsStore();
+  RongbaoModelProvider _provider = RongbaoHttpProvider.fromEnvironment();
+  bool _usingUserProvider = false;
+  bool _providerLoading = true;
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -28,14 +33,58 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   void initState() {
     super.initState();
     _loadHistory();
+    _loadProvider();
   }
 
   @override
   void dispose() {
     _inputController.dispose();
     _scrollController.dispose();
-    _provider.close();
+    _closeProvider();
     super.dispose();
+  }
+
+  void _closeProvider() {
+    final provider = _provider;
+    if (provider is RongbaoHttpProvider) provider.close();
+    if (provider is RongbaoUserApiProvider) provider.close();
+  }
+
+  Future<void> _loadProvider() async {
+    try {
+      final config = await _providerSettings.loadConfig();
+      if (config != null && await _providerSettings.hasApiKey()) {
+        final apiKey = await _providerSettings.readApiKeyForRequest();
+        final replacement = RongbaoUserApiProvider(
+          config: config,
+          apiKey: apiKey,
+        );
+        _closeProvider();
+        _provider = replacement;
+        _usingUserProvider = true;
+      } else {
+        _closeProvider();
+        _provider = RongbaoHttpProvider.fromEnvironment();
+        _usingUserProvider = false;
+      }
+    } catch (_) {
+      _closeProvider();
+      _provider = RongbaoHttpProvider.fromEnvironment();
+      _usingUserProvider = false;
+    } finally {
+      if (mounted) setState(() => _providerLoading = false);
+    }
+  }
+
+  Future<void> _openProviderSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const RongbaoProviderSettingsPage(),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _providerLoading = true);
+    await _loadProvider();
   }
 
   Future<void> _loadHistory() async {
@@ -64,7 +113,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     final text = _inputController.text.trim();
     if (text.isEmpty || _sending) return;
 
-    if (!_provider.isConfigured) {
+    if (_providerLoading || !_provider.isConfigured) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('绒宝的模型服务尚未接入，现在还不能发送消息。'),
@@ -234,7 +283,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   tooltip: '发送',
-                  onPressed: _provider.isConfigured && !_sending ? _send : null,
+                  onPressed: !_providerLoading && _provider.isConfigured && !_sending ? _send : null,
                   icon: const Icon(Icons.arrow_upward_rounded),
                 ),
               ],
@@ -300,7 +349,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
             const SizedBox(height: 18),
             if (!_provider.isConfigured)
               const Text(
-                '目前不会用模拟回复冒充真实 AI，也不会把 API Key 放在客户端。',
+                '目前不会用模拟回复冒充真实 AI。自定义 API Key 会保存在设备安全存储中。',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12),
               ),

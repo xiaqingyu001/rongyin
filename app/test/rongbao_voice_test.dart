@@ -45,5 +45,22 @@ void main() {
       expect(await settings.loadRate(), 1.15);
       expect(await settings.loadAutoSpeak(), isTrue);
     });
+    test('normalizes invalid legacy voice preferences on load', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('rongbao.voice.profile', 'unknown_voice');
+      await prefs.setDouble('rongbao.voice.rate', 9.0);
+
+      expect(await settings.loadVoiceId(), 'male_young');
+      expect(await settings.loadRate(), 1.25);
+    });
+
+    test('rejects unknown profiles and normalizes non-finite rates', () async {
+      await expectLater(
+        settings.saveVoiceId('not_a_profile'),
+        throwsArgumentError,
+      );
+      await settings.saveRate(double.nan);
+      expect(await settings.loadRate(), 1.0);
+    });
   });
 }

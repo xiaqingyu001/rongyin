@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../music/music_playlist_events.dart';
+import '../music/music_submission_page.dart';
 
 class MyPage extends StatefulWidget {
   const MyPage({this.onOpenAccount, super.key});
@@ -19,6 +20,8 @@ class _MyPageState extends State<MyPage> {
   static const _tracksKey = 'rongyin.music.tracks.v1';
   List<Map<String, dynamic>> _playlists = [];
   Map<String, Map<String, dynamic>> _tracks = {};
+  Set<String> _favorites = {};
+  List<LocalMusicSubmission> _works = [];
   bool _loading = true;
   String? _error;
 
@@ -42,6 +45,8 @@ class _MyPageState extends State<MyPage> {
       final decoded = raw == null ? <dynamic>[] : jsonDecode(raw);
       final rawTracks = prefs.getString(_tracksKey);
       final decodedTracks = rawTracks == null ? <dynamic>[] : jsonDecode(rawTracks);
+      final favorites = (prefs.getStringList('rongyin.music.favorites.v1') ?? const <String>[]).toSet();
+      final works = await MusicSubmissionStore.load();
       final tracks = <String, Map<String, dynamic>>{};
       if (decodedTracks is List) {
         for (final item in decodedTracks) {
@@ -77,6 +82,8 @@ class _MyPageState extends State<MyPage> {
       setState(() {
         _playlists = playlists;
         _tracks = tracks;
+        _favorites = favorites;
+        _works = works;
         _loading = false;
         _error = null;
       });
@@ -87,6 +94,18 @@ class _MyPageState extends State<MyPage> {
         _error = '读取歌单失败：$error';
       });
     }
+  }
+
+  void _openFavorites() {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyFavoritesPage(tracks: _tracks, favoriteIds: _favorites)));
+  }
+
+  void _openWorks() {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyWorksPage(items: _works)));
+  }
+
+  void _openAchievements() {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyAchievementsPage(trackCount: _tracks.length, favoriteCount: _favorites.length, workCount: _works.length)));
   }
 
   Future<void> _createPlaylist() async {
@@ -306,26 +325,129 @@ class _MyPageState extends State<MyPage> {
           child: Column(
             children: [
               ListTile(
-                leading: Icon(Icons.favorite_border),
-                title: Text('我的收藏'),
-                subtitle: Text('收藏内容将在这里统一管理。'),
+                leading: const Icon(Icons.favorite_border),
+                title: const Text('我的收藏'),
+                subtitle: Text('已收藏 ${_favorites.length} 首本地歌曲'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _openFavorites,
               ),
               Divider(height: 1),
               ListTile(
-                leading: Icon(Icons.mic_none),
-                title: Text('我的作品'),
-                subtitle: Text('管理已发布和投稿中的作品。'),
+                leading: const Icon(Icons.mic_none),
+                title: const Text('我的作品'),
+                subtitle: Text('${_works.length} 条本地作品草稿与投稿记录'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _openWorks,
               ),
               Divider(height: 1),
               ListTile(
-                leading: Icon(Icons.emoji_events_outlined),
-                title: Text('等级与成就'),
-                subtitle: Text('查看创作与社区成长记录。'),
+                leading: const Icon(Icons.emoji_events_outlined),
+                title: const Text('等级与成就'),
+                subtitle: const Text('查看当前音乐活动统计与成长进度。'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _openAchievements,
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+
+
+class _MyFavoritesPage extends StatelessWidget {
+  const _MyFavoritesPage({required this.tracks, required this.favoriteIds});
+
+  final Map<String, Map<String, dynamic>> tracks;
+  final Set<String> favoriteIds;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = favoriteIds.map((id) => tracks[id]).whereType<Map<String, dynamic>>().toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('我的收藏')),
+      body: items.isEmpty
+          ? const Center(child: Text('还没有收藏本地歌曲。\n在音乐页面播放列表中可将歌曲加入收藏。', textAlign: TextAlign.center))
+          : ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return ListTile(
+                  leading: const Icon(Icons.music_note_rounded),
+                  title: Text(item['name'] as String? ?? '未命名歌曲'),
+                  subtitle: const Text('本地音乐收藏'),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class _MyWorksPage extends StatelessWidget {
+  const _MyWorksPage({required this.items});
+
+  final List<LocalMusicSubmission> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('我的作品')),
+      body: items.isEmpty
+          ? const Center(child: Text('还没有作品投稿或草稿。\n可以从音乐创作入口创建作品。', textAlign: TextAlign.center))
+          : ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return ListTile(
+                  leading: const Icon(Icons.album_outlined),
+                  title: Text(item.title.isEmpty ? '未命名作品' : item.title),
+                  subtitle: Text('${item.artist.isEmpty ? '未填写创作者' : item.artist} · ${musicSubmissionStatusLabel(item.status)}'),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class _MyAchievementsPage extends StatelessWidget {
+  const _MyAchievementsPage({
+    required this.trackCount,
+    required this.favoriteCount,
+    required this.workCount,
+  });
+
+  final int trackCount;
+  final int favoriteCount;
+  final int workCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = [
+      ('本地音乐', trackCount, Icons.library_music_outlined),
+      ('音乐收藏', favoriteCount, Icons.favorite_border),
+      ('作品记录', workCount, Icons.mic_none),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('等级与成就')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('成长数据', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text('以下为当前设备内可读取的音乐活动统计。正式等级、勋章和社区成长规则尚未启用，不会虚构等级。', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          for (final stat in stats)
+            Card(
+              child: ListTile(
+                leading: Icon(stat.$3),
+                title: Text(stat.$1),
+                trailing: Text('${stat.$2}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

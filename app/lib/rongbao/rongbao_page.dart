@@ -78,40 +78,28 @@ class RongbaoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.chat_bubble_outline), text: '聊天'),
-              Tab(icon: Icon(Icons.settings_voice_outlined), text: '声音'),
-            ],
+    return RongbaoChatPage(
+      onOpenVoiceSettings: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const RongbaoVoiceSettingsPage(),
           ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                const RongbaoChatPage(),
-                const _VoiceSettingsUnavailablePage(),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-class _VoiceSettingsUnavailablePage extends StatefulWidget {
-  const _VoiceSettingsUnavailablePage();
+class RongbaoVoiceSettingsPage extends StatefulWidget {
+  const RongbaoVoiceSettingsPage({super.key});
 
   @override
-  State<_VoiceSettingsUnavailablePage> createState() =>
-      _VoiceSettingsUnavailablePageState();
+  State<RongbaoVoiceSettingsPage> createState() =>
+      _RongbaoVoiceSettingsPageState();
 }
 
-class _VoiceSettingsUnavailablePageState
-    extends State<_VoiceSettingsUnavailablePage> {
+class _RongbaoVoiceSettingsPageState
+    extends State<RongbaoVoiceSettingsPage> {
   final _settings = RongbaoVoiceSettings();
   String _voiceId = 'male_young';
   double _rate = 1;

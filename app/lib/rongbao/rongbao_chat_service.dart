@@ -106,18 +106,24 @@ class RongbaoHttpProvider implements RongbaoModelProvider {
     }
 
     final endpoint = base.resolve('/v1/rongbao/chat');
+    // Keep the newest context. Taking the first 30 messages would make
+    // long conversations ignore everything the user said most recently.
+    final validHistory = history
+        .where((message) => message.content.trim().isNotEmpty)
+        .toList(growable: false);
+    final recentHistory = validHistory.length > 30
+        ? validHistory.sublist(validHistory.length - 30)
+        : validHistory;
+
     final response = await _client
         .post(
           endpoint,
           headers: const {'Content-Type': 'application/json'},
           body: jsonEncode({
             'system_prompt': systemPrompt,
-            'messages': history
-                .where((message) => message.content.trim().isNotEmpty)
-                .toList()
-                .take(30)
+            'messages': recentHistory
                 .map((message) => message.toProviderJson())
-                .toList(),
+                .toList(growable: false),
           }),
         )
         .timeout(const Duration(seconds: 45));
@@ -153,12 +159,17 @@ class RongbaoChatHistory {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return decoded
+      final messages = decoded
           .whereType<Map>()
           .map((item) => RongbaoMessage.fromJson(
                 Map<String, dynamic>.from(item),
               ))
-          .toList();
+          .toList(growable: false);
+      // Apply the same retention bound while reading legacy or manually
+      // modified preferences, not only when writing new history.
+      return messages.length > 100
+          ? messages.sublist(messages.length - 100)
+          : messages;
     } on FormatException {
       return const [];
     } on TypeError {

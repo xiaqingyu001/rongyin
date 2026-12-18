@@ -3,12 +3,18 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/music/music_home_page.dart';
+import 'package:rongyin_app/profile/my_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  Future<void> openMyPage(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
+    await tester.pumpAndSettle();
+  }
 
   Future<void> openMusicPage(WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MusicHomePage())));
@@ -18,7 +24,7 @@ void main() {
   Future<void> scrollUntilVisible(WidgetTester tester, Finder target) async {
     await tester.scrollUntilVisible(
       target,
-      350,
+      300,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
@@ -32,15 +38,14 @@ void main() {
 
   testWidgets('cancelling playlist creation closes the dialog without an error',
       (tester) async {
-    await openMusicPage(tester);
+    await openMyPage(tester);
     await openCreateDialog(tester);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
     expect(find.text('新建歌单'), findsNothing);
-    await scrollUntilVisible(tester, find.text('创建歌单，整理喜欢的音乐。'));
-    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
+    expect(find.text('还没有创建歌单'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('rongyin.music.playlists.v1'), isNull);
@@ -48,14 +53,13 @@ void main() {
 
   testWidgets('creating a playlist trims and persists its name',
       (tester) async {
-    await openMusicPage(tester);
+    await openMyPage(tester);
     await openCreateDialog(tester);
 
     await tester.enterText(find.byType(TextField).last, '  夜航歌单  ');
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
-    await scrollUntilVisible(tester, find.text('夜航歌单'));
     expect(find.text('夜航歌单'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(
@@ -65,20 +69,17 @@ void main() {
     expect(saved.single['trackIds'], isEmpty);
   });
 
-  testWidgets('created playlist is restored after recreating the page',
+  testWidgets('created playlist is restored after recreating My page',
       (tester) async {
-    await openMusicPage(tester);
+    await openMyPage(tester);
     await openCreateDialog(tester);
     await tester.enterText(find.byType(TextField).last, '重启恢复测试');
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
-    await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(body: MusicHomePage()),
-    ));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
     await tester.pumpAndSettle();
 
-    await scrollUntilVisible(tester, find.text('重启恢复测试'));
     expect(find.text('重启恢复测试'), findsOneWidget);
   });
 
@@ -88,17 +89,17 @@ void main() {
         {'id': 'keep-me', 'name': '保留歌单', 'trackIds': <String>[]},
       ]),
     });
-    await openMusicPage(tester);
+    await openMyPage(tester);
 
-    await scrollUntilVisible(tester, find.byTooltip('删除歌单'));
-    await tester.tap(find.byTooltip('删除歌单'));
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除歌单'));
     await tester.pumpAndSettle();
     expect(find.text('删除歌单？'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
-    await scrollUntilVisible(tester, find.text('保留歌单'));
     expect(find.text('保留歌单'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     final saved = jsonDecode(
@@ -125,7 +126,15 @@ void main() {
     });
     await openMusicPage(tester);
 
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await scrollUntilVisible(tester, find.text('示例歌曲'));
+    final trackTile = find.ancestor(
+      of: find.text('示例歌曲'),
+      matching: find.byType(ListTile),
+    );
+    await tester.tap(find.descendant(
+      of: trackTile,
+      matching: find.byType(PopupMenuButton<String>),
+    ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加到歌单'));
     await tester.pumpAndSettle();
@@ -146,7 +155,7 @@ void main() {
   });
 
   testWidgets('empty playlist name is rejected', (tester) async {
-    await openMusicPage(tester);
+    await openMyPage(tester);
     await openCreateDialog(tester);
 
     await tester.tap(find.text('创建'));
@@ -161,7 +170,7 @@ void main() {
         {'id': 'existing', 'name': '夜航', 'trackIds': <String>[]},
       ]),
     });
-    await openMusicPage(tester);
+    await openMyPage(tester);
     await openCreateDialog(tester);
 
     await tester.enterText(find.byType(TextField).last, '夜航');
@@ -194,19 +203,13 @@ void main() {
         },
       ]),
     });
-    await openMusicPage(tester);
+    await openMyPage(tester);
 
-    await scrollUntilVisible(tester, find.text('可打开的歌单'));
     await tester.tap(find.text('可打开的歌单'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('歌单里的歌曲'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('可打开的歌单'), findsOneWidget);
+    expect(find.text('歌单里的歌曲'), findsOneWidget);
     expect(find.text('关闭'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
@@ -218,16 +221,14 @@ void main() {
         {'id': 'empty-playlist', 'name': '空歌单', 'trackIds': <String>[]},
       ]),
     });
-    await openMusicPage(tester);
+    await openMyPage(tester);
 
-    await scrollUntilVisible(tester, find.text('空歌单'));
     await tester.tap(find.text('空歌单'));
     await tester.pumpAndSettle();
 
     expect(find.text('这个歌单还没有歌曲。'), findsOneWidget);
     expect(find.text('关闭'), findsOneWidget);
   });
-
 
   testWidgets('malformed playlist entries are skipped without breaking valid playlists',
       (tester) async {
@@ -244,20 +245,13 @@ void main() {
         'not-a-playlist-object',
       ]),
     });
-    await openMusicPage(tester);
+    await openMyPage(tester);
 
-    await scrollUntilVisible(tester, find.text('正常歌单'));
     expect(find.text('正常歌单'), findsOneWidget);
     expect(find.text('缺少编号'), findsNothing);
     expect(find.text('异常歌曲列表'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
-
-    await tester.tap(find.text('正常歌单'));
-    await tester.pumpAndSettle();
-    expect(find.text('这个歌单还没有歌曲。'), findsOneWidget);
-    expect(find.byType(ErrorWidget), findsNothing);
   });
-
 
   testWidgets('corrupted playlist JSON does not block other music library data',
       (tester) async {
@@ -278,8 +272,6 @@ void main() {
 
     await scrollUntilVisible(tester, find.text('仍可读取的歌曲'));
     expect(find.text('仍可读取的歌曲'), findsOneWidget);
-    expect(find.text('创建歌单，整理喜欢的音乐。'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
-
 }

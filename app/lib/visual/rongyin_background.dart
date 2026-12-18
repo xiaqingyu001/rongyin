@@ -18,6 +18,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
   late final AnimationController _meteorAnimation;
   int _meteorCycle = 0;
   double _lastMeteorProgress = 0;
+  late List<_MeteorEvent> _meteorEvents;
 
   @override
   void initState() {
@@ -26,6 +27,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
       vsync: this,
       duration: const Duration(seconds: 12),
     )..addListener(_trackMeteorCycle);
+    _meteorEvents = _createMeteorEvents(_meteorCycle);
     widget.settings.addListener(_syncAnimation);
     _syncAnimation();
   }
@@ -34,6 +36,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
     final progress = _meteorAnimation.value;
     if (progress + 0.5 < _lastMeteorProgress) {
       _meteorCycle++;
+      _meteorEvents = _createMeteorEvents(_meteorCycle);
     }
     _lastMeteorProgress = progress;
   }
@@ -84,6 +87,7 @@ class _RongYinBackgroundState extends State<RongYinBackground>
               offset: widget.settings.motionOffset,
               meteorProgress: _meteorAnimation.value,
               meteorCycle: _meteorCycle,
+              meteorEvents: _meteorEvents,
               meteorEnabled:
                   widget.settings.meteorEnabled && !widget.settings.reduceMotion,
               lightMode: widget.settings.themeMode == 'light',
@@ -101,6 +105,7 @@ class _StarFieldPainter extends CustomPainter {
     required this.offset,
     required this.meteorProgress,
     required this.meteorCycle,
+    required this.meteorEvents,
     required this.meteorEnabled,
     required this.lightMode,
   });
@@ -108,6 +113,7 @@ class _StarFieldPainter extends CustomPainter {
   final Offset offset;
   final double meteorProgress;
   final int meteorCycle;
+  final List<_MeteorEvent> meteorEvents;
   final bool meteorEnabled;
   final bool lightMode;
 
@@ -161,56 +167,9 @@ class _StarFieldPainter extends CustomPainter {
   }
 
   void _paintMeteors(Canvas canvas, Size size, Color starColor) {
-    // The schedule is stable within a cycle, then reshuffled for the next one.
-    // Most cycles have scattered meteors; occasional cycles create a short burst.
-    final random = math.Random(meteorCycle);
-    final events = <_MeteorEvent>[];
-    final burst = random.nextDouble() < 0.24;
-
-    if (burst) {
-      final clusterStart = 0.18 + random.nextDouble() * 0.55;
-      final count = 4 + random.nextInt(3);
-      for (var index = 0; index < count; index++) {
-        events.add(
-          _MeteorEvent(
-            start: clusterStart + random.nextDouble() * 0.10 - 0.05,
-            duration: 0.15 + random.nextDouble() * 0.13,
-            angle: 0.38 + random.nextDouble() * 0.78,
-            signX: random.nextBool() ? 1 : -1,
-            signY: random.nextBool() ? 1 : -1,
-            travel: 0.20 + random.nextDouble() * 0.24,
-            tail: 0.045 + random.nextDouble() * 0.055,
-            width: 1.1 + random.nextDouble() * 1.2,
-            alpha: 0.62 + random.nextDouble() * 0.32,
-            x: random.nextDouble(),
-            y: random.nextDouble(),
-          ),
-        );
-      }
-    } else {
-      final count = 6 + random.nextInt(4);
-      for (var index = 0; index < count; index++) {
-        events.add(
-          _MeteorEvent(
-            start: random.nextDouble() * 0.94,
-            duration: 0.10 + random.nextDouble() * 0.16,
-            angle: 0.38 + random.nextDouble() * 0.78,
-            signX: random.nextBool() ? 1 : -1,
-            signY: random.nextBool() ? 1 : -1,
-            travel: 0.16 + random.nextDouble() * 0.24,
-            tail: 0.035 + random.nextDouble() * 0.055,
-            width: 0.9 + random.nextDouble() * 1.2,
-            alpha: 0.52 + random.nextDouble() * 0.36,
-            x: random.nextDouble(),
-            y: random.nextDouble(),
-          ),
-        );
-      }
-    }
-
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    for (final event in events) {
+    for (final event in meteorEvents) {
       final elapsed = meteorProgress - event.start;
       if (elapsed < 0 || elapsed > event.duration) continue;
 
@@ -243,7 +202,6 @@ class _StarFieldPainter extends CustomPainter {
     }
     canvas.restore();
   }
-
   @override
   bool shouldRepaint(covariant _StarFieldPainter oldDelegate) =>
       oldDelegate.offset != offset ||
@@ -251,6 +209,54 @@ class _StarFieldPainter extends CustomPainter {
       oldDelegate.meteorCycle != meteorCycle ||
       oldDelegate.meteorEnabled != meteorEnabled ||
       oldDelegate.lightMode != lightMode;
+}
+
+List<_MeteorEvent> _createMeteorEvents(int cycle) {
+  final random = math.Random(cycle);
+  final events = <_MeteorEvent>[];
+  final burst = random.nextDouble() < 0.24;
+
+  if (burst) {
+    final clusterStart = 0.18 + random.nextDouble() * 0.55;
+    final count = 4 + random.nextInt(3);
+    for (var index = 0; index < count; index++) {
+      events.add(
+        _MeteorEvent(
+          start: clusterStart + random.nextDouble() * 0.10 - 0.05,
+          duration: 0.15 + random.nextDouble() * 0.13,
+          angle: 0.38 + random.nextDouble() * 0.78,
+          signX: random.nextBool() ? 1 : -1,
+          signY: random.nextBool() ? 1 : -1,
+          travel: 0.20 + random.nextDouble() * 0.24,
+          tail: 0.045 + random.nextDouble() * 0.055,
+          width: 1.1 + random.nextDouble() * 1.2,
+          alpha: 0.62 + random.nextDouble() * 0.32,
+          x: random.nextDouble(),
+          y: random.nextDouble(),
+        ),
+      );
+    }
+  } else {
+    final count = 6 + random.nextInt(4);
+    for (var index = 0; index < count; index++) {
+      events.add(
+        _MeteorEvent(
+          start: random.nextDouble() * 0.94,
+          duration: 0.10 + random.nextDouble() * 0.16,
+          angle: 0.38 + random.nextDouble() * 0.78,
+          signX: random.nextBool() ? 1 : -1,
+          signY: random.nextBool() ? 1 : -1,
+          travel: 0.16 + random.nextDouble() * 0.24,
+          tail: 0.035 + random.nextDouble() * 0.055,
+          width: 0.9 + random.nextDouble() * 1.2,
+          alpha: 0.52 + random.nextDouble() * 0.36,
+          x: random.nextDouble(),
+          y: random.nextDouble(),
+        ),
+      );
+    }
+  }
+  return List<_MeteorEvent>.unmodifiable(events);
 }
 
 class _MeteorEvent {

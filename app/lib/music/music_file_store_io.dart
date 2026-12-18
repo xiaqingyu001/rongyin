@@ -60,3 +60,5 @@ Future<void> removeAudioFile(String id, String location) async {
     }
   }
 }
+
+Future<Uint8List> readAudioFileBytes(String location) => File(location).readAsBytes();

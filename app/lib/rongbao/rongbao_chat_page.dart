@@ -216,6 +216,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                 ),
               ),
               IconButton(
+                tooltip: '模型接入设置',
+                onPressed: _openProviderSettings,
+                icon: const Icon(Icons.tune),
+              ),
+              IconButton(
                 tooltip: '管理长期记忆',
                 onPressed: () {
                   Navigator.of(context).push(
@@ -314,9 +319,13 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              configured
-                  ? '模型网关已配置 · 对话通过绒音服务端转发'
-                  : '模型尚未连接 · 当前聊天界面与本地记录已就绪',
+              _providerLoading
+                  ? '正在读取模型配置……'
+                  : configured && _usingUserProvider
+                      ? '已连接自定义模型 · 由你的设备直接请求服务商'
+                      : configured
+                          ? '模型网关已配置 · 对话通过绒音服务端转发'
+                          : '模型尚未连接 · 可在设置中接入自己的 API',
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -342,7 +351,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
             Text(
               _provider.isConfigured
                   ? '今天想聊些什么？'
-                  : '我的聊天界面已经准备好了，模型服务接入后，就能正式和你对话。',
+                  : '我的聊天界面已经准备好了，可以在模型接入设置中配置自己的 API。',
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
             ),

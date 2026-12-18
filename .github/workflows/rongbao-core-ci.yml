@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/android-beta
+      - feature/music-link-sync
       - main
     paths:
       - 'app/**'

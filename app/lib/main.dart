@@ -200,66 +200,13 @@ class RongYinSplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/branding/Image_1796301832534_707.jpg',
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-          ),
-          Center(
-            child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.82, end: 1),
-          duration: const Duration(milliseconds: 430),
-          curve: Curves.easeOutCubic,
-          builder: (context, scale, child) {
-            final progress = ((scale - 0.82) / 0.18).clamp(0.0, 1.0);
-            return Opacity(
-              opacity: progress,
-              child: Transform.rotate(
-                angle: (1 - progress) * -0.10,
-                child: Transform.scale(scale: scale, child: child),
-              ),
-            );
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const RongYinMark(size: 88),
-              const SizedBox(height: 18),
-              Text(
-                '绒音',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 5,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                '让音乐，自由生长。',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-                  fontSize: 12,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 23),
-              SizedBox(
-                width: 34,
-                height: 2,
-                child: LinearProgressIndicator(
-                  backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
-                  color: const Color(0xFF9BBCFF),
-                ),
-              ),
-            ],
-            ),
-          ),
-        ],
+      backgroundColor: const Color(0xFF080B2B),
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/branding/Image_1796301832534_707.jpg',
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+        ),
       ),
     );
   }

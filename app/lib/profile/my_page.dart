@@ -321,7 +321,7 @@ class _MyPageState extends State<MyPage> {
         ),
         const Text('个人中心',
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-        const Card(
+        Card(
           child: Column(
             children: [
               ListTile(

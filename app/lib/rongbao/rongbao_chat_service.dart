@@ -5,28 +5,83 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum RongbaoMessageRole { user, assistant }
 
+/// Attachment metadata is stored separately from the binary file.
+/// The current client stage only supports local selection and preview; it does
+/// not claim that a file has been uploaded or inspected by the model.
+class RongbaoAttachment {
+  const RongbaoAttachment({
+    required this.id,
+    required this.name,
+    required this.extension,
+    required this.sizeBytes,
+    required this.localPath,
+    this.mimeType,
+  });
+
+  final String id;
+  final String name;
+  final String extension;
+  final int sizeBytes;
+  final String? localPath;
+  final String? mimeType;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'extension': extension,
+        'sizeBytes': sizeBytes,
+        'localPath': localPath,
+        'mimeType': mimeType,
+        'availability': 'local_only',
+      };
+
+  factory RongbaoAttachment.fromJson(Map<String, dynamic> json) {
+    return RongbaoAttachment(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '未命名附件',
+      extension: json['extension'] as String? ?? '',
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      localPath: json['localPath'] as String?,
+      mimeType: json['mimeType'] as String?,
+    );
+  }
+
+  Map<String, Object?> toProviderJson() => {
+        'id': id,
+        'name': name,
+        'extension': extension,
+        'size_bytes': sizeBytes,
+        'mime_type': mimeType,
+        'availability': 'local_only',
+      };
+}
+
 class RongbaoMessage {
   const RongbaoMessage({
     required this.id,
     required this.role,
     required this.content,
     required this.createdAt,
+    this.attachments = const [],
   });
 
   final String id;
   final RongbaoMessageRole role;
   final String content;
   final DateTime createdAt;
+  final List<RongbaoAttachment> attachments;
 
   Map<String, Object?> toJson() => {
         'id': id,
         'role': role.name,
         'content': content,
         'createdAt': createdAt.toIso8601String(),
+        'attachments': attachments.map((item) => item.toJson()).toList(),
       };
 
   factory RongbaoMessage.fromJson(Map<String, dynamic> json) {
     final roleName = json['role'] as String? ?? 'assistant';
+    final rawAttachments = json['attachments'];
     return RongbaoMessage(
       id: json['id'] as String? ?? DateTime.now().microsecondsSinceEpoch.toString(),
       role: roleName == 'user'
@@ -35,12 +90,22 @@ class RongbaoMessage {
       content: json['content'] as String? ?? '',
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
+      attachments: rawAttachments is List
+          ? rawAttachments
+              .whereType<Map>()
+              .map((item) => RongbaoAttachment.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ))
+              .toList()
+          : const [],
     );
   }
 
-  Map<String, String> toProviderJson() => {
+  Map<String, Object?> toProviderJson() => {
         'role': role.name,
         'content': content,
+        if (attachments.isNotEmpty)
+          'attachments': attachments.map((item) => item.toProviderJson()).toList(),
       };
 }
 
@@ -105,6 +170,10 @@ class RongbaoHttpProvider implements RongbaoModelProvider {
       throw const RongbaoProviderUnavailable('模型服务地址配置无效');
     }
 
+    // Attachment metadata is sent as part of the same message as its text.
+    // Binary upload and multimodal inspection require a server endpoint that
+    // has not yet been implemented; local_only attachments must not be treated
+    // as uploaded or understood by the model.
     final endpoint = base.resolve('/v1/rongbao/chat');
     final response = await _client
         .post(
@@ -113,7 +182,9 @@ class RongbaoHttpProvider implements RongbaoModelProvider {
           body: jsonEncode({
             'system_prompt': systemPrompt,
             'messages': history
-                .where((message) => message.content.trim().isNotEmpty)
+                .where((message) =>
+                    message.content.trim().isNotEmpty ||
+                    message.attachments.isNotEmpty)
                 .toList()
                 .take(30)
                 .map((message) => message.toProviderJson())

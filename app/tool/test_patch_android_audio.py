@@ -52,6 +52,8 @@ class PatchAndroidAudioTests(unittest.TestCase):
         self.assertEqual(manifest.count("com.ryanheise.audioservice.AudioService"), 1)
         self.assertEqual(manifest.count("com.ryanheise.audioservice.MediaButtonReceiver"), 1)
         self.assertIn("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK", manifest)
+        self.assertEqual(manifest.count("android.intent.action.TTS_SERVICE"), 1)
+        self.assertIn("<queries>", manifest)
 
     def test_rejects_activity_that_did_not_get_audio_service_base_class(self) -> None:
         root = self.make_project(

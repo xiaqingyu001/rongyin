@@ -19,6 +19,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Open the production tools before clearing the drum pattern.
+    await tester.tap(find.text('制作工具'));
+    await tester.pumpAndSettle();
+
     // Clearing the drum pattern is a visible user edit and should autosave.
     await tester.tap(find.text('清空'));
     await tester.pump();

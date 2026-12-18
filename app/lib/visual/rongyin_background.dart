@@ -108,6 +108,7 @@ class _StarFieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
+    if (lightMode) { _paintGarden(canvas, size); return; }
 
     // A deterministic star field keeps the background stable between frames.
     // Each depth layer responds differently to the accelerometer offset.
@@ -152,6 +153,20 @@ class _StarFieldPainter extends CustomPainter {
     if (meteorEnabled) {
       _paintMeteors(canvas, size, starColor);
     }
+  }
+
+  void _paintGarden(Canvas canvas, Size size) {
+    final sky=Paint()..shader=const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0xFFEAF5FF),Color(0xFFFFF5E6)]).createShader(Offset.zero&size);
+    canvas.drawRect(Offset.zero&size,sky);
+    canvas.drawCircle(Offset(size.width*.82,size.height*.16),size.shortestSide*.075,Paint()..color=const Color(0xFFFFD98A));
+    final hill=Path()..moveTo(0,size.height*.62)..cubicTo(size.width*.22,size.height*.43,size.width*.42,size.height*.68,size.width*.62,size.height*.54)..cubicTo(size.width*.79,size.height*.43,size.width*.91,size.height*.55,size.width,size.height*.48)..lineTo(size.width,size.height)..lineTo(0,size.height)..close();
+    canvas.drawPath(hill,Paint()..color=const Color(0xFFB9DDB6));
+    final front=Path()..moveTo(0,size.height*.76)..cubicTo(size.width*.24,size.height*.60,size.width*.46,size.height*.83,size.width*.68,size.height*.68)..cubicTo(size.width*.82,size.height*.59,size.width*.91,size.height*.70,size.width,size.height*.64)..lineTo(size.width,size.height)..lineTo(0,size.height)..close();
+    canvas.drawPath(front,Paint()..color=const Color(0xFF83BE8B));
+    final trunk=Paint()..color=const Color(0xFF8A684B)..strokeWidth=5..strokeCap=StrokeCap.round;
+    for(final x in [.12,.91]){final base=Offset(size.width*x,size.height*.70);canvas.drawLine(base,base.translate(0,-size.height*.20),trunk);canvas.drawCircle(base.translate(-8,-size.height*.22),size.shortestSide*.06,Paint()..color=const Color(0xFF58A36D));canvas.drawCircle(base.translate(8,-size.height*.23),size.shortestSide*.06,Paint()..color=const Color(0xFF69AD72));canvas.drawCircle(base.translate(0,-size.height*.27),size.shortestSide*.06,Paint()..color=const Color(0xFF4F9A68));}
+    final colors=[const Color(0xFFFFB6C8),const Color(0xFFFFD36E),const Color(0xFFC9B6FF),const Color(0xFFFFF2F0)];
+    for(var i=0;i<22;i++){final x=((i*.173+.035)%1)*size.width;final y=size.height*(.78+(i%4)*.045);final center=Offset(x,y-size.height*(.035+(i%3)*.008));canvas.drawLine(Offset(x,y),center,Paint()..color=const Color(0xFF397D50)..strokeWidth=1.7);for(var j=0;j<5;j++){final angle=j*math.pi*2/5;canvas.drawCircle(center.translate(math.cos(angle)*3.4,math.sin(angle)*3.4),3.2,Paint()..color=colors[i%colors.length]);}canvas.drawCircle(center,2.1,Paint()..color=const Color(0xFFFFD65C));}
   }
 
   void _paintMeteors(Canvas canvas, Size size, Color starColor) {

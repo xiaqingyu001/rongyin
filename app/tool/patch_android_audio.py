@@ -42,10 +42,10 @@ def configure_android_audio(root: Path) -> None:
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
 """
-        queries_match = re.search(r"<queries\\b[^>]*>", text)
+        queries_match = re.search(r"<queries\b[^>]*>", text)
         if queries_match:
             insert_at = queries_match.end()
-            text = text[:insert_at] + "\\n" + tts_query + text[insert_at:]
+            text = text[:insert_at] + "\n" + tts_query + text[insert_at:]
         else:
             queries_block = "    <queries>\\n" + tts_query + "    </queries>\\n"
             text = text.replace("<application", queries_block + "    <application", 1)

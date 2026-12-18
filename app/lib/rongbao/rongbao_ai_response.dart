@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// The app-owned response contract for Rongbao.
 ///
 /// Model output is untrusted input. Only validated fields are exposed to the UI;

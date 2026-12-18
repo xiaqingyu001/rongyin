@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'rongbao_ai_response.dart';
@@ -6,6 +8,8 @@ import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
 import 'rongbao_provider_settings.dart';
 import 'rongbao_provider_settings_page.dart';
+import 'rongbao_tts_service.dart';
+import 'rongbao_voice_settings.dart';
 
 class RongbaoChatPage extends StatefulWidget {
   const RongbaoChatPage({this.onOpenVoiceSettings, super.key});
@@ -20,6 +24,8 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   final _historyStore = RongbaoChatHistory();
   final _memoryStore = RongbaoMemoryStore();
   final _providerSettings = RongbaoProviderSettingsStore();
+  final _voiceSettings = RongbaoVoiceSettings();
+  late final RongbaoTtsService _ttsService;
   RongbaoModelProvider _provider = RongbaoHttpProvider.fromEnvironment();
   bool _usingUserProvider = false;
   bool _providerLoading = true;
@@ -29,11 +35,13 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
   List<RongbaoMessage> _messages = [];
   bool _loading = true;
   bool _sending = false;
+  bool _speaking = false;
   RongbaoEmotion _currentEmotion = RongbaoEmotion.neutral;
 
   @override
   void initState() {
     super.initState();
+    _ttsService = RongbaoTtsService();
     _loadHistory();
     _loadProvider();
   }
@@ -43,6 +51,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     _inputController.dispose();
     _scrollController.dispose();
     _closeProvider();
+    unawaited(_ttsService.dispose());
     super.dispose();
   }
 
@@ -161,6 +170,9 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       });
       await _historyStore.save(_messages);
       _scrollToBottom();
+      if (await _voiceSettings.loadAutoSpeak()) {
+        unawaited(_speakText(response.voiceText));
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -169,6 +181,35 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _speakText(String text) async {
+    if (_speaking || text.trim().isEmpty) return;
+    setState(() => _speaking = true);
+    try {
+      final values = await Future.wait<Object>([
+        _voiceSettings.loadVoiceId(),
+        _voiceSettings.loadRate(),
+      ]);
+      await _ttsService.speak(
+        text: text,
+        profile: RongbaoVoiceProfile.byId(values[0] as String),
+        rate: values[1] as double,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('语音播放失败：$error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _speaking = false);
+    }
+  }
+
+  Future<void> _stopSpeech() async {
+    await _ttsService.stop();
+    if (mounted) setState(() => _speaking = false);
   }
 
   Future<void> _clearHistory() async {
@@ -239,6 +280,11 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                 icon: const Icon(Icons.psychology_outlined),
               ),
               IconButton(
+                tooltip: '停止语音',
+                onPressed: _speaking ? _stopSpeech : null,
+                icon: const Icon(Icons.volume_off_outlined),
+              ),
+              IconButton(
                 tooltip: '选择音色',
                 onPressed: widget.onOpenVoiceSettings,
                 icon: const Icon(Icons.record_voice_over_outlined),
@@ -265,7 +311,13 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                         if (_sending && index == _messages.length) {
                           return const _TypingIndicator();
                         }
-                        return _MessageBubble(message: _messages[index]);
+                        final message = _messages[index];
+                        return _MessageBubble(
+                          message: message,
+                          onSpeak: message.role == RongbaoMessageRole.assistant
+                              ? () => _speakText(message.content)
+                              : null,
+                        );
                       },
                     ),
         ),
@@ -389,9 +441,10 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
+  const _MessageBubble({required this.message, this.onSpeak});
 
   final RongbaoMessage message;
+  final VoidCallback? onSpeak;
 
   @override
   Widget build(BuildContext context) {
@@ -407,12 +460,27 @@ class _MessageBubble extends StatelessWidget {
           color: isUser ? colors.primaryContainer : colors.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(17),
         ),
-        child: SelectableText(
-          message.content,
-          style: TextStyle(
-            color: isUser ? colors.onPrimaryContainer : colors.onSurface,
-            height: 1.45,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(
+              message.content,
+              style: TextStyle(
+                color: isUser ? colors.onPrimaryContainer : colors.onSurface,
+                height: 1.45,
+              ),
+            ),
+            if (onSpeak != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: '朗读这条回复',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onSpeak,
+                  icon: const Icon(Icons.volume_up_outlined, size: 19),
+                ),
+              ),
+          ],
         ),
       ),
     );

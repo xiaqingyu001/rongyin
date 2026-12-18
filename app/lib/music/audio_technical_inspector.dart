@@ -133,6 +133,8 @@ AudioTechnicalInfo _inspectWav(
     album: tags['album'],
     warnings: [
       if (!valid) 'WAV 文件头不完整，部分参数无法确认。',
+      if (dataSize == null) 'WAV 数据区未找到，时长无法确认。',
+      if (byteRate == null || byteRate <= 0) 'WAV 字节率无效，时长无法确认。',
       if (truncatedData) 'WAV 数据区长度与文件实际大小不符，文件可能不完整。',
     ],
   );
@@ -231,7 +233,8 @@ AudioTechnicalInfo? _inspectAac(Uint8List bytes, int totalLength) {
         (bytes[i + 4] << 3) | (bytes[i + 5] >> 5);
     final sampleRate = rates[rateIndex];
     if (frameLength < 7 || i + frameLength > totalLength) continue;
-    final channels = channelConfig == 0 ? null : channelConfig;
+    const channelCounts = <int?>[null, 1, 2, 3, 4, 5, 6, 8];
+    final channels = channelCounts[channelConfig];
     final duration = totalLength * 1024 * 1000 ~/ (frameLength * sampleRate);
     return AudioTechnicalInfo(
       format: 'AAC (ADTS)',
@@ -257,8 +260,15 @@ Map<String, String> _readId3Tags(Uint8List bytes) {
   while (offset + 10 <= end) {
     final id = String.fromCharCodes(bytes.sublist(offset, offset + 4));
     if (id.trim().isEmpty) break;
-    final size = (bytes[offset + 4] << 24) |
-        (bytes[offset + 5] << 16) | (bytes[offset + 6] << 8) | bytes[offset + 7];
+    final size = bytes[3] == 4
+        ? ((bytes[offset + 4] & 0x7f) << 21) |
+            ((bytes[offset + 5] & 0x7f) << 14) |
+            ((bytes[offset + 6] & 0x7f) << 7) |
+            (bytes[offset + 7] & 0x7f)
+        : (bytes[offset + 4] << 24) |
+            (bytes[offset + 5] << 16) |
+            (bytes[offset + 6] << 8) |
+            bytes[offset + 7];
     final body = offset + 10;
     if (size <= 0 || body + size > end) break;
     final key = switch (id) {

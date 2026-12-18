@@ -236,7 +236,12 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     );
     if (confirmed != true) return;
     await _historyStore.clear();
-    if (mounted) setState(() => _messages = []);
+    if (mounted) {
+      setState(() {
+        _messages = [];
+        _voiceTextByMessageId.clear();
+      });
+    }
   }
 
   @override

@@ -304,7 +304,7 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
           fit: StackFit.expand,
           children: [
             Image.asset(
-              'app/assets/branding/Image_1796301832534_707.jpg',
+              'assets/branding/Image_1796301832534_707.jpg',
               fit: BoxFit.cover,
               alignment: Alignment.center,
             ),

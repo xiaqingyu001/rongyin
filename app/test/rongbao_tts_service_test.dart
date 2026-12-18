@@ -7,6 +7,7 @@ class FakeRongbaoSpeechEngine implements RongbaoSpeechEngine {
   double? configuredRate;
   double? configuredPitch;
   String? spokenText;
+  final List<String> spokenTexts = [];
   int stopCount = 0;
   int configureCount = 0;
 
@@ -20,6 +21,7 @@ class FakeRongbaoSpeechEngine implements RongbaoSpeechEngine {
   @override
   Future<void> speak(String text) async {
     spokenText = text;
+    spokenTexts.add(text);
   }
 
   @override
@@ -61,6 +63,17 @@ void main() {
       );
 
       expect(engine.configuredRate, 1.25);
+    });
+
+    test('speaks multiple segments in order with one configuration', () async {
+      await service.speakSegments(
+        segments: ['第一句。', '第二句！'],
+        profile: RongbaoVoiceProfile.byId('male_young'),
+        rate: 1.0,
+      );
+
+      expect(engine.spokenTexts, ['第一句。', '第二句！']);
+      expect(engine.configureCount, 1);
     });
 
     test('does not invoke the engine for empty text', () async {

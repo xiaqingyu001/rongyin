@@ -206,10 +206,16 @@ class RongYinSplashPage extends StatelessWidget {
           tween: Tween(begin: 0.82, end: 1),
           duration: const Duration(milliseconds: 430),
           curve: Curves.easeOutCubic,
-          builder: (context, scale, child) => Opacity(
-            opacity: ((scale - 0.82) / 0.18).clamp(0, 1),
-            child: Transform.scale(scale: scale, child: child),
-          ),
+          builder: (context, scale, child) {
+            final progress = ((scale - 0.82) / 0.18).clamp(0.0, 1.0);
+            return Opacity(
+              opacity: progress,
+              child: Transform.rotate(
+                angle: (1 - progress) * -0.10,
+                child: Transform.scale(scale: scale, child: child),
+              ),
+            );
+          },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

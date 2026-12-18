@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongbao_chat_page.dart';
 import 'rongbao_voice_settings.dart';
@@ -63,7 +64,7 @@ class _RongbaoVoiceSettingsPageState
 
   @override
   void dispose() {
-    _tts.dispose();
+    unawaited(_tts.dispose());
     super.dispose();
   }
 

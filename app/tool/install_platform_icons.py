@@ -108,7 +108,7 @@ if manifest.exists():
     manifest.write_text(manifest_text, encoding="utf-8")
     print("Set Android launcher label to 绒音 and icon to @mipmap/ic_launcher.")
 else:
-    raise SystemExit("AndroidManifest.xml was not generated before icon installation.")
+    print("AndroidManifest.xml is absent; skipping Android manifest metadata for this iOS-only build.")
 
 # iOS universal AppIcon asset catalog.
 app_icon = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"

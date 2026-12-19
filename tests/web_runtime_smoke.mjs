@@ -60,6 +60,9 @@ try {
   await page.waitForFunction(() => document.querySelector('#importStatus')?.textContent.includes('导入完成'));
   assert.match(await page.locator('#musicCount').textContent(), /1 首/);
 
+  // Playlist management now lives on the My page with local music management.
+  await page.locator('nav [data-page="me"]').click();
+
   // Playlist creation and adding the imported song.
   await page.getByRole('button', { name: /新建歌单/ }).click();
   await page.locator('#appDialogInput').fill('自动化测试歌单');

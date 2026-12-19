@@ -211,12 +211,10 @@ void main() {
     await tester.tap(find.text('可打开的歌单'));
     await tester.pumpAndSettle();
 
-    expect(find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.text('可打开的歌单'),
-    ), findsOneWidget);
+    expect(find.byType(Scaffold), findsNWidgets(2));
+    expect(find.text('可打开的歌单'), findsOneWidget);
     expect(find.text('歌单里的歌曲'), findsOneWidget);
-    expect(find.text('关闭'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
 
@@ -232,8 +230,9 @@ void main() {
     await tester.tap(find.text('空歌单'));
     await tester.pumpAndSettle();
 
+    expect(find.text('空歌单'), findsOneWidget);
     expect(find.text('这个歌单还没有歌曲。'), findsOneWidget);
-    expect(find.text('关闭'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   testWidgets('malformed playlist entries are skipped without breaking valid playlists',

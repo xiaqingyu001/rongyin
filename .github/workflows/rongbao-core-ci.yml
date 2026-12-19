@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/android-beta
+      - feature/music-link-sync
       - main
     paths:
       - 'app/**'
@@ -30,6 +31,14 @@ jobs:
         with:
           node-version: 22
       - run: node --test backend/auth.test.mjs backend/rongbao-chat.test.mjs
+
+  android-tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Android manifest patcher
+        working-directory: app/tool
+        run: python3 -m unittest discover -s . -p 'test_*.py'
 
   flutter:
     runs-on: ubuntu-latest

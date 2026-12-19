@@ -1,51 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'music_file_store.dart';
-import 'music_playlist_events.dart';
-import 'music_submission_page.dart';
 import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
-
-class MusicTrack {
-  const MusicTrack({
-    required this.id,
-    required this.name,
-    required this.location,
-    required this.size,
-    required this.importedAt,
-  });
-
-  final String id;
-  final String name;
-  final String location;
-  final int size;
-  final int importedAt;
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'location': location,
-        'size': size,
-        'importedAt': importedAt,
-      };
-
-  factory MusicTrack.fromJson(Map<String, dynamic> json) => MusicTrack(
-        id: json['id'] as String,
-        name: json['name'] as String? ?? '未命名音频',
-        location: json['location'] as String,
-        size: (json['size'] as num?)?.toInt() ?? 0,
-        importedAt: (json['importedAt'] as num?)?.toInt() ?? 0,
-      );
-}
+import 'audio_info_presentation.dart';
+import 'audio_technical_inspector.dart';
+import 'music_file_store.dart';
+import 'music_link_hub_page.dart';
+import 'music_playlist_events.dart';
+import 'music_submission_page.dart';
+import 'music_track.dart';
 
 class MusicHomePage extends StatefulWidget {
   const MusicHomePage({this.settings, this.onRequestCommunity, super.key});
@@ -281,12 +253,20 @@ class _MusicHomePageState extends State<MusicHomePage> {
             sourcePath: file.path,
             bytes: file.bytes,
           );
+          Map<String, dynamic>? audioInfo;
+          try {
+            final audioSample = await readAudioFileSample(location);
+            audioInfo = inspectAudioSample(audioSample).toJson();
+          } catch (inspectionError) {
+            debugPrint('Audio metadata inspection skipped for ${file.name}: $inspectionError');
+          }
           final track = MusicTrack(
             id: id,
             name: file.name,
             location: location,
             size: file.size,
             importedAt: DateTime.now().millisecondsSinceEpoch,
+            audioInfo: audioInfo,
           );
           _tracks.add(track);
           importedTracks.add(track);
@@ -657,6 +637,12 @@ class _MusicHomePageState extends State<MusicHomePage> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
+  void _showAudioInfo(MusicTrack track) {
+    _showMusicDialog<void>(
+      builder: (context) => buildAudioInfoDialog(context, track.audioInfo),
+    );
+  }
+
   @override
   void dispose() {
     MusicPlaylistEvents.revision.removeListener(_refreshPlaylistsFromStorage);
@@ -718,7 +704,21 @@ class _MusicHomePageState extends State<MusicHomePage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: _buildMusicSearch(),
+          child: Row(
+            children: [
+              Expanded(child: _buildMusicSearch()),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                tooltip: '跨平台音乐中心',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MusicLinkHubPage(),
+                  ),
+                ),
+                icon: const Icon(Icons.sync_alt_rounded),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         _buildHomeTabs(),
@@ -973,17 +973,19 @@ class _MusicHomePageState extends State<MusicHomePage> {
     contentPadding: EdgeInsets.zero,
     leading: Container(width: 43, height: 43, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(11)), child: Icon(_playingId == track.id ? Icons.equalizer_rounded : Icons.music_note_rounded, color: Theme.of(context).colorScheme.primary)),
     title: Text(track.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-    subtitle: Text(_playingId == track.id ? '正在播放' : _formatSize(track.size), style: const TextStyle(fontSize: 11)),
+    subtitle: Text(_playingId == track.id ? '正在播放' : audioInfoSummary(track.audioInfo, track.size), style: const TextStyle(fontSize: 11)),
     onTap: () => _play(track),
     trailing: PopupMenuButton<String>(onSelected: (value) {
       if (value == 'play') _play(track);
       if (value == 'favorite') _toggleFavorite(track);
       if (value == 'playlist') _addToPlaylist(track);
+      if (value == 'audioInfo') _showAudioInfo(track);
       if (value == 'delete') _deleteTrack(track);
     }, itemBuilder: (context) => [
       const PopupMenuItem(value: 'play', child: Text('播放')),
       PopupMenuItem(value: 'favorite', child: Text(_favorites.contains(track.id) ? '取消收藏' : '收藏')),
       const PopupMenuItem(value: 'playlist', child: Text('添加到歌单')),
+      const PopupMenuItem(value: 'audioInfo', child: Text('查看音频信息')),
       const PopupMenuItem(value: 'delete', child: Text('删除本地副本')),
     ]),
   );

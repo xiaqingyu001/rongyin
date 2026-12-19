@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'audio_file_sample.dart';
+
 String _validatedStorageId(String id) {
   if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id)) {
     throw ArgumentError.value(id, 'id', 'Invalid music storage identifier');
@@ -11,7 +13,7 @@ String _validatedStorageId(String id) {
 }
 
 String _safeExtension(String name) {
-  final leafName = name.replaceAll('\\\\', '/').split('/').last;
+  final leafName = name.split(RegExp(r'[/\\\\]')).last;
   final extension = leafName.contains('.') ? leafName.split('.').last.toLowerCase() : '';
   return RegExp(r'^[a-z0-9]{1,10}$').hasMatch(extension)
       ? '.$extension'
@@ -58,5 +60,21 @@ Future<void> removeAudioFile(String id, String location) async {
         entity.path.split(Platform.pathSeparator).last.startsWith(prefix)) {
       await entity.delete();
     }
+  }
+}
+
+Future<AudioFileSample> readAudioFileSample(String location) async {
+  final file = File(location);
+  final totalLength = await file.length();
+  const maxHeaderBytes = 1024 * 1024;
+  final handle = await file.open();
+  try {
+    final bytes = await handle.read(totalLength < maxHeaderBytes ? totalLength : maxHeaderBytes);
+    return AudioFileSample(
+      headerBytes: Uint8List.fromList(bytes),
+      totalLength: totalLength,
+    );
+  } finally {
+    await handle.close();
   }
 }

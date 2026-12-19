@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure and verify Android components required by just_audio_background."""
+"""Configure and verify Android audio playback and native TTS visibility."""
 
 from pathlib import Path
 import re
@@ -37,6 +37,19 @@ def configure_android_audio(root: Path) -> None:
     activity.write_text(activity_text, encoding="utf-8")
 
     text = manifest.read_text(encoding="utf-8")
+    if "android.intent.action.TTS_SERVICE" not in text:
+        tts_query = """        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+"""
+        queries_match = re.search(r"<queries\b[^>]*>", text)
+        if queries_match:
+            insert_at = queries_match.end()
+            text = text[:insert_at] + "\n" + tts_query + text[insert_at:]
+        else:
+            queries_block = "    <queries>\n" + tts_query + "    </queries>\n"
+            text = text.replace("<application", queries_block + "    <application", 1)
+
     if "xmlns:tools=" not in text:
         text = text.replace(
             'xmlns:android="http://schemas.android.com/apk/res/android"',
@@ -89,8 +102,10 @@ def configure_android_audio(root: Path) -> None:
         raise SystemExit("AudioService registration verification failed")
     if "com.ryanheise.audioservice.MediaButtonReceiver" not in verified:
         raise SystemExit("MediaButtonReceiver registration verification failed")
+    if "android.intent.action.TTS_SERVICE" not in verified:
+        raise SystemExit("Android text-to-speech service query verification failed")
 
 
 if __name__ == "__main__":
     configure_android_audio(Path(__file__).resolve().parents[1])
-    print("Verified MainActivity inheritance, AudioService, media receiver and permissions.")
+    print("Verified audio service, media receiver, permissions and TTS service visibility.")

@@ -1,77 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rongbao_chat_page.dart';
-
-enum RongbaoVoiceGender { male, female }
-
-class RongbaoVoiceProfile {
-  const RongbaoVoiceProfile({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.gender,
-    required this.style,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final RongbaoVoiceGender gender;
-  final String style;
-
-  static const all = <RongbaoVoiceProfile>[
-    RongbaoVoiceProfile(id: 'male_young', name: '青年音', description: '清爽、自然，适合日常交流', gender: RongbaoVoiceGender.male, style: '男声'),
-    RongbaoVoiceProfile(id: 'male少年', name: '少年音', description: '明亮、有朝气，表达更轻快', gender: RongbaoVoiceGender.male, style: '男声'),
-    RongbaoVoiceProfile(id: 'male_shota', name: '小正太音', description: '活泼、可爱，带一点稚气', gender: RongbaoVoiceGender.male, style: '男声'),
-    RongbaoVoiceProfile(id: 'male_gentle', name: '温柔男声', description: '舒缓、亲切，语气更柔和', gender: RongbaoVoiceGender.male, style: '男声'),
-    RongbaoVoiceProfile(id: 'female_loli', name: '萝莉音', description: '轻快、可爱，声音表现更灵动', gender: RongbaoVoiceGender.female, style: '女声'),
-    RongbaoVoiceProfile(id: 'female_girl', name: '少女音', description: '清甜、活泼，适合轻松聊天', gender: RongbaoVoiceGender.female, style: '女声'),
-    RongbaoVoiceProfile(id: 'female_mature', name: '御姐音', description: '成熟、干练，表达清晰', gender: RongbaoVoiceGender.female, style: '女声'),
-    RongbaoVoiceProfile(id: 'female_gentle', name: '温柔女声', description: '柔和、亲切，语速从容', gender: RongbaoVoiceGender.female, style: '女声'),
-  ];
-
-  static RongbaoVoiceProfile byId(String? id) => all.firstWhere(
-        (voice) => voice.id == id,
-        orElse: () => all.first,
-      );
-}
-
-class RongbaoVoiceSettings {
-  static const _voiceKey = 'rongbao.voice.profile';
-  static const _rateKey = 'rongbao.voice.rate';
-  static const _autoSpeakKey = 'rongbao.voice.auto_speak';
-
-  Future<String> loadVoiceId() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_voiceKey) ?? 'male_young';
-  }
-
-  Future<double> loadRate() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getDouble(_rateKey) ?? 1.0;
-  }
-
-  Future<bool> loadAutoSpeak() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_autoSpeakKey) ?? false;
-  }
-
-  Future<void> saveVoiceId(String id) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_voiceKey, id);
-  }
-
-  Future<void> saveRate(double rate) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_rateKey, rate);
-  }
-
-  Future<void> saveAutoSpeak(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_autoSpeakKey, enabled);
-  }
-}
+import 'rongbao_tts_service.dart';
+import 'rongbao_voice_settings.dart';
 
 class RongbaoPage extends StatelessWidget {
   const RongbaoPage({super.key});
@@ -105,6 +38,8 @@ class _RongbaoVoiceSettingsPageState
   double _rate = 1;
   bool _autoSpeak = false;
   bool _loading = true;
+  bool _previewing = false;
+  final _tts = RongbaoTtsService();
 
   @override
   void initState() {
@@ -125,6 +60,36 @@ class _RongbaoVoiceSettingsPageState
       _autoSpeak = values[2] as bool;
       _loading = false;
     });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_tts.dispose());
+    super.dispose();
+  }
+
+  Future<void> _previewVoice() async {
+    if (_previewing) {
+      await _tts.stop();
+      if (mounted) setState(() => _previewing = false);
+      return;
+    }
+    setState(() => _previewing = true);
+    try {
+      await _tts.speak(
+        text: '你好，我是绒宝。很高兴认识你，今天也一起加油吧。',
+        profile: RongbaoVoiceProfile.byId(_voiceId),
+        rate: _rate,
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('语音试听失败：$error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
   }
 
   Future<void> _selectVoice(RongbaoVoiceProfile voice) async {
@@ -155,7 +120,7 @@ class _RongbaoVoiceSettingsPageState
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '语音系统目前暂未接入。这里暂时保留你的声线偏好，但试听和自动朗读尚不可用。',
+                    '使用设备当前安装的中文语音引擎进行朗读。不同手机提供的声音不同，音色名称是风格偏好，不保证能生成完全一致的真人声线。',
                   ),
                 ),
               ],
@@ -164,6 +129,11 @@ class _RongbaoVoiceSettingsPageState
         ),
         _voiceGroup('男声', RongbaoVoiceGender.male),
         _voiceGroup('女声', RongbaoVoiceGender.female),
+        FilledButton.icon(
+          onPressed: _previewVoice,
+          icon: Icon(_previewing ? Icons.stop : Icons.play_arrow),
+          label: Text(_previewing ? '停止试听' : '试听当前音色'),
+        ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -184,7 +154,7 @@ class _RongbaoVoiceSettingsPageState
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('自动朗读回复'),
-                  subtitle: const Text('语音功能开放后生效'),
+                  subtitle: const Text('收到绒宝回复后自动使用设备语音引擎朗读'),
                   value: _autoSpeak,
                   onChanged: (value) async {
                     setState(() => _autoSpeak = value);

@@ -133,19 +133,51 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _loadLibrary() async {
+    final warnings = <String>[];
     try {
       final prefs = await SharedPreferences.getInstance();
+
       final rawTracks = prefs.getString(_tracksKey);
       if (rawTracks != null) {
-        final decoded = jsonDecode(rawTracks) as List<dynamic>;
-        _tracks
-          ..clear()
-          ..addAll(decoded.map((item) =>
-              MusicTrack.fromJson(Map<String, dynamic>.from(item as Map))));
+        try {
+          final decoded = jsonDecode(rawTracks);
+          if (decoded is List) {
+            final validTracks = <MusicTrack>[];
+            for (final item in decoded) {
+              if (item is! Map) continue;
+              try {
+                final track =
+                    MusicTrack.fromJson(Map<String, dynamic>.from(item));
+                if (track.id.trim().isNotEmpty &&
+                    track.location.trim().isNotEmpty) {
+                  validTracks.add(track);
+                }
+              } catch (_) {
+                // Skip one malformed entry without losing the rest of the library.
+              }
+            }
+            _tracks
+              ..clear()
+              ..addAll(validTracks);
+            if (validTracks.length != decoded.length) {
+              warnings.add('部分异常歌曲记录已跳过');
+            }
+          } else {
+            warnings.add('音乐数据格式异常');
+          }
+        } catch (_) {
+          warnings.add('音乐数据损坏');
+        }
       }
-      _favorites
-        ..clear()
-        ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
+
+      try {
+        _favorites
+          ..clear()
+          ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
+      } catch (_) {
+        warnings.add('收藏数据无法读取');
+      }
+
       final rawPlaylists = prefs.getString(_playlistsKey);
       if (rawPlaylists != null) {
         try {
@@ -157,19 +189,26 @@ class _MusicHomePageState extends State<MusicHomePage> {
                   .map(_sanitizePlaylist)
                   .whereType<Map<String, dynamic>>());
           } else {
-            _error = '歌单数据格式异常，已跳过无法读取的内容。';
+            warnings.add('歌单数据格式异常');
           }
-        } catch (error) {
-          _playlists.clear();
-          _error = '歌单数据损坏，已保留其他音乐库数据：$error';
+        } catch (_) {
+          warnings.add('歌单数据损坏');
         }
       }
-      final rawHistory = prefs.getStringList(_historyKey) ?? const [];
-      _history
-        ..clear()
-        ..addAll(rawHistory);
+
+      try {
+        _history
+          ..clear()
+          ..addAll(prefs.getStringList(_historyKey) ?? const []);
+      } catch (_) {
+        warnings.add('播放记录无法读取');
+      }
     } catch (error) {
-      _error = '本地音乐库读取失败：$error';
+      warnings.add('本地音乐库读取失败：$error');
+    }
+
+    if (warnings.isNotEmpty) {
+      _error = '${warnings.join('；')}。其他可读取的数据已正常保留。';
     }
     if (mounted) setState(() => _loaded = true);
   }

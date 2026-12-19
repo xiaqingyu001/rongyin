@@ -200,28 +200,53 @@ class _MusicHomePageState extends State<MusicHomePage> {
     };
   }
 
-  Future<void> _saveLibrary() async {
-    final prefs = await SharedPreferences.getInstance();
-    final results = await Future.wait([
-      prefs.setString(
-        _tracksKey,
-        jsonEncode(_tracks.map((track) => track.toJson()).toList()),
-      ),
-      prefs.setStringList(_favoritesKey, _favorites.toList()),
-      prefs.setString(_playlistsKey, jsonEncode(_playlists)),
-      prefs.setStringList(_historyKey, _history.take(100).toList()),
-    ]);
-    if (results.any((saved) => !saved)) {
-      throw StateError('SharedPreferences rejected music library persistence');
+  Future<void> _persistenceQueue = Future<void>.value();
+
+  Future<void> _enqueuePersistence(Future<void> Function() operation) async {
+    final previous = _persistenceQueue;
+    final turn = Completer<void>();
+    _persistenceQueue = turn.future;
+    try {
+      await previous;
+      await operation();
+    } finally {
+      // Complete successfully even when this write fails, so later writes
+      // are not permanently blocked by an earlier persistence error.
+      turn.complete();
     }
   }
 
+  Future<void> _saveLibrary() async {
+    // Capture one consistent in-memory snapshot before waiting in the queue.
+    final tracksJson =
+        jsonEncode(_tracks.map((track) => track.toJson()).toList());
+    final favorites = _favorites.toList();
+    final playlistsJson = jsonEncode(_playlists);
+    final history = _history.take(100).toList();
+
+    await _enqueuePersistence(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final results = await Future.wait([
+        prefs.setString(_tracksKey, tracksJson),
+        prefs.setStringList(_favoritesKey, favorites),
+        prefs.setString(_playlistsKey, playlistsJson),
+        prefs.setStringList(_historyKey, history),
+      ]);
+      if (results.any((saved) => !saved)) {
+        throw StateError('SharedPreferences rejected music library persistence');
+      }
+    });
+  }
+
   Future<void> _savePlaylists(List<Map<String, dynamic>> playlists) async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(_playlistsKey, jsonEncode(playlists));
-    if (!saved) {
-      throw StateError('SharedPreferences rejected playlist persistence');
-    }
+    final playlistsJson = jsonEncode(playlists);
+    await _enqueuePersistence(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(_playlistsKey, playlistsJson);
+      if (!saved) {
+        throw StateError('SharedPreferences rejected playlist persistence');
+      }
+    });
     MusicPlaylistEvents.notifyChanged();
   }
 

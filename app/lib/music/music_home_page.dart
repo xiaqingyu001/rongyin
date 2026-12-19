@@ -514,8 +514,14 @@ class _MusicHomePageState extends State<MusicHomePage> {
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 120), () {
-      if (mounted) setState(() => _query = value);
+      if (mounted) setState(() => _query = value.trim());
     });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _query = '');
   }
 
   void _showPlaylistMessage(String message) {
@@ -820,12 +826,37 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Widget _buildMusicSearch() => TextField(
     controller: _searchController,
     onChanged: _onSearchChanged,
+    textInputAction: TextInputAction.search,
     decoration: InputDecoration(
-      hintText: '搜索歌曲、歌手、专辑',
+      hintText: '搜索本地歌曲名称',
       prefixIcon: const Icon(Icons.search_rounded),
-      suffixIcon: IconButton(tooltip: '导入本地音乐', onPressed: _importing ? null : _importMusic, icon: _importing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_circle_outline)),
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_query.isNotEmpty || _searchController.text.isNotEmpty)
+            IconButton(
+              tooltip: '清除搜索',
+              onPressed: _clearSearch,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          IconButton(
+            tooltip: '导入本地音乐',
+            onPressed: _importing ? null : _importMusic,
+            icon: _importing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
       filled: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
+      ),
     ),
   );
 

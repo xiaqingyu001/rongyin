@@ -321,4 +321,36 @@ void main() {
     expect(find.text('音乐数据损坏；其他可读取的数据已正常保留。'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
+  testWidgets('invalid favorites and history values do not block tracks and playlists',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'track-safe',
+          'name': '仍可读取的歌曲',
+          'location': '/music/safe.mp3',
+          'size': 512,
+          'importedAt': 1,
+        },
+      ]),
+      'rongyin.music.favorites.v1': 42,
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'playlist-safe', 'name': '仍可读取的歌单', 'trackIds': ['track-safe']},
+      ]),
+      'rongyin.music.history.v1': {'invalid': true},
+    });
+    await openMusicPage(tester);
+
+    await scrollUntilVisible(tester, find.text('仍可读取的歌曲'));
+    expect(find.text('仍可读取的歌曲'), findsOneWidget);
+    expect(find.text('仍可读取的歌单'), findsOneWidget);
+    expect(find.textContaining('收藏数据无法读取'), findsOneWidget);
+    expect(find.textContaining('播放记录无法读取'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.get('rongyin.music.favorites.v1'), 42);
+    expect(prefs.get('rongyin.music.history.v1'), {'invalid': true});
+  });
+
 }

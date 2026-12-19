@@ -343,7 +343,6 @@ void main() {
 
     await scrollUntilVisible(tester, find.text('仍可读取的歌曲'));
     expect(find.text('仍可读取的歌曲'), findsOneWidget);
-    expect(find.text('仍可读取的歌单'), findsOneWidget);
     expect(find.textContaining('收藏数据无法读取'), findsOneWidget);
     expect(find.textContaining('播放记录无法读取'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);

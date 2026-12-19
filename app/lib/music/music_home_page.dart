@@ -392,13 +392,13 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _playNext() async {
-    if (_tracks.isEmpty) return;
+    if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
     await _play(_tracks[(index + 1) % _tracks.length]);
   }
 
   Future<void> _playPrevious() async {
-    if (_tracks.isEmpty) return;
+    if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
     await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
   }
@@ -998,9 +998,9 @@ class _MusicHomePageState extends State<MusicHomePage> {
         Text(current?.name ?? '选择一首音乐开始播放', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         Text(current == null ? '绒音音乐播放器' : '本地音乐 · ${_formatSize(current.size)}', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       ])),
-      IconButton(onPressed: _playPrevious, icon: const Icon(Icons.skip_previous_rounded)),
+      IconButton(onPressed: _playingId == null ? null : _playPrevious, icon: const Icon(Icons.skip_previous_rounded)),
       StreamBuilder<PlayerState>(stream: _player.playerStateStream, builder: (context, snapshot) => IconButton.filledTonal(onPressed: _togglePlayback, icon: Icon((snapshot.data?.playing ?? false) ? Icons.pause_rounded : Icons.play_arrow_rounded))),
-      IconButton(onPressed: _playNext, icon: const Icon(Icons.skip_next_rounded)),
+      IconButton(onPressed: _playingId == null ? null : _playNext, icon: const Icon(Icons.skip_next_rounded)),
     ]))));
   }
 

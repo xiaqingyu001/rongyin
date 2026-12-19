@@ -1,0 +1,54 @@
+name: 功能建议
+description: 提出功能、体验或设计改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题
+      description: 描述当前遇到的困难或使用场景。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 你希望绒音如何改进？
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 是否考虑过其他实现方式？可选。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - 音乐播放与发现
+        - 音乐创作工作站
+        - 社区
+        - 账号与个人中心
+        - 绒宝 AI
+        - 数据保护与备份
+        - Android
+        - iOS
+        - Web
+        - 后端与基础设施
+        - 文档与开发体验
+        - 其他
+  - type: textarea
+    id: context
+    attributes:
+      label: 参考资料或补充说明
+      description: 如有，请提供链接或示意；请勿上传未经授权的素材或私人资料。
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交确认
+      options:
+        - label: 我已搜索现有 Issue 和讨论，尽量避免重复建议。
+          required: true

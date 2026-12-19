@@ -79,6 +79,8 @@
 
 - [共同创作、开源与社区贡献原则](docs/OPEN_SOURCE_AND_COLLABORATION.md)
 - [贡献指南](CONTRIBUTING.md)
+- [分支与 Pull Request 管理规范](docs/BRANCH_AND_PR_POLICY.md)
+- [安全问题报告政策](SECURITY.md)
 
 绒音的构想与开发过程中可以有人类与 AI 协作参与；具体参与范围会如实说明，项目方向、最终审核和发布决定由人类项目负责人负责。
 

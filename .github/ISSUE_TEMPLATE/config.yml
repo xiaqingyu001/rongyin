@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 贡献与协作指南
+    url: https://github.com/xiaqingyu001/rongyin/blob/main/CONTRIBUTING.md
+    about: 提交代码或参与项目之前，请先阅读贡献指南。
+  - name: 开源与社区贡献原则
+    url: https://github.com/xiaqingyu001/rongyin/blob/main/docs/OPEN_SOURCE_AND_COLLABORATION.md
+    about: 了解署名、授权、社区作品与协作方式。

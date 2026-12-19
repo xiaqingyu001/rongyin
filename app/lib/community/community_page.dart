@@ -58,9 +58,16 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   List<_CommunityPost> get _visiblePosts {
-    final posts = [..._posts];
-    posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (_selectedTab == 1) return [];
+
+    final posts = [..._posts];
+    posts.sort((a, b) {
+      if (_selectedTab == 0) {
+        final byLikes = b.likes.compareTo(a.likes);
+        if (byLikes != 0) return byLikes;
+      }
+      return b.createdAt.compareTo(a.createdAt);
+    });
     return posts;
   }
 
@@ -290,7 +297,6 @@ class _CommunityPageState extends State<CommunityPage> {
             label: const Text('发布帖子'),
           ),
         ),
-        const SizedBox(height: 12),
         const SizedBox(height: 12),
         Card(
           color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.48),

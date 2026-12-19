@@ -104,8 +104,12 @@ class _MusicHomePageState extends State<MusicHomePage> {
     MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
-        _playNext();
+      if (state.processingState == ProcessingState.completed) {
+        if (_tracks.length > 1) {
+          unawaited(_playNext());
+        } else if (mounted) {
+          setState(() => _playingId = null);
+        }
       }
       if (mounted) setState(() {});
     });
@@ -469,12 +473,14 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Future<void> _playNext() async {
     if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
+    if (index < 0) return;
     await _play(_tracks[(index + 1) % _tracks.length]);
   }
 
   Future<void> _playPrevious() async {
     if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
+    if (index < 0) return;
     await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
   }
 

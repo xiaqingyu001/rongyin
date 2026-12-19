@@ -526,7 +526,11 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (confirmed != true || !mounted) return;
 
     if (_playingId == track.id) {
+      // Invalidate an in-flight play request before waiting for the playback
+      // queue, so a late source load cannot restart the track being deleted.
+      ++_playRequestId;
       try {
+        await _playQueue;
         await _player.stop();
       } catch (error) {
         if (mounted) setState(() => _error = '停止播放失败，歌曲未删除：$error');

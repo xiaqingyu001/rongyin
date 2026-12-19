@@ -364,7 +364,25 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
   }
 
-  Future<void> _play(MusicTrack track) async {
+  int _playRequestId = 0;
+  Future<void> _playQueue = Future<void>.value();
+
+  Future<void> _play(MusicTrack track) {
+    final requestId = ++_playRequestId;
+    final operation = _playQueue.then((_) => _performPlay(track, requestId));
+    // Keep the queue usable after a failed request while returning the
+    // original operation to its caller for normal error handling.
+    _playQueue = operation.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Queued playback request failed: $error');
+      },
+    );
+    return operation;
+  }
+
+  Future<void> _performPlay(MusicTrack track, int requestId) async {
+    if (requestId != _playRequestId) return;
     if (mounted) {
       setState(() {
         _error = null;
@@ -372,43 +390,61 @@ class _MusicHomePageState extends State<MusicHomePage> {
       });
     }
     try {
-      if (kIsWeb) {
-        await _player.setAudioSource(AudioSource.uri(
-          Uri.parse(track.location),
-          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
-        ));
-      } else {
-        await _player.setAudioSource(AudioSource.file(
-          track.location,
-          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
-        ));
-      }
+      final source = kIsWeb
+          ? AudioSource.uri(
+              Uri.parse(track.location),
+              tag: MediaItem(
+                id: track.id,
+                title: track.name,
+                album: '绒音本地音乐',
+              ),
+            )
+          : AudioSource.file(
+              track.location,
+              tag: MediaItem(
+                id: track.id,
+                title: track.name,
+                album: '绒音本地音乐',
+              ),
+            );
+      await _player.setAudioSource(source);
+
+      // A newer tap may have arrived while the source was loading.
+      // Do not start the now-obsolete track.
+      if (requestId != _playRequestId) return;
       await _player.play();
-    } catch (error) {
-      try {
+      if (requestId != _playRequestId) {
         await _player.stop();
-      } catch (_) {
-        // Keep the original playback error as the user-facing failure.
+        return;
       }
-      if (mounted) {
-        setState(() {
-          _playingId = null;
-          _error = '播放失败：$error';
-        });
+    } catch (error) {
+      if (requestId == _playRequestId) {
+        try {
+          await _player.stop();
+        } catch (_) {
+          // Keep the original playback error as the user-facing failure.
+        }
+        if (mounted) {
+          setState(() {
+            _playingId = null;
+            _error = '播放失败：$error';
+          });
+        }
       }
       return;
     }
 
+    if (requestId != _playRequestId) return;
     _history.remove(track.id);
     _history.insert(0, track.id);
     try {
       await _saveLibrary();
     } catch (error) {
-      if (mounted) {
+      if (mounted && requestId == _playRequestId) {
         setState(() => _error = '歌曲已开始播放，但播放记录保存失败：$error');
       }
     }
-    if (mounted) setState(() {});
+    if (mounted && requestId == _playRequestId) setState(() {});
   }
 
   Future<void> _togglePlayback() async {

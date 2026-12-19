@@ -350,6 +350,9 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.get('rongyin.music.favorites.v1'), 42);
     expect(prefs.get('rongyin.music.history.v1'), {'invalid': true});
+    final savedPlaylists = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(savedPlaylists.single['id'], 'playlist-safe');
   });
 
 }

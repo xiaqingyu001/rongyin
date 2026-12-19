@@ -28,11 +28,17 @@ Future<String> saveAudioFile({
   };
   final uri = 'data:$mime;base64,${base64Encode(bytes)}';
   final prefs = await SharedPreferences.getInstance();
-  await prefs.setString('music_blob_$id', uri);
+  final saved = await prefs.setString('music_blob_$id', uri);
+  if (!saved) {
+    throw StateError('浏览器未能保存音频数据，请检查可用存储空间后重试。');
+  }
   return uri;
 }
 
 Future<void> removeAudioFile(String id, String location) async {
   final prefs = await SharedPreferences.getInstance();
-  await prefs.remove('music_blob_$id');
+  final removed = await prefs.remove('music_blob_$id');
+  if (!removed) {
+    throw StateError('浏览器未能清理音频数据。');
+  }
 }

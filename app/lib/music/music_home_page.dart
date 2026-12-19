@@ -369,11 +369,20 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   int _playRequestId = 0;
+  String? _requestedTrackId;
   Future<void> _playQueue = Future<void>.value();
 
   Future<void> _play(MusicTrack track) {
     final requestId = ++_playRequestId;
-    final operation = _playQueue.then((_) => _performPlay(track, requestId));
+    _requestedTrackId = track.id;
+    final operation = _playQueue.then((_) async {
+      try {
+        await _performPlay(track, requestId);
+      } finally {
+        // An older queued request must never clear a newer request's target.
+        if (requestId == _playRequestId) _requestedTrackId = null;
+      }
+    });
     // Keep the queue usable after a failed request while returning the
     // original operation to its caller for normal error handling.
     _playQueue = operation.then<void>(
@@ -525,18 +534,22 @@ class _MusicHomePageState extends State<MusicHomePage> {
     );
     if (confirmed != true || !mounted) return;
 
-    if (_playingId == track.id) {
-      // Invalidate an in-flight play request before waiting for the playback
-      // queue, so a late source load cannot restart the track being deleted.
+    final isPlayingTrack = _playingId == track.id;
+    final isRequestedTrack = _requestedTrackId == track.id;
+    if (isPlayingTrack || isRequestedTrack) {
+      // Invalidate both an active load and a queued request before waiting.
+      // Only stop the player when the deleted track is the active track;
+      // deleting a queued next track must not interrupt the current song.
       ++_playRequestId;
+      _requestedTrackId = null;
       try {
         await _playQueue;
-        await _player.stop();
+        if (isPlayingTrack) await _player.stop();
       } catch (error) {
         if (mounted) setState(() => _error = '停止播放失败，歌曲未删除：$error');
         return;
       }
-      _playingId = null;
+      if (isPlayingTrack) _playingId = null;
     }
 
     final previousTracks = List<MusicTrack>.from(_tracks);

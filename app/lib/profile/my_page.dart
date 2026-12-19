@@ -139,37 +139,18 @@ class _MyPageState extends State<MyPage> {
     await _save(updated);
   }
 
-  Future<void> _openPlaylist(Map<String, dynamic> playlist) async {
+  void _openPlaylist(Map<String, dynamic> playlist) {
     final ids = playlist['trackIds'] as List<String>? ?? const <String>[];
     final tracks = ids
         .map((id) => _tracks[id])
         .whereType<Map<String, dynamic>>()
         .toList(growable: false);
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(playlist['name'] as String),
-        content: tracks.isEmpty
-            ? const Text('这个歌单还没有歌曲。')
-            : SizedBox(
-                width: 360,
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final track in tracks)
-                      ListTile(
-                        leading: const Icon(Icons.music_note_outlined),
-                        title: Text(track['name'] as String? ?? '未命名歌曲'),
-                      ),
-                  ],
-                ),
-              ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('关闭'),
-          ),
-        ],
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _MyPlaylistDetailPage(
+          name: playlist['name'] as String? ?? '未命名歌单',
+          tracks: tracks,
+        ),
       ),
     );
   }
@@ -356,6 +337,36 @@ class _MyPageState extends State<MyPage> {
 }
 
 
+
+class _MyPlaylistDetailPage extends StatelessWidget {
+  const _MyPlaylistDetailPage({
+    required this.name,
+    required this.tracks,
+  });
+
+  final String name;
+  final List<Map<String, dynamic>> tracks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(name)),
+      body: tracks.isEmpty
+          ? const Center(child: Text('这个歌单还没有歌曲。'))
+          : ListView.separated(
+              itemCount: tracks.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final track = tracks[index];
+                return ListTile(
+                  leading: const Icon(Icons.music_note_outlined),
+                  title: Text(track['name'] as String? ?? '未命名歌曲'),
+                );
+              },
+            ),
+    );
+  }
+}
 
 class _MyFavoritesPage extends StatelessWidget {
   const _MyFavoritesPage({required this.tracks, required this.favoriteIds});

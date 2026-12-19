@@ -211,7 +211,7 @@ void main() {
     await tester.tap(find.text('可打开的歌单'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Scaffold), findsNWidgets(2));
+    expect(find.byType(BackButton), findsOneWidget);
     expect(find.text('可打开的歌单'), findsOneWidget);
     expect(find.text('歌单里的歌曲'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);

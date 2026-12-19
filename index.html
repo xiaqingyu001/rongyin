@@ -135,6 +135,8 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 }
 .nav button b{font-size:21px;font-weight:400}
 .nav button.active{color:var(--accent)}
+.search-entry{width:100%;text-align:left;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:3px 0 8px}
+.search-entry:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .track{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .track:last-child{border:0}
 .cover{
@@ -364,7 +366,7 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
   <p class="muted" id="importStatus"></p>
  </div>
 
- <input id="musicSearch" placeholder="⌕ 搜索歌曲名称……">
+ <button class="search-entry" type="button" onclick="openSearch()" aria-label="打开音乐搜索">⌕ 搜索歌曲、歌手或专辑</button>
  <div class="tabs" style="margin-top:12px">
   <button class="tab active" data-music-filter="全部">全部</button>
   <button class="tab" data-music-filter="收藏">收藏</button>
@@ -372,8 +374,6 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
  </div>
  <div class="card" id="trackList"><div class="empty"><b>♫</b>还没有音乐，导入几首开始吧。</div></div>
 
- <div class="section"><h2>我的歌单</h2><button class="btn secondary small" onclick="createPlaylist()">＋ 新建歌单</button></div>
- <div class="card" id="playlistList"><div class="empty">创建一个歌单，整理喜欢的音乐。</div></div>
 
  <div class="mini-player" onclick="openFullPlayer()">
   <div class="mini-top">
@@ -396,6 +396,16 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
   </div>
   <div class="muted" id="playerStatus" aria-live="polite"></div>
  </div>
+</section>
+
+<!-- 独立音乐搜索 -->
+<section class="page" id="search">
+ <button class="btn secondary small" onclick="go('music')">← 返回音乐</button>
+ <h1 style="margin-top:18px">音乐搜索</h1>
+ <p class="muted">搜索本机音乐库中的歌曲名称、歌手或专辑信息。</p>
+ <input id="searchInput" type="search" placeholder="输入歌曲、歌手或专辑名称" autocomplete="off">
+ <div class="section"><h2>搜索结果</h2><span class="muted" id="searchCount">0 首</span></div>
+ <div class="card" id="searchResults"><div class="empty"><b>⌕</b>输入关键词开始搜索。</div></div>
 </section>
 
 <!-- 社区 -->
@@ -491,6 +501,18 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
    </div>
    <textarea id="profileBio" maxlength="160" placeholder="介绍一下自己吧" style="margin-top:12px"></textarea>
    <button class="btn small" onclick="saveProfile()">保存资料</button>
+  </div>
+
+  <div class="card">
+   <h3>本地音乐</h3>
+   <p class="muted">导入手机里的音频文件。音乐只保存在当前浏览器，不会自动同步到其他设备。</p>
+   <input id="musicFiles" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus" multiple>
+   <p class="muted" id="importStatus"></p>
+  </div>
+
+  <div class="card">
+   <div class="section" style="margin:0 0 10px"><h3>我的歌单</h3><button class="btn secondary small" onclick="createPlaylist()">＋ 新建歌单</button></div>
+   <div id="playlistList"><div class="empty">创建一个歌单，整理喜欢的音乐。</div></div>
   </div>
 
   <div class="card">
@@ -590,6 +612,7 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
     <button class="btn secondary small" id="motionToggleBtn" onclick="toggleMotion()">开启</button>
    </div>
    <p class="muted" id="motionStatus">重力感应尚未启用。</p>
+  <p class="muted">网页版本暂不支持 Liquid Glass 液态玻璃效果。该视觉效果将在支持的平台和设备上提供，不影响音乐播放、社区及其他功能的正常使用。</p>
    <div class="setting-row">
     <div><strong>减少动态效果</strong><div class="muted">降低动画与耗电</div></div>
     <input class="switch" id="reduceMotion" type="checkbox">
@@ -787,6 +810,14 @@ async function loadData(){
 }
 
 /* ---------- 页面导航 ---------- */
+function openSearch(){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ $("search").classList.add("active");
+ document.querySelector('.nav button[data-page="music"]').classList.add("active");
+ renderSearchResults();
+ $("searchInput").focus();
+}
 function go(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
@@ -835,8 +866,6 @@ function trackBlob(t){return t.blob||t.audio||t.file||t.data||null}
 function renderTracks(){
  $("musicCount").textContent=tracks.length+" 首";
  let list=[...tracks];
- const q=$("musicSearch").value.trim().toLowerCase();
- if(q)list=list.filter(t=>(t.name||"").toLowerCase().includes(q));
  if(musicFilter==="收藏")list=list.filter(t=>favorites.some(f=>f.trackId===t.id));
  if(musicFilter==="最近"){
   const ids=[...history].sort((a,b)=>b.playedAt-a.playedAt).map(h=>h.trackId);
@@ -854,8 +883,20 @@ function renderTracks(){
    <button class="btn secondary small" onclick="deleteTrack(${i})">×</button>
   </div>`;
  }).join(""):'<div class="empty"><b>♫</b>没有找到歌曲。</div>';
+ renderSearchResults();
 }
-$("musicSearch").addEventListener("input",renderTracks);
+function renderSearchResults(){
+ const input=$("searchInput"),box=$("searchResults"),count=$("searchCount");
+ if(!input||!box||!count)return;
+ const q=input.value.trim().toLowerCase();
+ const list=q?tracks.filter(t=>[t.name,t.artist,t.album].some(v=>String(v||"").toLowerCase().includes(q))):[];
+ count.textContent=list.length+" 首";
+ box.innerHTML=list.length?list.map(t=>{
+  const i=tracks.findIndex(x=>x.id===t.id);
+  return '<div class="track"><div class="cover">♫</div><div class="grow"><div class="track-name">'+esc(t.name||"未命名")+'</div><div class="track-meta">'+esc(t.artist||"本地音乐")+(t.album?" · "+esc(t.album):"")+'</div></div><button class="btn small" onclick="playTrack('+i+')">播放</button></div>';
+ }).join(""):(q?'<div class="empty"><b>♫</b>没有找到匹配的歌曲。</div>':'<div class="empty"><b>⌕</b>输入关键词开始搜索。</div>');
+}
+$("searchInput").addEventListener("input",renderSearchResults);
 document.querySelectorAll("[data-music-filter]").forEach(b=>b.addEventListener("click",()=>{
  musicFilter=b.dataset.musicFilter;
  document.querySelectorAll("[data-music-filter]").forEach(x=>x.classList.toggle("active",x===b));

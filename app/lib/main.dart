@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'activity/activity_center_page.dart';
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
@@ -397,7 +398,7 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '绒宝', '活动日历', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '绒宝', '活动中心', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(
       settings: widget.settings,
@@ -405,7 +406,7 @@ class _RongYinShellState extends State<RongYinShell> {
     ),
     CommunityPage(settings: widget.settings),
     const RongbaoPage(),
-    const ActivityCalendarPage(),
+    const ActivityCenterPage(),
     MyPage(onOpenAccount: _openAccountPage),
   ];
 

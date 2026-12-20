@@ -768,6 +768,11 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   @override
   void dispose() {
+    // Invalidate any queued/in-flight playback before disposing the player.
+    // A late source-load completion must not attempt to start playback after
+    // this page has been removed from the widget tree.
+    ++_playRequestId;
+    _requestedTrackId = null;
     MusicPlaylistEvents.revision.removeListener(_refreshPlaylistsFromStorage);
     _searchDebounce?.cancel();
     _searchController.dispose();

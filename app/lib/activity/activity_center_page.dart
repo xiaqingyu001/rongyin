@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'activity_event.dart';
@@ -330,6 +333,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
   late DateTime _start;
   late DateTime _end;
   DateTime? _registrationDeadline;
+  String? _coverImageBase64;
 
   @override
   void initState() {
@@ -345,6 +349,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     _requirements.text = event?.requirements ?? '';
     _contactInfo.text = event?.contactInfo ?? '';
     _registrationDeadline = event?.registrationDeadline;
+    _coverImageBase64 = event?.coverImageBase64;
     _category = event?.category ?? '兽聚';
     _region = event?.region ?? '中国大陆';
     _start = event?.startAt ?? DateTime.now().add(const Duration(days: 14));
@@ -363,6 +368,37 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     _requirements.dispose();
     _contactInfo.dispose();
     super.dispose();
+  }
+
+  Future<void> _chooseCoverImage() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final file = result.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('无法读取图片内容，请重新选择图片。')),
+        );
+        return;
+      }
+      if (bytes.length > 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('当前版本封面图片不能超过 1 MB，请先压缩图片。')),
+        );
+        return;
+      }
+      setState(() => _coverImageBase64 = base64Encode(bytes));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('选择封面失败：$error')),
+      );
+    }
   }
 
   Future<void> _chooseDate(bool isStart) async {
@@ -409,6 +445,12 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _ActivityCoverPicker(
+                  imageBase64: _coverImageBase64,
+                  onChoose: _chooseCoverImage,
+                  onRemove: _coverImageBase64 == null ? null : () => setState(() => _coverImageBase64 = null),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _title,
                   decoration: const InputDecoration(labelText: '活动名称 *'),
@@ -549,10 +591,63 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
               registrationDeadline: _registrationDeadline,
               requirements: _requirements.text.trim(),
               contactInfo: _contactInfo.text.trim(),
+              coverImageBase64: _coverImageBase64,
             ));
           },
           child: Text(widget.existing == null ? '保存草稿' : '保存修改'),
         ),
+      ],
+    );
+  }
+}
+
+class _ActivityCoverPicker extends StatelessWidget {
+  const _ActivityCoverPicker({
+    required this.imageBase64,
+    required this.onChoose,
+    required this.onRemove,
+  });
+
+  final String? imageBase64;
+  final VoidCallback onChoose;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Text('活动封面', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: 7),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: imageBase64 == null
+                ? Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [Icon(Icons.add_photo_alternate_outlined, size: 34), SizedBox(height: 6), Text('尚未选择封面')],
+                    ),
+                  )
+                : Image.memory(base64Decode(imageBase64!), fit: BoxFit.cover),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            OutlinedButton.icon(onPressed: onChoose, icon: const Icon(Icons.photo_library_outlined), label: Text(imageBase64 == null ? '选择图片' : '更换封面')),
+            if (onRemove != null) ...[
+              const SizedBox(width: 8),
+              TextButton.icon(onPressed: onRemove, icon: const Icon(Icons.delete_outline), label: const Text('移除')),
+            ],
+          ],
+        ),
+        const Text('支持设备图片选择；当前版本单张封面限制为 1 MB，图片仅保存在本机草稿中。', style: TextStyle(fontSize: 11)),
       ],
     );
   }
@@ -619,7 +714,12 @@ class _ActivityDraftCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       onTap: onOpen,
-      leading: const CircleAvatar(child: Icon(Icons.edit_calendar_outlined)),
+      leading: event.coverImageBase64 == null
+          ? const CircleAvatar(child: Icon(Icons.edit_calendar_outlined))
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(base64Decode(event.coverImageBase64!), width: 56, height: 56, fit: BoxFit.cover),
+            ),
       title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         '${event.category} · ${event.city} · ${_dateText(event.startAt)}\n主办方：${event.organizerName} · 仅本机草稿',
@@ -670,6 +770,16 @@ class _ActivityDraftDetailPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
+          if (event.coverImageBase64 != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.memory(base64Decode(event.coverImageBase64!), fit: BoxFit.cover),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(event.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           Wrap(

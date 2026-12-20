@@ -976,6 +976,13 @@ class _ActivityDraftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final missingDetails = <String>[
+      if (event.venue.trim().isEmpty) '详细地点',
+      if (event.description.trim().isEmpty) '活动介绍',
+      if (event.registrationRules.trim().isEmpty) '报名规则',
+      if (event.registrationDeadline == null) '报名截止时间',
+      if (event.requirements.trim().isEmpty) '参与要求',
+    ];
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1038,6 +1045,25 @@ class _ActivityDraftCard extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (missingDetails.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '资料待完善：${missingDetails.join('、')}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '基础活动资料已填写',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 5),
                         _DraftMetadataLine(
                           icon: Icons.schedule_outlined,

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'activity_event.dart';
 import 'activity_repository.dart';
@@ -1203,3 +1203,98 @@ class _ActivityDraftDetailPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
+          if (event.coverImageBase64 != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.memory(
+                  _decodeCoverImage(event.coverImageBase64!) ?? Uint8List(0),
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.broken_image_outlined),
+                  ),
+                ),
+              ),
+            ),
+          Text(
+            event.title,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              Chip(label: Text(event.category)),
+              Chip(label: Text(_statusLabel)),
+            ],
+          ),
+          const Divider(height: 24),
+          _ActivityPreviewRow(
+            icon: Icons.schedule_outlined,
+            label: '活动时间',
+            value: '${_dateTimeText(event.startAt)}\\n至 ${_dateTimeText(event.endAt)}',
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.location_on_outlined,
+            label: '活动地点',
+            value: location.isEmpty ? '暂未填写' : location,
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.groups_outlined,
+            label: '主办方',
+            value: event.organizerName,
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.event_busy_outlined,
+            label: '报名截止',
+            value: event.registrationDeadline == null
+                ? '暂未设置'
+                : _dateTimeText(event.registrationDeadline!),
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.people_outline,
+            label: '人数上限',
+            value: event.capacity?.toString() ?? '暂未设置',
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.rule_outlined,
+            label: '报名规则',
+            value: event.registrationRules,
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.fact_check_outlined,
+            label: '参与要求',
+            value: event.requirements,
+          ),
+          _ActivityPreviewRow(
+            icon: Icons.contact_support_outlined,
+            label: '联系方式',
+            value: event.contactInfo,
+          ),
+          const SizedBox(height: 8),
+          const Text('活动介绍', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text(event.description.trim().isEmpty ? '暂未填写' : event.description),
+          const SizedBox(height: 20),
+          const Text(
+            '此记录保存在当前设备中。它尚未公开发布、通过审核或开放报名。',
+            style: TextStyle(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _dateText(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+String _timeText(DateTime value) =>
+    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+String _dateTimeText(DateTime value) => '${_dateText(value)} ${_timeText(value)}';

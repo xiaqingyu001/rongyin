@@ -433,6 +433,9 @@ class _MusicHomePageState extends State<MusicHomePage> {
         await _player.stop();
         return;
       }
+      // Playback is now active; completion events must be allowed to trigger
+      // auto-advance even while the history write below is still finishing.
+      if (_requestedTrackId == track.id) _requestedTrackId = null;
     } catch (error) {
       if (requestId == _playRequestId) {
         try {

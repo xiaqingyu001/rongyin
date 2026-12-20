@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'activity/activity_center_page.dart';
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
 import 'community/community_submission_page.dart';
 import 'music/music_home_page.dart';
+import 'music/video_audio_import_page.dart';
 import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
@@ -397,7 +399,7 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '绒宝', '活动日历', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '绒宝', '活动中心', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(
       settings: widget.settings,
@@ -405,7 +407,7 @@ class _RongYinShellState extends State<RongYinShell> {
     ),
     CommunityPage(settings: widget.settings),
     const RongbaoPage(),
-    const ActivityCalendarPage(),
+    const ActivityCenterPage(),
     MyPage(onOpenAccount: _openAccountPage),
   ];
 
@@ -474,7 +476,7 @@ class _RongYinShellState extends State<RongYinShell> {
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
               NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '绒宝'),
-              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
+              NavigationDestination(icon: Icon(Icons.event_available_outlined), label: '活动'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ];
             return Scaffold(
@@ -483,6 +485,15 @@ class _RongYinShellState extends State<RongYinShell> {
                 title: Text(titles[selectedIndex]),
                 backgroundColor: Colors.transparent,
                 actions: [
+                  IconButton(
+                    tooltip: '视频转歌曲',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VideoAudioImportPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.video_file_outlined),
+                  ),
                   IconButton(
                     tooltip: '外观与效果',
                     onPressed: _openVisualSettings,

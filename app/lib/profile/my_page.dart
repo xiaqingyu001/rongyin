@@ -427,42 +427,164 @@ class _MyAchievementsPage extends StatelessWidget {
     required this.trackCount,
     required this.favoriteCount,
     required this.workCount,
+    required this.playlistCount,
   });
 
   final int trackCount;
   final int favoriteCount;
   final int workCount;
+  final int playlistCount;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final stats = [
       ('本地音乐', trackCount, Icons.library_music_outlined),
       ('音乐收藏', favoriteCount, Icons.favorite_border),
       ('作品记录', workCount, Icons.mic_none),
+      ('已建歌单', playlistCount, Icons.queue_music_outlined),
     ];
-    return Scaffold(
-      appBar: AppBar(title: const Text('等级与成就')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('成长数据', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text('以下为当前设备内可读取的音乐活动统计。正式等级、勋章和社区成长规则尚未启用，不会虚构等级。', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 12),
-          for (final stat in stats)
-            Card(
-              child: ListTile(
-                leading: Icon(stat.$3),
-                title: Text(stat.$1),
-                trailing: Text('${stat.$2}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    final achievements = [
+      _LocalAchievement(
+        title: '初次收藏',
+        description: '收藏至少 1 首歌曲',
+        icon: Icons.favorite,
+        current: favoriteCount,
+        target: 1,
+      ),
+      _LocalAchievement(
+        title: '收藏爱好者',
+        description: '收藏至少 10 首歌曲',
+        icon: Icons.collections_bookmark_outlined,
+        current: favoriteCount,
+        target: 10,
+      ),
+      _LocalAchievement(
+        title: '音乐收藏家',
+        description: '收藏至少 50 首歌曲',
+        icon: Icons.auto_awesome,
+        current: favoriteCount,
+        target: 50,
+      ),
+      _LocalAchievement(
+        title: '创建第一张歌单',
+        description: '创建至少 1 张歌单',
+        icon: Icons.queue_music,
+        current: playlistCount,
+        target: 1,
+      ),
+      _LocalAchievement(
+        title: '开始创作',
+        description: '保存至少 1 条作品记录',
+        icon: Icons.mic,
+        current: workCount,
+        target: 1,
+      ),
+      _LocalAchievement(
+        title: '音乐积累',
+        description: '本地音乐库达到 20 首',
+        icon: Icons.library_music,
+        current: trackCount,
+        target: 20,
+      ),
+    ];
+    final unlocked = achievements.where((item) => item.unlocked).length;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('本机成就进度',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(
+                  '已解锁 $unlocked / ${achievements.length} 项',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: achievements.isEmpty ? 0 : unlocked / achievements.length,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '成就根据当前设备中的音乐数据自动计算。更换设备或清除本地数据后，进度可能不同；云端账号成长系统尚未开放。',
+                  style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('活动统计',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        for (final stat in stats)
+          Card(
+            child: ListTile(
+              leading: Icon(stat.$3),
+              title: Text(stat.$1),
+              trailing: Text(
+                '${stat.$2}',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
-        ],
-      ),
+          ),
+        const SizedBox(height: 14),
+        const Text('成就徽章',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        for (final achievement in achievements)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: achievement.unlocked
+                    ? colors.primaryContainer
+                    : colors.surfaceContainerHighest,
+                child: Icon(
+                  achievement.icon,
+                  color: achievement.unlocked
+                      ? colors.primary
+                      : colors.onSurfaceVariant,
+                ),
+              ),
+              title: Text(achievement.title),
+              subtitle: Text(
+                '${achievement.description} · ${achievement.current.clamp(0, achievement.target)}/${achievement.target}',
+              ),
+              trailing: achievement.unlocked
+                  ? Icon(Icons.check_circle, color: colors.primary)
+                  : const Icon(Icons.lock_outline),
+            ),
+          ),
+      ],
     );
   }
 }
 
+class _LocalAchievement {
+  const _LocalAchievement({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.current,
+    required this.target,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+  final int current;
+  final int target;
+
+  bool get unlocked => current >= target;
+}
 class _CreatePlaylistDialog extends StatefulWidget {
   const _CreatePlaylistDialog();
 

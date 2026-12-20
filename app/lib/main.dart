@@ -55,9 +55,12 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 
   Future<void> _prepareApp() async {
-    // Load persisted visual preferences without an artificial startup delay.
-    // The splash remains visible only while real initialization is pending.
-    await settings.load();
+    // Keep the branded opening animation visible long enough to be perceived,
+    // while loading persisted visual preferences in parallel.
+    await Future.wait<void>([
+      settings.load(),
+      Future<void>.delayed(const Duration(milliseconds: 1400)),
+    ]);
   }
 
   @override
@@ -204,7 +207,7 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 650),
+    duration: const Duration(milliseconds: 900),
   )..forward();
 
   @override
@@ -221,12 +224,20 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
         child: FadeTransition(
           opacity: CurvedAnimation(
             parent: _entrance,
-            curve: Curves.easeOut,
+            curve: Curves.easeOutCubic,
           ),
-          child: Image.asset(
-            'assets/branding/Image_1796301832534_707.jpg',
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 1.045, end: 1.0).animate(
+              CurvedAnimation(
+                parent: _entrance,
+                curve: Curves.easeOutCubic,
+              ),
+            ),
+            child: Image.asset(
+              'assets/branding/Image_1796301832534_707.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
           ),
         ),
       ),

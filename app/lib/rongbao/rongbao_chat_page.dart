@@ -85,10 +85,10 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
       _sending = true;
     });
     _inputController.clear();
-    await _historyStore.save(_messages);
     _scrollToBottom();
 
     try {
+      await _historyStore.save(_messages);
       final memories = await _memoryStore.load();
       final reply = await _provider.generateReply(
         history: _messages,

@@ -275,12 +275,14 @@ class RongYinMark extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.pets_rounded, size: size * 0.57, color: Colors.white),
-          Positioned(
-            right: size * 0.10,
-            bottom: size * 0.08,
-            child: Icon(Icons.music_note_rounded,
-                size: size * 0.31, color: const Color(0xFFC8D9FF)),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.29),
+            child: Image.asset(
+              'assets/branding/Image_1796301832534_707.jpg',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+            ),
           ),
         ],
       ),

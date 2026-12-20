@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const rootEntry = new URL('../index.html', import.meta.url);
+assert.equal(existsSync(rootEntry), false, 'The repository root must not contain a web entry point; GitHub Pages is deployed only by GitHub Actions.');
 
-assert.match(html, /绒音旧版网页已停用/, 'Legacy entry must clearly identify itself as disabled');
-assert.match(html, /请勿修改此文件/, 'Legacy entry must warn against editing');
-assert.match(html, /app\//, 'Legacy entry must point developers to the Flutter app directory');
-assert.match(html, /app\/build\/web/, 'Legacy entry must identify the Flutter web build output');
-assert.doesNotMatch(html, /RongYinLocalDB|VISUAL_STORAGE_KEYS|deviceorientation/, 'Legacy standalone application code must not return');
-assert.doesNotMatch(html, /<script\b/i, 'The retired entry must not contain executable application scripts');
+const workflow = readFileSync(new URL('../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8');
+assert.match(workflow, /flutter build web --release/, 'Production web output must be built from Flutter.');
+assert.match(workflow, /path: app\/build\/web/, 'Only the Flutter web build may be uploaded to GitHub Pages.');
+assert.match(workflow, /uses: actions\/deploy-pages@v4/, 'GitHub Pages must be deployed by the official Actions deploy step.');
 
-console.log('Web static checks passed: legacy entry is a non-executable deployment safety notice.');
+console.log('Web static checks passed: no root HTML entry; Flutter Actions is the only configured production web publisher.');

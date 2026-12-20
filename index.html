@@ -306,20 +306,10 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
 .launch-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;opacity:0;z-index:0;transition:opacity .75s ease}
 .launch-splash.has-art .launch-art{opacity:1}
 .launch-splash.has-art .launch-splash-inner{display:none}
-.launch-effects{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s ease}
-.launch-splash.has-art .launch-effects{opacity:1}
-.launch-orbit{position:absolute;left:17%;top:14%;width:66%;height:20%;border:1px solid #bba8ff88;border-left-color:#8bd7ffcc;border-right-color:#d9b7ff22;border-radius:50%;filter:drop-shadow(0 0 7px #9b83ff);transform:rotate(-17deg);animation:launchOrbit 18s linear infinite}
-.launch-orbit::after{content:"";position:absolute;left:8%;top:-2px;width:22%;height:2px;border-radius:50%;background:#d8eaff;box-shadow:0 0 8px 3px #9b8cff}
-.launch-orbit.second{left:21%;top:17%;width:58%;height:16%;border-color:#8edbff55;border-top-color:#c5a8ffbb;transform:rotate(24deg);animation:launchOrbitReverse 24s linear infinite}
-.launch-note{position:absolute;color:#e6d9ff;font-size:clamp(22px,6vw,34px);text-shadow:0 0 9px #b28cff,0 0 22px #8f75ff;animation:launchNoteFloat 4.8s ease-in-out infinite}
-.launch-note.one{left:12%;top:54%}.launch-note.two{right:13%;top:49%;font-size:clamp(19px,5vw,29px);animation-delay:-2.2s}.launch-note.three{right:19%;top:69%;font-size:clamp(17px,4vw,25px);animation-delay:-1.1s}
-.launch-spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #c9aaff;animation:launchTwinkle 2.6s ease-in-out infinite}
-.launch-spark.a{left:16%;top:13%}.launch-spark.b{right:18%;top:32%;animation-delay:-.9s}.launch-spark.c{left:27%;top:68%;animation-delay:-1.7s}.launch-spark.d{right:12%;top:78%;animation-delay:-.4s}
-@keyframes launchOrbit{to{transform:rotate(343deg)}}
-@keyframes launchOrbitReverse{to{transform:rotate(-336deg)}}
-@keyframes launchNoteFloat{0%,100%{translate:0 0;rotate:-8deg;opacity:.72}50%{translate:0 -17px;rotate:9deg;opacity:1}}
-@keyframes launchTwinkle{0%,100%{opacity:.25;transform:scale(.65)}50%{opacity:1;transform:scale(1.5)}}
-@media(prefers-reduced-motion:reduce){.launch-orbit,.launch-note,.launch-spark{animation:none!important}.launch-splash{transition:none}}
+.launch-splash.has-art .launch-effects{display:none}
+.launch-art{animation:launchArtEnter 650ms ease-out both}
+@keyframes launchArtEnter{from{opacity:.72;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.launch-art{animation:none!important}.launch-splash{transition:none}}
 </style>
 </head>
 
@@ -327,11 +317,6 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
 <canvas id="sky"></canvas>
 <div class="launch-splash" id="launchSplash" aria-label="绒音正在启动">
  <img class="launch-art" src="app/assets/branding/Image_1796301832534_707.jpg" alt="" aria-hidden="true">
- <div class="launch-effects" aria-hidden="true">
-  <span class="launch-orbit"></span><span class="launch-orbit second"></span>
-  <span class="launch-note one">♪</span><span class="launch-note two">♫</span><span class="launch-note three">♪</span>
-  <i class="launch-spark a"></i><i class="launch-spark b"></i><i class="launch-spark c"></i><i class="launch-spark d"></i>
- </div>
  <div class="launch-splash-inner">
   <div class="launch-mark" aria-hidden="true">🐾<span class="note">♪</span></div>
   <div class="launch-name">绒音</div>

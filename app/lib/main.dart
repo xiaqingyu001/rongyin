@@ -12,6 +12,7 @@ import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
 import 'community/community_submission_page.dart';
 import 'music/music_home_page.dart';
+import 'music/video_audio_import_page.dart';
 import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
@@ -484,6 +485,15 @@ class _RongYinShellState extends State<RongYinShell> {
                 title: Text(titles[selectedIndex]),
                 backgroundColor: Colors.transparent,
                 actions: [
+                  IconButton(
+                    tooltip: '视频转歌曲',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VideoAudioImportPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.video_file_outlined),
+                  ),
                   IconButton(
                     tooltip: '外观与效果',
                     onPressed: _openVisualSettings,

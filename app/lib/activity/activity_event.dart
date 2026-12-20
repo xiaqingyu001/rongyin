@@ -18,6 +18,7 @@ class ActivityEvent {
     this.registrationDeadline,
     this.requirements = '',
     this.contactInfo = '',
+    this.coverImageBase64,
   });
 
   final String id;
@@ -36,6 +37,7 @@ class ActivityEvent {
   final DateTime? registrationDeadline;
   final String requirements;
   final String contactInfo;
+  final String? coverImageBase64;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -54,6 +56,7 @@ class ActivityEvent {
     'registrationDeadline': registrationDeadline?.toIso8601String(),
     'requirements': requirements,
     'contactInfo': contactInfo,
+    'coverImageBase64': coverImageBase64,
   };
 
   factory ActivityEvent.fromJson(Map<String, Object?> json) {
@@ -81,6 +84,7 @@ class ActivityEvent {
           : DateTime.tryParse(json['registrationDeadline'] as String),
       requirements: json['requirements'] as String? ?? '',
       contactInfo: json['contactInfo'] as String? ?? '',
+      coverImageBase64: json['coverImageBase64'] as String?,
     );
   }
 }

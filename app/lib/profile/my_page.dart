@@ -105,7 +105,7 @@ class _MyPageState extends State<MyPage> {
   }
 
   void _openAchievements() {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyAchievementsPage(trackCount: _tracks.length, favoriteCount: _favorites.length, workCount: _works.length)));
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyAchievementsPage(trackCount: _tracks.length, favoriteCount: _favorites.length, workCount: _works.length, playlistCount: _playlists.length)));
   }
 
   Future<void> _createPlaylist() async {

@@ -151,7 +151,7 @@ void main() {
   testWidgets('pure black and pure white themes apply to the full Material surface', (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     var app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.scaffoldBackgroundColor, const Color(0xFF000000));
@@ -184,7 +184,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp());
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
@@ -222,7 +222,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
@@ -253,7 +253,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     expect(find.text('雷达'), findsOneWidget);
     expect(find.text('推荐'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
@@ -290,7 +290,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
 

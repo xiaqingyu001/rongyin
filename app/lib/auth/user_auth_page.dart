@@ -346,10 +346,14 @@ class RongYinAccountMark extends StatelessWidget {
         color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: Icon(
-        Icons.pets_rounded,
-        size: 38,
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Image.asset(
+          'assets/branding/Image_1796301832534_707.jpg',
+          width: 68,
+          height: 68,
+          fit: BoxFit.cover,
+        ),
       ),
     );
   }

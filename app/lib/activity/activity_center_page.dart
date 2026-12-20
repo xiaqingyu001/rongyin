@@ -1237,7 +1237,7 @@ class _ActivityDraftDetailPage extends StatelessWidget {
           _ActivityPreviewRow(
             icon: Icons.schedule_outlined,
             label: '活动时间',
-            value: '${_dateTimeText(event.startAt)}\\n至 ${_dateTimeText(event.endAt)}',
+            value: '${_dateTimeText(event.startAt)}\n至 ${_dateTimeText(event.endAt)}',
           ),
           _ActivityPreviewRow(
             icon: Icons.location_on_outlined,

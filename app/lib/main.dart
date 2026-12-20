@@ -187,12 +187,9 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       ),
     ),
     dividerTheme: DividerThemeData(color: outline, thickness: 1),
-    textTheme: Typography.material2021(
-      platform: TargetPlatform.android,
-    ).black.apply(
-      bodyColor: foreground,
-      displayColor: foreground,
-    ),
+    // Keep Flutter's platform-native typography and system font fallback.
+    // Do not bundle or force a font family: Android, iOS and Web should use
+    // the fonts available on the user's own platform.
   );
 }
 

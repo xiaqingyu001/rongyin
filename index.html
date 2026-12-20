@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#050609">
-<title>绒音 RongYin v1.26.1219.114</title>
+<title>绒音 RongYin v1.26.1220.115</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='25' fill='%231b2c4b'/%3E%3Cg fill='%23dce8ff'%3E%3Cellipse cx='29' cy='31' rx='10' ry='13'/%3E%3Cellipse cx='49' cy='23' rx='10' ry='13'/%3E%3Cellipse cx='68' cy='32' rx='10' ry='13'/%3E%3Cpath d='M20 61c0-13 13-23 30-23s30 10 30 23c0 10-9 16-19 12-7-3-15-3-22 0-10 4-19-2-19-12z'/%3E%3C/g%3E%3Cpath d='M71 48V19c0-5 4-8 9-8v28c6-2 10 2 10 8 0 7-6 12-12 12-5 0-8-4-7-11z' fill='%239bbcff'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -342,7 +342,7 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
 
 <header class="app-header">
  <div class="brand"><div class="brand-logo">🐾♪</div>绒音</div>
- <div class="version">RONGYIN · V1.26.1219.114</div>
+ <div class="version">RONGYIN · V1.26.1220.115</div>
 </header>
 
 <audio id="audio" preload="metadata" playsinline></audio>
@@ -399,6 +399,45 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
  <input id="searchInput" type="search" placeholder="输入歌曲、歌手或专辑名称" autocomplete="off">
  <div class="section"><h2>搜索结果</h2><span class="muted" id="searchCount">0 首</span></div>
  <div class="card" id="searchResults"><div class="empty"><b>⌕</b>输入关键词开始搜索。</div></div>
+</section>
+
+<!-- 活动中心 -->
+<section class="page" id="activities">
+ <div class="hero">
+  <div class="hero-tag">RONGYIN · EVENTS</div>
+  <h1>活动中心</h1>
+  <p>记录兽聚、音乐演出、创作者交流与线下聚会。</p>
+ </div>
+ <div class="card">
+  <h2>创建本机活动草稿</h2>
+  <p class="muted">草稿只保存在当前浏览器，不会公开发布，也不代表活动已审核或主办方已认证。</p>
+  <label class="muted" for="eventTitle">活动名称</label>
+  <input id="eventTitle" maxlength="80" placeholder="填写活动名称">
+  <div class="row" style="margin-top:10px;align-items:flex-start">
+   <div class="grow"><label class="muted" for="eventCategory">活动类别</label><select id="eventCategory"><option>兽聚</option><option>音乐演出</option><option>音乐节</option><option>创作者交流</option><option>线下聚会</option><option>其他</option></select></div>
+   <div class="grow"><label class="muted" for="eventRegion">地区</label><select id="eventRegion"><option>中国大陆</option><option>香港特别行政区</option><option>澳门特别行政区</option><option>台湾地区</option><option>其他地区</option></select></div>
+  </div>
+  <label class="muted" for="eventCity" style="display:block;margin-top:10px">城市</label>
+  <input id="eventCity" maxlength="40" placeholder="例如：上海">
+  <label class="muted" for="eventLocation" style="display:block;margin-top:10px">详细地点（选填）</label>
+  <input id="eventLocation" maxlength="120" placeholder="场馆或集合地点">
+  <label class="muted" for="eventOrganizer" style="display:block;margin-top:10px">主办方（选填）</label>
+  <input id="eventOrganizer" maxlength="80" placeholder="主办方名称">
+  <div class="row" style="margin-top:10px;align-items:flex-start">
+   <div class="grow"><label class="muted" for="eventStart">开始时间</label><input id="eventStart" type="datetime-local"></div>
+   <div class="grow"><label class="muted" for="eventEnd">结束时间</label><input id="eventEnd" type="datetime-local"></div>
+  </div>
+  <label class="muted" for="eventDescription" style="display:block;margin-top:10px">活动介绍（选填）</label>
+  <textarea id="eventDescription" maxlength="1200" placeholder="介绍活动内容、参与方式或注意事项"></textarea>
+  <button class="btn" style="width:100%;margin-top:12px" onclick="saveEventDraft()">保存本机草稿</button>
+  <p class="muted" id="eventDraftStatus" aria-live="polite"></p>
+ </div>
+ <div class="section"><h2>我的活动草稿</h2><span class="muted" id="eventDraftCount">0 项</span></div>
+ <div class="card" id="eventDraftList"><div class="empty">还没有活动草稿。</div></div>
+ <div class="card">
+  <h3>公开活动发现</h3>
+  <div class="empty"><b>✦</b>公开活动数据服务尚未接入，暂不展示未经核实的活动信息。</div>
+ </div>
 </section>
 
 <!-- 社区 -->
@@ -641,12 +680,13 @@ html[data-reduce-motion="true"] *,html[data-reduce-motion="true"] *::before,html
  </div>
 </section>
 
-<footer>绒音 RongYin · MUSIC × FURRY · v1.26.1219.114</footer>
+<footer>绒音 RongYin · MUSIC × FURRY · v1.26.1220.115</footer>
 </main>
 
 <nav class="nav">
  <button class="active" data-page="music"><b>♫</b>音乐</button>
  <button data-page="community"><b>🐾</b>社区</button>
+ <button data-page="activities"><b>✦</b>活动</button>
  <button data-page="create"><b>✎</b>创作</button>
  <button data-page="me"><b>◉</b>我的</button>
 </nav>
@@ -717,10 +757,10 @@ function formatSize(n){
 
 /* ---------- 数据库：保留旧 tracks ---------- */
 const DB_NAME="RongYinLocalDB";
-const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history","users","friendRequests","friends"];
+const STORES=["tracks","posts","comments","checkins","profile","follows","favorites","playlists","history","users","friendRequests","friends","events"];
 let db;
 let tracks=[],posts=[],comments=[],checkins=[],follows=[],favorites=[],playlists=[],history=[];
-let users=[],friendRequests=[],friends=[];
+let users=[],friendRequests=[],friends=[],events=[];
 let postImageURLs=[];
 let profile={id:"main",name:"绒音用户",bio:"",rongyinId:"RY-MAIN"};
 const DEMO_VERIFICATIONS=[
@@ -786,6 +826,7 @@ async function loadData(){
  users=await storeRequest("users","all");
  friendRequests=await storeRequest("friendRequests","all");
  friends=await storeRequest("friends","all");
+ events=await storeRequest("events","all");
  profile=await storeRequest("profile","get","main")||profile;
  if(!profile.rongyinId)profile.rongyinId="RY-"+uid().slice(-8).toUpperCase();
  if(!Array.isArray(profile.verifications))profile.verifications=DEMO_VERIFICATIONS.map(v=>({...v}));
@@ -799,7 +840,7 @@ async function loadData(){
  await storeRequest("profile","put",profile);
  await storeRequest("users","put",{id:profile.id,rongyinId:profile.rongyinId,name:profile.name,bio:profile.bio,qq:profile.qqPublic?profile.qq||"":"",qqPublic:profile.qqPublic===true,title:profile.title||"",avatar:profile.avatar||"",level:currentLevel(),verifications:profile.verifications||[]});
  users=await storeRequest("users","all");
- renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();
+ renderTracks();renderPosts();renderPlaylists();renderProfile();renderFriendSystem();renderEventDrafts();
 }
 
 /* ---------- 页面导航 ---------- */
@@ -817,6 +858,7 @@ function go(id){
  $(id).classList.add("active");
  document.querySelector('.nav button[data-page="'+id+'"]').classList.add("active");
  if(id==="community")renderPosts();
+ if(id==="activities")renderEventDrafts();
  if(id==="me"){openSub("profilePage");renderProfile();renderFriendSystem()}
 }
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
@@ -825,6 +867,44 @@ function openSub(id){
  $(id).classList.add("active");
  if(id==="levelPage")renderLevel();
  if(id==="achievementPage")renderAchievements();
+}
+
+/* ---------- 活动中心：本机草稿 ---------- */
+async function saveEventDraft(){
+ const title=$("eventTitle").value.trim();
+ const start=$("eventStart").value;
+ const end=$("eventEnd").value;
+ if(!title){$("eventDraftStatus").textContent="请先填写活动名称。";$("eventTitle").focus();return}
+ if(start&&end&&new Date(end)<=new Date(start)){$("eventDraftStatus").textContent="结束时间必须晚于开始时间。";return}
+ const draft={
+  id:uid(),title,category:$("eventCategory").value,region:$("eventRegion").value,
+  city:$("eventCity").value.trim(),location:$("eventLocation").value.trim(),
+  organizer:$("eventOrganizer").value.trim(),startAt:start,endAt:end,
+  description:$("eventDescription").value.trim(),status:"draft",createdAt:Date.now(),updatedAt:Date.now()
+ };
+ try{
+  await storeRequest("events","put",draft);
+  events=await storeRequest("events","all");
+  $("eventDraftStatus").textContent="已保存到当前浏览器的本机草稿。";
+  $("eventTitle").value="";$("eventCity").value="";$("eventLocation").value="";
+  $("eventOrganizer").value="";$("eventStart").value="";$("eventEnd").value="";$("eventDescription").value="";
+  renderEventDrafts();
+ }catch(error){$("eventDraftStatus").textContent="保存失败："+(error.message||error)}
+}
+function renderEventDrafts(){
+ const list=$("eventDraftList");
+ if(!list)return;
+ $("eventDraftCount").textContent=events.length+" 项";
+ if(!events.length){list.innerHTML='<div class="empty"><b>✦</b>还没有活动草稿。</div>';return}
+ list.innerHTML=[...events].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(event=>{
+  const date=event.startAt?new Date(event.startAt).toLocaleString():"时间待定";
+  return '<article style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>'+esc(event.title)+'</strong><span class="profile-tag">本机草稿</span></div><div class="muted">'+esc(event.category)+' · '+esc(event.region)+' · '+esc(event.city||"城市待填写")+'</div><div class="muted">'+esc(date)+'</div>'+(event.location?'<div class="muted">地点：'+esc(event.location)+'</div>':'')+(event.description?'<p style="margin:7px 0">'+esc(event.description)+'</p>':'')+'<button class="btn secondary small" onclick="deleteEventDraft(\''+esc(event.id)+'\')">删除草稿</button></article>';
+ }).join("");
+}
+async function deleteEventDraft(id){
+ if(!await showAppDialog("confirm","确定删除这条本机活动草稿吗？"))return;
+ try{await storeRequest("events","delete",id);events=await storeRequest("events","all");renderEventDrafts()}
+ catch(error){$("eventDraftStatus").textContent="删除失败："+(error.message||error)}
 }
 
 /* ---------- 音乐库 ---------- */

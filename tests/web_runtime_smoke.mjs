@@ -149,6 +149,22 @@ try {
   assert.equal(await page.locator('#reduceMotion').isChecked(), true);
   assert.equal(await page.locator('html').getAttribute('data-reduce-motion'), 'true');
 
+  // Activity center: local-only draft creation and persistence across reload.
+  await page.locator('nav [data-page="activities"]').click();
+  await page.locator('#eventTitle').fill('绒音网页活动草稿测试');
+  await page.locator('#eventCity').fill('上海');
+  await page.locator('#eventStart').fill('2027-01-17T10:00');
+  await page.locator('#eventEnd').fill('2027-01-17T18:00');
+  await page.getByRole('button', { name: '保存本机草稿' }).click();
+  await page.getByText('绒音网页活动草稿测试').waitFor();
+  assert.match(await page.locator('#eventDraftCount').textContent(), /1 项/);
+  assert.match(await page.locator('#eventDraftList').textContent(), /本机草稿/);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#eventDraftCount')?.textContent.includes('1'));
+  await page.locator('nav [data-page="activities"]').click();
+  await page.getByText('绒音网页活动草稿测试').waitFor();
+  assert.match(await page.locator('#eventDraftList').textContent(), /本机草稿/);
+
   assert.deepEqual(pageErrors, [], 'Unexpected uncaught browser errors');
   console.log('Web runtime smoke tests passed: music import, playlists, community, profile privacy, friend demo, levels, achievements, creator controls, theme, visual effects and reload persistence.');
 } finally {

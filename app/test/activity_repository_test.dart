@@ -32,6 +32,7 @@ void main() {
     expect(drafts.single.title, '测试兽聚');
     expect(drafts.single.city, '成都');
     expect(drafts.single.status, ActivityEventStatus.draft);
+    expect(drafts.single.coverImageBase64, 'dGVzdC1pbWFnZS1ieXRlcw==');
   });
 
   test('同一 ID 保存时更新草稿而不是重复添加', () async {
@@ -61,13 +62,15 @@ void main() {
       ..remove('capacity')
       ..remove('registrationDeadline')
       ..remove('requirements')
-      ..remove('contactInfo');
+      ..remove('contactInfo')
+      ..remove('coverImageBase64');
     final restored = ActivityEvent.fromJson(oldJson);
     expect(restored.registrationRules, '');
     expect(restored.capacity, isNull);
     expect(restored.registrationDeadline, isNull);
     expect(restored.requirements, '');
     expect(restored.contactInfo, '');
+    expect(restored.coverImageBase64, isNull);
   });
 
   test('报名字段可完整序列化并恢复', () {
@@ -87,6 +90,7 @@ void main() {
       registrationDeadline: DateTime(2027, 1, 15, 23, 59),
       requirements: '遵守现场秩序',
       contactInfo: '官方活动账号',
+      coverImageBase64: 'dGVzdC1jb3Zlcg==',
     );
     final restored = ActivityEvent.fromJson(event.toJson());
     expect(restored.registrationRules, '需提前报名');
@@ -94,6 +98,7 @@ void main() {
     expect(restored.registrationDeadline, DateTime(2027, 1, 15, 23, 59));
     expect(restored.requirements, '遵守现场秩序');
     expect(restored.contactInfo, '官方活动账号');
+    expect(restored.coverImageBase64, 'dGVzdC1jb3Zlcg==');
   });
 
   test('删除草稿后列表为空', () async {

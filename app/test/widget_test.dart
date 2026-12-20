@@ -235,7 +235,7 @@ void main() {
 
     await tester.drag(mainPager, const Offset(-320, 0));
     await tester.pumpAndSettle();
-    expect(find.text('活动中心'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, '活动中心'), findsOneWidget);
 
     await tester.tap(find.text('音乐').last);
     await tester.pumpAndSettle();

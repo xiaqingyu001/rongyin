@@ -494,7 +494,18 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
     if (date == null || !mounted) return;
-    setState(() => _registrationDeadline = DateTime(date.year, date.month, date.day, 23, 59));
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: _registrationDeadline == null
+          ? const TimeOfDay(hour: 18, minute: 0)
+          : TimeOfDay.fromDateTime(_registrationDeadline!),
+    );
+    if (selectedTime == null || !mounted) return;
+    setState(() {
+      _registrationDeadline = DateTime(
+        date.year, date.month, date.day, selectedTime.hour, selectedTime.minute,
+      );
+    });
   }
 
   @override
@@ -625,7 +636,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
                   Expanded(child: OutlinedButton.icon(
                     onPressed: _chooseRegistrationDeadline,
                     icon: const Icon(Icons.event_busy_outlined),
-                    label: Text(_registrationDeadline == null ? '设置报名截止日期' : '截止：${_dateText(_registrationDeadline!)}'),
+                    label: Text(_registrationDeadline == null ? '设置报名截止时间' : '截止：${_dateTimeText(_registrationDeadline!)}'),
                   )),
                   if (_registrationDeadline != null)
                     IconButton(tooltip: '清除截止日期', onPressed: () => setState(() => _registrationDeadline = null), icon: const Icon(Icons.clear)),

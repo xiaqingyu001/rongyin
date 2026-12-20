@@ -77,6 +77,20 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
     }
   }
 
+  Future<void> _openDraftDetails(ActivityEvent event) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => _ActivityDraftDetailPage(
+          event: event,
+          onEdit: () {
+            Navigator.of(context).pop();
+            _createDraft(event);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _deleteDraft(ActivityEvent event) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -254,6 +268,7 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
           const SizedBox(height: 6),
           for (final event in drafts) _ActivityDraftCard(
             event: event,
+            onOpen: () => _openDraftDetails(event),
             onEdit: () => _createDraft(event),
             onDelete: () => _deleteDraft(event),
           ),
@@ -281,6 +296,7 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
           for (final event in drafts)
             _ActivityDraftCard(
               event: event,
+              onOpen: () => _openDraftDetails(event),
               onEdit: () => _createDraft(event),
               onDelete: () => _deleteDraft(event),
             ),
@@ -512,16 +528,19 @@ class _EmptyActivityState extends StatelessWidget {
 class _ActivityDraftCard extends StatelessWidget {
   const _ActivityDraftCard({
     required this.event,
+    required this.onOpen,
     required this.onEdit,
     required this.onDelete,
   });
   final ActivityEvent event;
+  final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
+      onTap: onOpen,
       leading: const CircleAvatar(child: Icon(Icons.edit_calendar_outlined)),
       title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -546,6 +565,115 @@ class _ActivityDraftCard extends StatelessWidget {
     ),
   );
 }
+
+class _ActivityDraftDetailPage extends StatelessWidget {
+  const _ActivityDraftDetailPage({
+    required this.event,
+    required this.onEdit,
+  });
+
+  final ActivityEvent event;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('活动详情'),
+        actions: [
+          IconButton(
+            tooltip: '编辑草稿',
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Text(event.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Chip(label: Text(event.category)),
+              const Chip(avatar: Icon(Icons.edit_note, size: 17), label: Text('本机草稿')),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _ActivityDetailRow(icon: Icons.schedule_outlined, title: '活动时间',
+            value: '${_dateTimeText(event.startAt)}\n至 ${_dateTimeText(event.endAt)}'),
+          _ActivityDetailRow(icon: Icons.location_on_outlined, title: '活动地点',
+            value: [event.region, event.city, event.venue].where((part) => part.trim().isNotEmpty).join(' · ')),
+          _ActivityDetailRow(icon: Icons.groups_outlined, title: '主办方', value: event.organizerName),
+          const SizedBox(height: 16),
+          Text('活动介绍', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(event.description.trim().isEmpty ? '暂未填写活动介绍。' : event.description),
+          const SizedBox(height: 22),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '这是一份仅保存在当前设备的草稿。它尚未提交审核或公开发布，主办方身份也未经平台核验；目前不能接受报名。',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('编辑活动草稿'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityDetailRow extends StatelessWidget {
+  const _ActivityDetailRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 15),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 68,
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        Expanded(child: Text(value.isEmpty ? '暂未填写' : value)),
+      ],
+    ),
+  );
+}
+
+String _dateTimeText(DateTime date) =>
+    '${_dateText(date)} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
 String _dateText(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

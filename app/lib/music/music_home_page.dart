@@ -104,8 +104,15 @@ class _MusicHomePageState extends State<MusicHomePage> {
     MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
-        _playNext();
+      if (state.processingState == ProcessingState.completed &&
+          _requestedTrackId == null) {
+        // A manual selection/skip already queued by the user takes priority
+        // over the automatic next-track transition from the completed event.
+        if (_tracks.length > 1) {
+          unawaited(_playNext());
+        } else if (mounted) {
+          setState(() => _playingId = null);
+        }
       }
       if (mounted) setState(() {});
     });
@@ -133,19 +140,51 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _loadLibrary() async {
+    final warnings = <String>[];
     try {
       final prefs = await SharedPreferences.getInstance();
+
       final rawTracks = prefs.getString(_tracksKey);
       if (rawTracks != null) {
-        final decoded = jsonDecode(rawTracks) as List<dynamic>;
-        _tracks
-          ..clear()
-          ..addAll(decoded.map((item) =>
-              MusicTrack.fromJson(Map<String, dynamic>.from(item as Map))));
+        try {
+          final decoded = jsonDecode(rawTracks);
+          if (decoded is List) {
+            final validTracks = <MusicTrack>[];
+            for (final item in decoded) {
+              if (item is! Map) continue;
+              try {
+                final track =
+                    MusicTrack.fromJson(Map<String, dynamic>.from(item));
+                if (track.id.trim().isNotEmpty &&
+                    track.location.trim().isNotEmpty) {
+                  validTracks.add(track);
+                }
+              } catch (_) {
+                // Skip one malformed entry without losing the rest of the library.
+              }
+            }
+            _tracks
+              ..clear()
+              ..addAll(validTracks);
+            if (validTracks.length != decoded.length) {
+              warnings.add('部分异常歌曲记录已跳过');
+            }
+          } else {
+            warnings.add('音乐数据格式异常');
+          }
+        } catch (_) {
+          warnings.add('音乐数据损坏');
+        }
       }
-      _favorites
-        ..clear()
-        ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
+
+      try {
+        _favorites
+          ..clear()
+          ..addAll(prefs.getStringList(_favoritesKey) ?? const []);
+      } catch (_) {
+        warnings.add('收藏数据无法读取');
+      }
+
       final rawPlaylists = prefs.getString(_playlistsKey);
       if (rawPlaylists != null) {
         try {
@@ -157,19 +196,26 @@ class _MusicHomePageState extends State<MusicHomePage> {
                   .map(_sanitizePlaylist)
                   .whereType<Map<String, dynamic>>());
           } else {
-            _error = '歌单数据格式异常，已跳过无法读取的内容。';
+            warnings.add('歌单数据格式异常');
           }
-        } catch (error) {
-          _playlists.clear();
-          _error = '歌单数据损坏，已保留其他音乐库数据：$error';
+        } catch (_) {
+          warnings.add('歌单数据损坏');
         }
       }
-      final rawHistory = prefs.getStringList(_historyKey) ?? const [];
-      _history
-        ..clear()
-        ..addAll(rawHistory);
+
+      try {
+        _history
+          ..clear()
+          ..addAll(prefs.getStringList(_historyKey) ?? const []);
+      } catch (_) {
+        warnings.add('播放记录无法读取');
+      }
     } catch (error) {
-      _error = '本地音乐库读取失败：$error';
+      warnings.add('本地音乐库读取失败：$error');
+    }
+
+    if (warnings.isNotEmpty) {
+      _error = '${warnings.join('；')}。其他可读取的数据已正常保留。';
     }
     if (mounted) setState(() => _loaded = true);
   }
@@ -325,7 +371,34 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
   }
 
-  Future<void> _play(MusicTrack track) async {
+  int _playRequestId = 0;
+  String? _requestedTrackId;
+  Future<void> _playQueue = Future<void>.value();
+
+  Future<void> _play(MusicTrack track) {
+    final requestId = ++_playRequestId;
+    _requestedTrackId = track.id;
+    final operation = _playQueue.then((_) async {
+      try {
+        await _performPlay(track, requestId);
+      } finally {
+        // An older queued request must never clear a newer request's target.
+        if (requestId == _playRequestId) _requestedTrackId = null;
+      }
+    });
+    // Keep the queue usable after a failed request while returning the
+    // original operation to its caller for normal error handling.
+    _playQueue = operation.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Queued playback request failed: $error');
+      },
+    );
+    return operation;
+  }
+
+  Future<void> _performPlay(MusicTrack track, int requestId) async {
+    if (requestId != _playRequestId) return;
     if (mounted) {
       setState(() {
         _error = null;
@@ -333,43 +406,64 @@ class _MusicHomePageState extends State<MusicHomePage> {
       });
     }
     try {
-      if (kIsWeb) {
-        await _player.setAudioSource(AudioSource.uri(
-          Uri.parse(track.location),
-          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
-        ));
-      } else {
-        await _player.setAudioSource(AudioSource.file(
-          track.location,
-          tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
-        ));
-      }
+      final source = kIsWeb
+          ? AudioSource.uri(
+              Uri.parse(track.location),
+              tag: MediaItem(
+                id: track.id,
+                title: track.name,
+                album: '绒音本地音乐',
+              ),
+            )
+          : AudioSource.file(
+              track.location,
+              tag: MediaItem(
+                id: track.id,
+                title: track.name,
+                album: '绒音本地音乐',
+              ),
+            );
+      await _player.setAudioSource(source);
+
+      // A newer tap may have arrived while the source was loading.
+      // Do not start the now-obsolete track.
+      if (requestId != _playRequestId) return;
       await _player.play();
-    } catch (error) {
-      try {
+      if (requestId != _playRequestId) {
         await _player.stop();
-      } catch (_) {
-        // Keep the original playback error as the user-facing failure.
+        return;
       }
-      if (mounted) {
-        setState(() {
-          _playingId = null;
-          _error = '播放失败：$error';
-        });
+      // Playback is now active; completion events must be allowed to trigger
+      // auto-advance even while the history write below is still finishing.
+      if (_requestedTrackId == track.id) _requestedTrackId = null;
+    } catch (error) {
+      if (requestId == _playRequestId) {
+        try {
+          await _player.stop();
+        } catch (_) {
+          // Keep the original playback error as the user-facing failure.
+        }
+        if (mounted) {
+          setState(() {
+            _playingId = null;
+            _error = '播放失败：$error';
+          });
+        }
       }
       return;
     }
 
+    if (requestId != _playRequestId) return;
     _history.remove(track.id);
     _history.insert(0, track.id);
     try {
       await _saveLibrary();
     } catch (error) {
-      if (mounted) {
+      if (mounted && requestId == _playRequestId) {
         setState(() => _error = '歌曲已开始播放，但播放记录保存失败：$error');
       }
     }
-    if (mounted) setState(() {});
+    if (mounted && requestId == _playRequestId) setState(() {});
   }
 
   Future<void> _togglePlayback() async {
@@ -394,12 +488,14 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Future<void> _playNext() async {
     if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
+    if (index < 0) return;
     await _play(_tracks[(index + 1) % _tracks.length]);
   }
 
   Future<void> _playPrevious() async {
     if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
+    if (index < 0) return;
     await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
   }
 
@@ -444,14 +540,27 @@ class _MusicHomePageState extends State<MusicHomePage> {
     );
     if (confirmed != true || !mounted) return;
 
-    if (_playingId == track.id) {
+    final isPlayingTrack = _playingId == track.id;
+    final isRequestedTrack = _requestedTrackId == track.id;
+    if (isPlayingTrack || isRequestedTrack) {
+      // Invalidate only a request targeting the deleted track. A newer request
+      // for another song must remain valid while the current track is removed.
+      if (isRequestedTrack) {
+        ++_playRequestId;
+        _requestedTrackId = null;
+      }
       try {
-        await _player.stop();
+        await _playQueue;
+        // The queue may have advanced to another song while we were waiting.
+        // Stop only if the deleted track is still the active one.
+        if (_playingId == track.id) {
+          await _player.stop();
+          _playingId = null;
+        }
       } catch (error) {
         if (mounted) setState(() => _error = '停止播放失败，歌曲未删除：$error');
         return;
       }
-      _playingId = null;
     }
 
     final previousTracks = List<MusicTrack>.from(_tracks);
@@ -659,6 +768,11 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   @override
   void dispose() {
+    // Invalidate any queued/in-flight playback before disposing the player.
+    // A late source-load completion must not attempt to start playback after
+    // this page has been removed from the widget tree.
+    ++_playRequestId;
+    _requestedTrackId = null;
     MusicPlaylistEvents.revision.removeListener(_refreshPlaylistsFromStorage);
     _searchDebounce?.cancel();
     _searchController.dispose();

@@ -277,4 +277,82 @@ void main() {
     expect(find.text('仍可读取的歌曲'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
+
+  testWidgets('malformed track entries are skipped without blocking valid music data',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'valid-track',
+          'name': '正常歌曲仍可读取',
+          'location': '/music/valid.mp3',
+          'size': 1024,
+          'importedAt': 1,
+        },
+        {'id': 'broken-track', 'name': '缺少文件位置'},
+        'not-a-track-object',
+      ]),
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'playlist-kept', 'name': '歌单仍可读取', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+
+    await scrollUntilVisible(tester, find.text('正常歌曲仍可读取'));
+    expect(find.text('正常歌曲仍可读取'), findsOneWidget);
+    expect(find.text('缺少文件位置'), findsNothing);
+    expect(find.text('歌单仍可读取'), findsOneWidget);
+    expect(find.text('部分异常歌曲记录已跳过；其他可读取的数据已正常保留。'),
+        findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
+  testWidgets('corrupted track JSON does not block playlists from loading',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': '{broken-json',
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'playlist-after-error', 'name': '损坏曲库后仍显示歌单', 'trackIds': <String>[]},
+      ]),
+    });
+    await openMusicPage(tester);
+
+    expect(find.text('损坏曲库后仍显示歌单'), findsOneWidget);
+    expect(find.text('音乐数据损坏；其他可读取的数据已正常保留。'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+  testWidgets('invalid favorites and history values do not block tracks and playlists',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'rongyin.music.tracks.v1': jsonEncode([
+        {
+          'id': 'track-safe',
+          'name': '仍可读取的歌曲',
+          'location': '/music/safe.mp3',
+          'size': 512,
+          'importedAt': 1,
+        },
+      ]),
+      'rongyin.music.favorites.v1': 42,
+      'rongyin.music.playlists.v1': jsonEncode([
+        {'id': 'playlist-safe', 'name': '仍可读取的歌单', 'trackIds': ['track-safe']},
+      ]),
+      'rongyin.music.history.v1': {'invalid': true},
+    });
+    await openMusicPage(tester);
+
+    await scrollUntilVisible(tester, find.text('仍可读取的歌曲'));
+    expect(find.text('仍可读取的歌曲'), findsOneWidget);
+    expect(find.textContaining('收藏数据无法读取'), findsOneWidget);
+    expect(find.textContaining('播放记录无法读取'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.get('rongyin.music.favorites.v1'), 42);
+    expect(prefs.get('rongyin.music.history.v1'), {'invalid': true});
+    final savedPlaylists = jsonDecode(
+        prefs.getString('rongyin.music.playlists.v1')!) as List<dynamic>;
+    expect(savedPlaylists.single['id'], 'playlist-safe');
+  });
+
 }

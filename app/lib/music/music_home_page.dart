@@ -104,7 +104,10 @@ class _MusicHomePageState extends State<MusicHomePage> {
     MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
+      if (state.processingState == ProcessingState.completed &&
+          _requestedTrackId == null) {
+        // A manual selection/skip already queued by the user takes priority
+        // over the automatic next-track transition from the completed event.
         if (_tracks.length > 1) {
           unawaited(_playNext());
         } else if (mounted) {

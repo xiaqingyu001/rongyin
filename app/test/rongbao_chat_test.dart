@@ -1,9 +1,29 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rongyin_app/rongbao/rongbao_chat_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rongyin_app/rongbao/rongbao_chat_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+
+  testWidgets('unconfigured Rongbao explains why a message cannot be sent', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: RongbaoChatPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '你好，绒宝');
+    await tester.tap(find.byTooltip('发送'));
+    await tester.pump();
+
+    expect(find.text('模型尚未连接 · 当前聊天界面与本地记录已就绪'), findsOneWidget);
+    expect(find.text('绒宝的模型服务尚未接入，现在还不能发送消息。'), findsOneWidget);
+  });
 
   group('Rongbao chat messages', () {
     test('round-trips message data', () {

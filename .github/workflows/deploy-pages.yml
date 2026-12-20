@@ -48,6 +48,11 @@ jobs:
         working-directory: app
         run: flutter build web --release --base-href /rongyin/ --dart-define=RONGYIN_PREVIEW_MODE=true
 
+      - name: Add independent official website under /official
+        run: |
+          mkdir -p app/build/web/official
+          cp -R website/. app/build/web/official/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

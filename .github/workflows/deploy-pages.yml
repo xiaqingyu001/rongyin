@@ -52,6 +52,7 @@ jobs:
         run: |
           mkdir -p app/build/web/official
           cp -R website/. app/build/web/official/
+          cp app/assets/branding/Image_1796301832534_707.jpg app/build/web/official/rongyin-icon.jpg
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

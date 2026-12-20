@@ -5,9 +5,7 @@ import 'rongbao_memory_page.dart';
 import 'rongbao_memory_service.dart';
 
 class RongbaoChatPage extends StatefulWidget {
-  const RongbaoChatPage({this.onOpenVoiceSettings, super.key});
-
-  final VoidCallback? onOpenVoiceSettings;
+  const RongbaoChatPage({super.key});
 
   @override
   State<RongbaoChatPage> createState() => _RongbaoChatPageState();
@@ -176,11 +174,6 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                   );
                 },
                 icon: const Icon(Icons.psychology_outlined),
-              ),
-              IconButton(
-                tooltip: '选择音色',
-                onPressed: widget.onOpenVoiceSettings,
-                icon: const Icon(Icons.record_voice_over_outlined),
               ),
               IconButton(
                 tooltip: '清空聊天记录',

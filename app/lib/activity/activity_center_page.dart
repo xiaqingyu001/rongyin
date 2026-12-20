@@ -255,25 +255,54 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
   }
 
   Widget _buildCalendar(List<ActivityEvent> drafts) {
+    final sorted = [...drafts]..sort((a, b) => a.startAt.compareTo(b.startAt));
+    final now = DateTime.now();
+    final upcoming = sorted.where((event) => !event.endAt.isBefore(now)).toList();
+    final past = sorted.where((event) => event.endAt.isBefore(now)).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _ActivitySectionTitle(title: '活动日历', subtitle: '正式活动与本机草稿分开展示'),
+        const _ActivitySectionTitle(
+          title: '活动日历',
+          subtitle: '按活动时间整理本机草稿；公开活动将在服务接入后展示',
+        ),
         const SizedBox(height: 8),
         const _EmptyActivityState(
           icon: Icons.calendar_today_outlined,
           title: '暂无已核实的公开活动',
           message: '公开活动数据将在活动服务接入后显示。你的本机草稿不会被误认为已发布活动。',
         ),
-        if (drafts.isNotEmpty) ...[
+        if (upcoming.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const _ActivitySectionTitle(title: '即将开始', subtitle: '按开始时间从近到远排列'),
+          const SizedBox(height: 8),
+          for (final event in upcoming)
+            _ActivityDraftCard(
+              event: event,
+              onOpen: () => _openDraftDetails(event),
+              onEdit: () => _createDraft(event),
+              onDelete: () => _deleteDraft(event),
+            ),
+        ],
+        if (past.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const _ActivitySectionTitle(title: '已过活动时间', subtitle: '这些草稿仍保留在本机，可继续编辑'),
+          const SizedBox(height: 8),
+          for (final event in past.reversed)
+            _ActivityDraftCard(
+              event: event,
+              onOpen: () => _openDraftDetails(event),
+              onEdit: () => _createDraft(event),
+              onDelete: () => _deleteDraft(event),
+            ),
+        ],
+        if (drafts.isEmpty) ...[
           const SizedBox(height: 12),
-          const Text('本机草稿', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          for (final event in drafts) _ActivityDraftCard(
-            event: event,
-            onOpen: () => _openDraftDetails(event),
-            onEdit: () => _createDraft(event),
-            onDelete: () => _deleteDraft(event),
+          const _EmptyActivityState(
+            icon: Icons.event_note_outlined,
+            title: '暂无本机活动草稿',
+            message: '创建活动草稿后，会按活动时间显示在这里。',
           ),
         ],
       ],
@@ -281,22 +310,31 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
   }
 
   Widget _buildMyActivities(List<ActivityEvent> drafts) {
-    if (_loading) return const Center(child: Padding(
-      padding: EdgeInsets.all(28), child: CircularProgressIndicator(),
-    ));
+    if (_loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    final sorted = [...drafts]..sort((a, b) => a.startAt.compareTo(b.startAt));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _ActivitySectionTitle(title: '我的活动', subtitle: '管理你在本机创建的活动草稿'),
+        const _ActivitySectionTitle(
+          title: '我的活动',
+          subtitle: '管理你在本机创建的活动草稿，按活动开始时间排列',
+        ),
         const SizedBox(height: 8),
-        if (drafts.isEmpty)
+        if (sorted.isEmpty)
           const _EmptyActivityState(
             icon: Icons.event_note_outlined,
             title: '还没有活动草稿',
             message: '可以先创建活动草稿，完善时间、地点和介绍。服务器接入前，草稿只保存在当前设备。',
           )
         else
-          for (final event in drafts)
+          for (final event in sorted)
             _ActivityDraftCard(
               event: event,
               onOpen: () => _openDraftDetails(event),
@@ -705,42 +743,160 @@ class _ActivityDraftCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
   });
+
   final ActivityEvent event;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      onTap: onOpen,
-      leading: event.coverImageBase64 == null
-          ? const CircleAvatar(child: Icon(Icons.edit_calendar_outlined))
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(base64Decode(event.coverImageBase64!), width: 56, height: 56, fit: BoxFit.cover),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (event.coverImageBase64 != null)
+              AspectRatio(
+                aspectRatio: 16 / 7,
+                child: Image.memory(
+                  base64Decode(event.coverImageBase64!),
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.broken_image_outlined, size: 30),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (event.coverImageBase64 == null) ...[
+                    CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Icon(Icons.edit_calendar_outlined,
+                        color: theme.colorScheme.onPrimaryContainer),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(event.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          )),
+                        const SizedBox(height: 7),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(event.category),
+                              padding: EdgeInsets.zero,
+                            ),
+                            const Chip(
+                              visualDensity: VisualDensity.compact,
+                              avatar: Icon(Icons.edit_note, size: 15),
+                              label: Text('本机草稿'),
+                              padding: EdgeInsets.zero,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        _DraftMetadataLine(
+                          icon: Icons.schedule_outlined,
+                          text: _dateTimeText(event.startAt),
+                        ),
+                        const SizedBox(height: 4),
+                        _DraftMetadataLine(
+                          icon: Icons.location_on_outlined,
+                          text: [event.city, event.venue]
+                              .where((part) => part.trim().isNotEmpty)
+                              .join(' · ').isEmpty
+                              ? '地点暂未填写'
+                              : [event.city, event.venue]
+                                  .where((part) => part.trim().isNotEmpty)
+                                  .join(' · '),
+                        ),
+                        const SizedBox(height: 4),
+                        _DraftMetadataLine(
+                          icon: Icons.groups_outlined,
+                          text: event.organizerName.isEmpty
+                              ? '主办方暂未填写'
+                              : event.organizerName,
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: '草稿操作',
+                    onSelected: (value) {
+                      if (value == 'edit') onEdit();
+                      if (value == 'delete') onDelete();
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('编辑草稿'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.delete_outline),
+                          title: Text('删除草稿'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-      title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        '${event.category} · ${event.city} · ${_dateText(event.startAt)}\n主办方：${event.organizerName} · 仅本机草稿',
+          ],
+        ),
       ),
-      isThreeLine: true,
-      trailing: PopupMenuButton<String>(
-        tooltip: '草稿操作',
-        onSelected: (value) {
-          if (value == 'edit') onEdit();
-          if (value == 'delete') onDelete();
-        },
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: 'edit', child: ListTile(
-            dense: true, leading: Icon(Icons.edit_outlined), title: Text('编辑草稿'),
-          )),
-          PopupMenuItem(value: 'delete', child: ListTile(
-            dense: true, leading: Icon(Icons.delete_outline), title: Text('删除草稿'),
-          )),
-        ],
+    );
+  }
+}
+
+class _DraftMetadataLine extends StatelessWidget {
+  const _DraftMetadataLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
-    ),
+    ],
   );
 }
 

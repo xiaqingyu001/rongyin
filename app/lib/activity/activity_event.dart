@@ -13,6 +13,11 @@ class ActivityEvent {
     required this.organizerName,
     required this.description,
     this.status = ActivityEventStatus.draft,
+    this.registrationRules = '',
+    this.capacity,
+    this.registrationDeadline,
+    this.requirements = '',
+    this.contactInfo = '',
   });
 
   final String id;
@@ -26,6 +31,11 @@ class ActivityEvent {
   final String organizerName;
   final String description;
   final ActivityEventStatus status;
+  final String registrationRules;
+  final int? capacity;
+  final DateTime? registrationDeadline;
+  final String requirements;
+  final String contactInfo;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -39,6 +49,11 @@ class ActivityEvent {
     'organizerName': organizerName,
     'description': description,
     'status': status.name,
+    'registrationRules': registrationRules,
+    'capacity': capacity,
+    'registrationDeadline': registrationDeadline?.toIso8601String(),
+    'requirements': requirements,
+    'contactInfo': contactInfo,
   };
 
   factory ActivityEvent.fromJson(Map<String, Object?> json) {
@@ -59,6 +74,13 @@ class ActivityEvent {
       organizerName: json['organizerName'] as String? ?? '',
       description: json['description'] as String? ?? '',
       status: status,
+      registrationRules: json['registrationRules'] as String? ?? '',
+      capacity: (json['capacity'] as num?)?.toInt(),
+      registrationDeadline: json['registrationDeadline'] == null
+          ? null
+          : DateTime.tryParse(json['registrationDeadline'] as String),
+      requirements: json['requirements'] as String? ?? '',
+      contactInfo: json['contactInfo'] as String? ?? '',
     );
   }
 }

@@ -16,9 +16,20 @@ class _RongbaoMemoryPageState extends State<RongbaoMemoryPage> {
   void initState() { super.initState(); _reload(); }
 
   Future<void> _reload() async {
-    final items = await _store.load();
-    if (!mounted) return;
-    setState(() { _items = items; _loading = false; });
+    try {
+      final items = await _store.load();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('读取长期记忆失败：$error')),
+      );
+    }
   }
 
   Future<void> _edit([RongbaoMemoryItem? old]) async {
@@ -73,12 +84,30 @@ class _RongbaoMemoryPageState extends State<RongbaoMemoryPage> {
 
   Future<void> _delete(RongbaoMemoryItem item) async {
     if (!await _confirm('删除这条记忆？', '绒宝后续对话将不再使用这条记忆。', '删除')) return;
-    await _store.delete(item.id); await _reload();
+    try {
+      await _store.delete(item.id);
+      await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('删除记忆失败：$error')),
+        );
+      }
+    }
   }
 
   Future<void> _clearAll() async {
     if (!await _confirm('清空全部长期记忆？', '这不会删除聊天记录，但绒宝将不再使用已保存的长期记忆。此操作无法撤销。', '全部清空')) return;
-    await _store.clear(); await _reload();
+    try {
+      await _store.clear();
+      await _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('清空记忆失败：$error')),
+        );
+      }
+    }
   }
 
   @override

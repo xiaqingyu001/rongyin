@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../lib/activity/activity_event.dart';
-import '../lib/activity/activity_repository.dart';
+import 'package:rongyin_app/activity/activity_event.dart';
+import 'package:rongyin_app/activity/activity_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +20,7 @@ void main() {
     endAt: DateTime(2027, 1, 17, 18),
     organizerName: '测试主办方',
     description: '仅用于本地草稿测试',
+    coverImageBase64: 'dGVzdC1pbWFnZS1ieXRlcw==',
   );
 
   setUp(() => SharedPreferences.setMockInitialValues({}));

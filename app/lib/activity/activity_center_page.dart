@@ -745,68 +745,124 @@ class _ActivityDraftCard extends StatelessWidget {
 }
 
 class _ActivityDraftDetailPage extends StatelessWidget {
-  const _ActivityDraftDetailPage({
-    required this.event,
-    required this.onEdit,
-  });
+  const _ActivityDraftDetailPage({required this.event, required this.onEdit});
 
   final ActivityEvent event;
   final VoidCallback onEdit;
 
+  String get _statusLabel {
+    switch (event.status) {
+      case ActivityEventStatus.draft: return '本机草稿';
+      case ActivityEventStatus.pendingReview: return '待审核';
+      case ActivityEventStatus.published: return '已发布';
+      case ActivityEventStatus.ongoing: return '进行中';
+      case ActivityEventStatus.completed: return '已结束';
+      case ActivityEventStatus.rejected: return '审核未通过';
+      case ActivityEventStatus.cancelled: return '已取消';
+      case ActivityEventStatus.postponed: return '已延期';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final location = [event.region, event.city, event.venue]
+        .where((part) => part.trim().isNotEmpty).join(' · ');
     return Scaffold(
       appBar: AppBar(
         title: const Text('活动详情'),
         actions: [
-          IconButton(
-            tooltip: '编辑草稿',
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined),
-          ),
+          IconButton(tooltip: '编辑草稿', onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined)),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           if (event.coverImageBase64 != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.memory(base64Decode(event.coverImageBase64!), fit: BoxFit.cover),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.memory(
+                      base64Decode(event.coverImageBase64!),
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.broken_image_outlined, size: 36),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
           ],
-          Text(event.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
+          Text(event.title,
+            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              Chip(label: Text(event.category)),
-              const Chip(avatar: Icon(Icons.edit_note, size: 17), label: Text('本机草稿')),
+              Chip(avatar: const Icon(Icons.category_outlined, size: 17),
+                label: Text(event.category)),
+              Chip(
+                avatar: Icon(event.status == ActivityEventStatus.draft
+                    ? Icons.edit_note : Icons.info_outline, size: 17),
+                label: Text(_statusLabel),
+              ),
             ],
           ),
           const SizedBox(height: 18),
-          _ActivityDetailRow(icon: Icons.schedule_outlined, title: '活动时间',
-            value: '${_dateTimeText(event.startAt)}\n至 ${_dateTimeText(event.endAt)}'),
-          _ActivityDetailRow(icon: Icons.location_on_outlined, title: '活动地点',
-            value: [event.region, event.city, event.venue].where((part) => part.trim().isNotEmpty).join(' · ')),
-          _ActivityDetailRow(icon: Icons.groups_outlined, title: '主办方', value: event.organizerName),
-          _ActivityDetailRow(icon: Icons.rule_outlined, title: '报名规则', value: event.registrationRules),
-          _ActivityDetailRow(icon: Icons.people_outline, title: '人数上限', value: event.capacity?.toString() ?? '暂未设置'),
-          _ActivityDetailRow(icon: Icons.event_busy_outlined, title: '报名截止', value: event.registrationDeadline == null ? '暂未设置' : _dateTimeText(event.registrationDeadline!)),
-          _ActivityDetailRow(icon: Icons.fact_check_outlined, title: '参与要求', value: event.requirements),
-          _ActivityDetailRow(icon: Icons.contact_support_outlined, title: '联系方式', value: event.contactInfo),
+          _ActivityInfoSection(
+            title: '时间与地点',
+            icon: Icons.event_available_outlined,
+            children: [
+              _ActivityDetailRow(icon: Icons.schedule_outlined, title: '活动时间',
+                value: '\${_dateTimeText(event.startAt)}\n至 \${_dateTimeText(event.endAt)}'),
+              _ActivityDetailRow(icon: Icons.location_on_outlined, title: '活动地点',
+                value: location),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _ActivityOrganizerCard(organizerName: event.organizerName),
+          const SizedBox(height: 12),
+          _ActivityInfoSection(
+            title: '报名信息',
+            icon: Icons.assignment_outlined,
+            children: [
+              _ActivityDetailRow(icon: Icons.rule_outlined, title: '报名规则',
+                value: event.registrationRules),
+              _ActivityDetailRow(icon: Icons.people_outline, title: '人数上限',
+                value: event.capacity?.toString() ?? '暂未设置'),
+              _ActivityDetailRow(icon: Icons.event_busy_outlined, title: '报名截止',
+                value: event.registrationDeadline == null
+                    ? '暂未设置' : _dateTimeText(event.registrationDeadline!)),
+              _ActivityDetailRow(icon: Icons.fact_check_outlined, title: '参与要求',
+                value: event.requirements),
+              _ActivityDetailRow(icon: Icons.contact_support_outlined, title: '联系方式',
+                value: event.contactInfo),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _ActivityInfoSection(
+            title: '活动介绍',
+            icon: Icons.description_outlined,
+            children: [
+              Text(event.description.trim().isEmpty
+                  ? '暂未填写活动介绍。' : event.description,
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.55)),
+            ],
+          ),
           const SizedBox(height: 16),
-          Text('活动介绍', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(event.description.trim().isEmpty ? '暂未填写活动介绍。' : event.description),
-          const SizedBox(height: 22),
           Card(
+            color: theme.colorScheme.surfaceContainerHighest,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -814,23 +870,89 @@ class _ActivityDraftDetailPage extends StatelessWidget {
                 children: [
                   const Icon(Icons.info_outline),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '这是一份仅保存在当前设备的草稿。它尚未提交审核或公开发布，主办方身份也未经平台核验；目前不能接受报名。',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
+                  Expanded(child: Text(
+                    '这是一份仅保存在当前设备的草稿。它尚未提交审核或公开发布，主办方身份也未经平台核验；目前不能接受报名。',
+                    style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
+                  )),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('编辑活动草稿'),
-          ),
+          FilledButton.icon(onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined), label: const Text('编辑活动草稿')),
         ],
+      ),
+    );
+  }
+}
+
+class _ActivityInfoSection extends StatelessWidget {
+  const _ActivityInfoSection({
+    required this.title, required this.icon, required this.children,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icon, size: 19, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(title, style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityOrganizerCard extends StatelessWidget {
+  const _ActivityOrganizerCard({required this.organizerName});
+  final String organizerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          CircleAvatar(
+            radius: 23,
+            backgroundColor: theme.colorScheme.primaryContainer,
+            child: Icon(Icons.groups_2_outlined,
+              color: theme.colorScheme.onPrimaryContainer),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('主办方', style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 3),
+              Text(organizerName.trim().isEmpty ? '暂未填写' : organizerName,
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text('主办方身份尚未经过平台核验',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant)),
+            ],
+          )),
+        ]),
       ),
     );
   }
@@ -838,9 +960,7 @@ class _ActivityDraftDetailPage extends StatelessWidget {
 
 class _ActivityDetailRow extends StatelessWidget {
   const _ActivityDetailRow({
-    required this.icon,
-    required this.title,
-    required this.value,
+    required this.icon, required this.title, required this.value,
   });
 
   final IconData icon;
@@ -849,16 +969,14 @@ class _ActivityDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 15),
+    padding: const EdgeInsets.only(bottom: 13),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 68,
-          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 10),
+        SizedBox(width: 68,
+          child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
         Expanded(child: Text(value.isEmpty ? '暂未填写' : value)),
       ],
     ),

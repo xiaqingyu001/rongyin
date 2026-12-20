@@ -981,7 +981,7 @@ class _ActivityDraftDetailPage extends StatelessWidget {
             icon: Icons.event_available_outlined,
             children: [
               _ActivityDetailRow(icon: Icons.schedule_outlined, title: '活动时间',
-                value: '\${_dateTimeText(event.startAt)}\n至 \${_dateTimeText(event.endAt)}'),
+                value: '${_dateTimeText(event.startAt)}\n至 ${_dateTimeText(event.endAt)}'),
               _ActivityDetailRow(icon: Icons.location_on_outlined, title: '活动地点',
                 value: location),
             ],

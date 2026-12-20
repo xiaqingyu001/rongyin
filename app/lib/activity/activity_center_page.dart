@@ -906,7 +906,15 @@ class _ActivityCoverPicker extends StatelessWidget {
                       children: [Icon(Icons.add_photo_alternate_outlined, size: 34), SizedBox(height: 6), Text('尚未选择封面')],
                     ),
                   )
-                : Image.memory(_decodeCoverImage(imageBase64!) ?? Uint8List(0), fit: BoxFit.cover),
+                : Image.memory(
+                    _decodeCoverImage(imageBase64!) ?? Uint8List(0),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image_outlined, size: 30),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 6),

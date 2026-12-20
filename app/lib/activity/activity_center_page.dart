@@ -321,10 +321,15 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
   final _venue = TextEditingController();
   final _organizer = TextEditingController();
   final _description = TextEditingController();
+  final _registrationRules = TextEditingController();
+  final _capacity = TextEditingController();
+  final _requirements = TextEditingController();
+  final _contactInfo = TextEditingController();
   late String _category;
   late String _region;
   late DateTime _start;
   late DateTime _end;
+  DateTime? _registrationDeadline;
 
   @override
   void initState() {
@@ -335,6 +340,11 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     _venue.text = event?.venue ?? '';
     _organizer.text = event?.organizerName ?? '';
     _description.text = event?.description ?? '';
+    _registrationRules.text = event?.registrationRules ?? '';
+    _capacity.text = event?.capacity?.toString() ?? '';
+    _requirements.text = event?.requirements ?? '';
+    _contactInfo.text = event?.contactInfo ?? '';
+    _registrationDeadline = event?.registrationDeadline;
     _category = event?.category ?? '兽聚';
     _region = event?.region ?? '中国大陆';
     _start = event?.startAt ?? DateTime.now().add(const Duration(days: 14));
@@ -348,6 +358,10 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     _venue.dispose();
     _organizer.dispose();
     _description.dispose();
+    _registrationRules.dispose();
+    _capacity.dispose();
+    _requirements.dispose();
+    _contactInfo.dispose();
     super.dispose();
   }
 
@@ -369,6 +383,18 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
         _end = value;
       }
     });
+  }
+
+  Future<void> _chooseRegistrationDeadline() async {
+    final initial = _registrationDeadline ?? _start;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (date == null || !mounted) return;
+    setState(() => _registrationDeadline = DateTime(date.year, date.month, date.day, 23, 59));
   }
 
   @override
@@ -441,6 +467,49 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
                   maxLines: 5,
                   decoration: const InputDecoration(labelText: '活动介绍'),
                 ),
+                const SizedBox(height: 16),
+                const Align(alignment: Alignment.centerLeft, child: Text('报名信息（草稿字段）', style: TextStyle(fontWeight: FontWeight.w700))),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _registrationRules,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: '报名规则', hintText: '例如：是否需要审核、报名后注意事项'),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _capacity,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: '人数上限（选填）', hintText: '留空表示暂未设置'),
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) return null;
+                    final number = int.tryParse(text);
+                    return number == null || number <= 0 ? '请输入大于 0 的整数' : null;
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: _chooseRegistrationDeadline,
+                    icon: const Icon(Icons.event_busy_outlined),
+                    label: Text(_registrationDeadline == null ? '设置报名截止日期' : '截止：${_dateText(_registrationDeadline!)}'),
+                  )),
+                  if (_registrationDeadline != null)
+                    IconButton(tooltip: '清除截止日期', onPressed: () => setState(() => _registrationDeadline = null), icon: const Icon(Icons.clear)),
+                ]),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _requirements,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: '参与要求', hintText: '例如：年龄要求、携带物品、入场须知'),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _contactInfo,
+                  decoration: const InputDecoration(labelText: '联系方式（选填）', hintText: '建议填写公开的活动联系渠道，避免个人敏感信息'),
+                ),
                 const SizedBox(height: 8),
                 const Text(
                   '当前仅保存本机草稿，不代表主办方已认证，也不会公开发布或接受报名。',
@@ -460,6 +529,10 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('结束时间不能早于开始时间')));
               return;
             }
+            if (_registrationDeadline != null && _registrationDeadline!.isAfter(_start)) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('报名截止日期不能晚于活动开始日期')));
+              return;
+            }
             Navigator.pop(context, ActivityEvent(
               id: widget.existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
               title: _title.text.trim(),
@@ -471,6 +544,11 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
               endAt: _end,
               organizerName: _organizer.text.trim(),
               description: _description.text.trim(),
+              registrationRules: _registrationRules.text.trim(),
+              capacity: _capacity.text.trim().isEmpty ? null : int.parse(_capacity.text.trim()),
+              registrationDeadline: _registrationDeadline,
+              requirements: _requirements.text.trim(),
+              contactInfo: _contactInfo.text.trim(),
             ));
           },
           child: Text(widget.existing == null ? '保存草稿' : '保存修改'),
@@ -608,6 +686,11 @@ class _ActivityDraftDetailPage extends StatelessWidget {
           _ActivityDetailRow(icon: Icons.location_on_outlined, title: '活动地点',
             value: [event.region, event.city, event.venue].where((part) => part.trim().isNotEmpty).join(' · ')),
           _ActivityDetailRow(icon: Icons.groups_outlined, title: '主办方', value: event.organizerName),
+          _ActivityDetailRow(icon: Icons.rule_outlined, title: '报名规则', value: event.registrationRules),
+          _ActivityDetailRow(icon: Icons.people_outline, title: '人数上限', value: event.capacity?.toString() ?? '暂未设置'),
+          _ActivityDetailRow(icon: Icons.event_busy_outlined, title: '报名截止', value: event.registrationDeadline == null ? '暂未设置' : _dateTimeText(event.registrationDeadline!)),
+          _ActivityDetailRow(icon: Icons.fact_check_outlined, title: '参与要求', value: event.requirements),
+          _ActivityDetailRow(icon: Icons.contact_support_outlined, title: '联系方式', value: event.contactInfo),
           const SizedBox(height: 16),
           Text('活动介绍', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -554,7 +555,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
                       child: Image.memory(
-                        base64Decode(event.coverImageBase64!),
+                        _decodeCoverImage(event.coverImageBase64!) ?? Uint8List(0),
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -834,6 +835,15 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
   }
 }
 
+Uint8List? _decodeCoverImage(String encoded) {
+  try {
+    final bytes = base64Decode(encoded);
+    return bytes.isEmpty ? null : bytes;
+  } catch (_) {
+    return null;
+  }
+}
+
 class _ActivityPreviewRow extends StatelessWidget {
   const _ActivityPreviewRow({
     required this.icon,
@@ -896,7 +906,7 @@ class _ActivityCoverPicker extends StatelessWidget {
                       children: [Icon(Icons.add_photo_alternate_outlined, size: 34), SizedBox(height: 6), Text('尚未选择封面')],
                     ),
                   )
-                : Image.memory(base64Decode(imageBase64!), fit: BoxFit.cover),
+                : Image.memory(_decodeCoverImage(imageBase64!) ?? Uint8List(0), fit: BoxFit.cover),
           ),
         ),
         const SizedBox(height: 6),
@@ -994,7 +1004,7 @@ class _ActivityDraftCard extends StatelessWidget {
               AspectRatio(
                 aspectRatio: 16 / 7,
                 child: Image.memory(
-                  base64Decode(event.coverImageBase64!),
+                  _decodeCoverImage(event.coverImageBase64!) ?? Uint8List(0),
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(

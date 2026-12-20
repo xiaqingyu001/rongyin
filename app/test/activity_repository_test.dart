@@ -55,6 +55,47 @@ void main() {
     expect(drafts.single.id, 'event-1');
   });
 
+  test('旧版草稿缺少报名字段时仍可读取', () {
+    final oldJson = sample().toJson()
+      ..remove('registrationRules')
+      ..remove('capacity')
+      ..remove('registrationDeadline')
+      ..remove('requirements')
+      ..remove('contactInfo');
+    final restored = ActivityEvent.fromJson(oldJson);
+    expect(restored.registrationRules, '');
+    expect(restored.capacity, isNull);
+    expect(restored.registrationDeadline, isNull);
+    expect(restored.requirements, '');
+    expect(restored.contactInfo, '');
+  });
+
+  test('报名字段可完整序列化并恢复', () {
+    final event = ActivityEvent(
+      id: 'event-registration',
+      title: '报名字段测试',
+      category: '兽聚',
+      region: '中国大陆',
+      city: '成都',
+      venue: '测试场地',
+      startAt: DateTime(2027, 1, 17, 10),
+      endAt: DateTime(2027, 1, 17, 18),
+      organizerName: '测试主办方',
+      description: '介绍',
+      registrationRules: '需提前报名',
+      capacity: 80,
+      registrationDeadline: DateTime(2027, 1, 15, 23, 59),
+      requirements: '遵守现场秩序',
+      contactInfo: '官方活动账号',
+    );
+    final restored = ActivityEvent.fromJson(event.toJson());
+    expect(restored.registrationRules, '需提前报名');
+    expect(restored.capacity, 80);
+    expect(restored.registrationDeadline, DateTime(2027, 1, 15, 23, 59));
+    expect(restored.requirements, '遵守现场秩序');
+    expect(restored.contactInfo, '官方活动账号');
+  });
+
   test('删除草稿后列表为空', () async {
     final repository = ActivityRepository();
     await repository.saveDraft(sample());

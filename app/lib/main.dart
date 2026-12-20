@@ -475,7 +475,7 @@ class _RongYinShellState extends State<RongYinShell> {
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
               NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '绒宝'),
-              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
+              NavigationDestination(icon: Icon(Icons.event_available_outlined), label: '活动'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ];
             return Scaffold(

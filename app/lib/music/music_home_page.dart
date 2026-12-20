@@ -537,19 +537,24 @@ class _MusicHomePageState extends State<MusicHomePage> {
     final isPlayingTrack = _playingId == track.id;
     final isRequestedTrack = _requestedTrackId == track.id;
     if (isPlayingTrack || isRequestedTrack) {
-      // Invalidate both an active load and a queued request before waiting.
-      // Only stop the player when the deleted track is the active track;
-      // deleting a queued next track must not interrupt the current song.
-      ++_playRequestId;
-      _requestedTrackId = null;
+      // Invalidate only a request targeting the deleted track. A newer request
+      // for another song must remain valid while the current track is removed.
+      if (isRequestedTrack) {
+        ++_playRequestId;
+        _requestedTrackId = null;
+      }
       try {
         await _playQueue;
-        if (isPlayingTrack) await _player.stop();
+        // The queue may have advanced to another song while we were waiting.
+        // Stop only if the deleted track is still the active one.
+        if (_playingId == track.id) {
+          await _player.stop();
+          _playingId = null;
+        }
       } catch (error) {
         if (mounted) setState(() => _error = '停止播放失败，歌曲未删除：$error');
         return;
       }
-      if (isPlayingTrack) _playingId = null;
     }
 
     final previousTracks = List<MusicTrack>.from(_tracks);

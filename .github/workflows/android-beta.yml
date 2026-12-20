@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: rongyin-android-beta-${{ github.ref }}
@@ -87,6 +87,20 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish standalone APK download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-beta-${{ github.run_number }}
+          name: RongYin Android Beta #${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          body: |
+            Automated RongYin Android debug build for device testing.
+            This is not a signed production release or a Play Store package.
+          files: app/build/app/outputs/flutter-apk/app-debug.apk
+          fail_on_unmatched_files: true
 
 # This workflow produces a CI debug APK for testing. It does not replace
 # the project's approved release signing identity or create a Play Store release.

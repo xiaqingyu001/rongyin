@@ -55,8 +55,12 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 
   Future<void> _prepareApp() async {
-    // Keep the branded opening animation visible long enough to be perceived,
-    // while loading persisted visual preferences in parallel.
+    // The web app opens directly without a branded splash animation.
+    // Keep the existing short branded opening only on native platforms.
+    if (kIsWeb) {
+      await settings.load();
+      return;
+    }
     await Future.wait<void>([
       settings.load(),
       Future<void>.delayed(const Duration(milliseconds: 1400)),
@@ -90,6 +94,12 @@ class _RongYinAppState extends State<RongYinApp> {
             future: _boot,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
+                if (kIsWeb) {
+                  return ColoredBox(
+                    color: settings.surfaceColor,
+                    child: const SizedBox.expand(),
+                  );
+                }
                 return const RongYinSplashPage();
               }
               // The app opens in guest experience mode. Admin authentication

@@ -234,7 +234,7 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   tooltip: '发送',
-                  onPressed: _provider.isConfigured && !_sending ? _send : null,
+                  onPressed: _sending ? null : _send,
                   icon: const Icon(Icons.arrow_upward_rounded),
                 ),
               ],

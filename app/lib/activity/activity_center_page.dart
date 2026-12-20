@@ -439,12 +439,20 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     }
   }
 
+  String? get _scheduleError {
+    if (!_end.isAfter(_start)) return '结束时间必须晚于开始时间。';
+    if (_registrationDeadline != null && _registrationDeadline!.isAfter(_start)) {
+      return '报名截止时间必须早于或等于活动开始时间。';
+    }
+    return null;
+  }
+
   Future<void> _chooseDate(bool isStart) async {
     final initial = isStart ? _start : _end;
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      firstDate: DateTime(2000),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
     if (date == null || !mounted) return;
@@ -452,7 +460,25 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
       final value = DateTime(date.year, date.month, date.day, initial.hour, initial.minute);
       if (isStart) {
         _start = value;
-        if (_end.isBefore(_start)) _end = _start.add(const Duration(hours: 2));
+      } else {
+        _end = value;
+      }
+    });
+  }
+
+  Future<void> _chooseTime(bool isStart) async {
+    final initial = isStart ? _start : _end;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      final value = DateTime(
+        initial.year, initial.month, initial.day, time.hour, time.minute,
+      );
+      if (isStart) {
+        _start = value;
       } else {
         _end = value;
       }
@@ -464,7 +490,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      firstDate: DateTime(2000),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
     );
     if (date == null || !mounted) return;
@@ -530,16 +556,42 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
                     Expanded(child: OutlinedButton.icon(
                       onPressed: () => _chooseDate(true),
                       icon: const Icon(Icons.event),
-                      label: Text('开始：${_dateText(_start)}'),
+                      label: Text('开始日期：${_dateText(_start)}'),
                     )),
                     const SizedBox(width: 8),
                     Expanded(child: OutlinedButton.icon(
                       onPressed: () => _chooseDate(false),
                       icon: const Icon(Icons.event_available),
-                      label: Text('结束：${_dateText(_end)}'),
+                      label: Text('结束日期：${_dateText(_end)}'),
                     )),
                   ],
                 ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () => _chooseTime(true),
+                      icon: const Icon(Icons.schedule),
+                      label: Text('开始时间：${_timeText(_start)}'),
+                    )),
+                    const SizedBox(width: 8),
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () => _chooseTime(false),
+                      icon: const Icon(Icons.schedule_outlined),
+                      label: Text('结束时间：${_timeText(_end)}'),
+                    )),
+                  ],
+                ),
+                if (_scheduleError != null) ...[
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _scheduleError!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _description,
@@ -605,12 +657,12 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            if (_end.isBefore(_start)) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('结束时间不能早于开始时间')));
+            if (!_end.isAfter(_start)) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('结束时间必须晚于开始时间')));
               return;
             }
             if (_registrationDeadline != null && _registrationDeadline!.isAfter(_start)) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('报名截止日期不能晚于活动开始日期')));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('报名截止时间必须早于或等于活动开始时间')));
               return;
             }
             Navigator.pop(context, ActivityEvent(
@@ -1144,3 +1196,6 @@ String _dateTimeText(DateTime date) =>
 
 String _dateText(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+String _timeText(DateTime date) =>
+    '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

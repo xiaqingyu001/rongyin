@@ -55,10 +55,10 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
     }
   }
 
-  Future<void> _createDraft() async {
+  Future<void> _createDraft([ActivityEvent? existing]) async {
     final result = await showDialog<ActivityEvent>(
       context: context,
-      builder: (context) => const _CreateActivityDraftDialog(),
+      builder: (context) => _CreateActivityDraftDialog(existing: existing),
     );
     if (result == null) return;
     try {
@@ -252,7 +252,11 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
           const SizedBox(height: 12),
           const Text('本机草稿', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          for (final event in drafts) _ActivityDraftCard(event: event, onDelete: () => _deleteDraft(event)),
+          for (final event in drafts) _ActivityDraftCard(
+            event: event,
+            onEdit: () => _createDraft(event),
+            onDelete: () => _deleteDraft(event),
+          ),
         ],
       ],
     );
@@ -274,14 +278,21 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
             message: '可以先创建活动草稿，完善时间、地点和介绍。服务器接入前，草稿只保存在当前设备。',
           )
         else
-          for (final event in drafts) _ActivityDraftCard(event: event, onDelete: () => _deleteDraft(event)),
+          for (final event in drafts)
+            _ActivityDraftCard(
+              event: event,
+              onEdit: () => _createDraft(event),
+              onDelete: () => _deleteDraft(event),
+            ),
       ],
     );
   }
 }
 
 class _CreateActivityDraftDialog extends StatefulWidget {
-  const _CreateActivityDraftDialog();
+  const _CreateActivityDraftDialog({this.existing});
+
+  final ActivityEvent? existing;
 
   @override
   State<_CreateActivityDraftDialog> createState() => _CreateActivityDraftDialogState();
@@ -294,10 +305,25 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
   final _venue = TextEditingController();
   final _organizer = TextEditingController();
   final _description = TextEditingController();
-  String _category = '兽聚';
-  String _region = '中国大陆';
-  DateTime _start = DateTime.now().add(const Duration(days: 14));
-  DateTime _end = DateTime.now().add(const Duration(days: 14, hours: 6));
+  late String _category;
+  late String _region;
+  late DateTime _start;
+  late DateTime _end;
+
+  @override
+  void initState() {
+    super.initState();
+    final event = widget.existing;
+    _title.text = event?.title ?? '';
+    _city.text = event?.city ?? '';
+    _venue.text = event?.venue ?? '';
+    _organizer.text = event?.organizerName ?? '';
+    _description.text = event?.description ?? '';
+    _category = event?.category ?? '兽聚';
+    _region = event?.region ?? '中国大陆';
+    _start = event?.startAt ?? DateTime.now().add(const Duration(days: 14));
+    _end = event?.endAt ?? DateTime.now().add(const Duration(days: 14, hours: 6));
+  }
 
   @override
   void dispose() {
@@ -332,7 +358,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('创建活动草稿'),
+      title: Text(widget.existing == null ? '创建活动草稿' : '编辑活动草稿'),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -419,7 +445,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
               return;
             }
             Navigator.pop(context, ActivityEvent(
-              id: DateTime.now().microsecondsSinceEpoch.toString(),
+              id: widget.existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
               title: _title.text.trim(),
               category: _category,
               region: _region,
@@ -431,7 +457,7 @@ class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> 
               description: _description.text.trim(),
             ));
           },
-          child: const Text('保存草稿'),
+          child: Text(widget.existing == null ? '保存草稿' : '保存修改'),
         ),
       ],
     );
@@ -484,8 +510,13 @@ class _EmptyActivityState extends StatelessWidget {
 }
 
 class _ActivityDraftCard extends StatelessWidget {
-  const _ActivityDraftCard({required this.event, required this.onDelete});
+  const _ActivityDraftCard({
+    required this.event,
+    required this.onEdit,
+    required this.onDelete,
+  });
   final ActivityEvent event;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -497,10 +528,20 @@ class _ActivityDraftCard extends StatelessWidget {
         '${event.category} · ${event.city} · ${_dateText(event.startAt)}\n主办方：${event.organizerName} · 仅本机草稿',
       ),
       isThreeLine: true,
-      trailing: IconButton(
-        tooltip: '删除草稿',
-        onPressed: onDelete,
-        icon: const Icon(Icons.delete_outline),
+      trailing: PopupMenuButton<String>(
+        tooltip: '草稿操作',
+        onSelected: (value) {
+          if (value == 'edit') onEdit();
+          if (value == 'delete') onDelete();
+        },
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'edit', child: ListTile(
+            dense: true, leading: Icon(Icons.edit_outlined), title: Text('编辑草稿'),
+          )),
+          PopupMenuItem(value: 'delete', child: ListTile(
+            dense: true, leading: Icon(Icons.delete_outline), title: Text('删除草稿'),
+          )),
+        ],
       ),
     ),
   );

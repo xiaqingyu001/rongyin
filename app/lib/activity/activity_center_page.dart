@@ -1,0 +1,510 @@
+import 'package:flutter/material.dart';
+
+import 'activity_event.dart';
+import 'activity_repository.dart';
+
+class ActivityCenterPage extends StatefulWidget {
+  const ActivityCenterPage({super.key, this.repository});
+
+  final ActivityRepository? repository;
+
+  @override
+  State<ActivityCenterPage> createState() => _ActivityCenterPageState();
+}
+
+class _ActivityCenterPageState extends State<ActivityCenterPage> {
+  late final ActivityRepository _repository = widget.repository ?? ActivityRepository();
+  final TextEditingController _searchController = TextEditingController();
+  int _tab = 0;
+  String _category = '全部';
+  String _region = '全部中国境内';
+  List<ActivityEvent> _drafts = const [];
+  bool _loading = true;
+  String? _loadError;
+
+  static const _categories = ['全部', '兽聚', '音乐演出', '音乐节', '创作者交流', '展会', '线下聚会'];
+  static const _regions = ['全部中国境内', '中国大陆', '香港特别行政区', '澳门特别行政区', '台湾地区'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDrafts();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDrafts() async {
+    try {
+      final drafts = await _repository.loadDrafts();
+      if (!mounted) return;
+      setState(() {
+        _drafts = drafts;
+        _loading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = '读取本地草稿失败：$error';
+      });
+    }
+  }
+
+  Future<void> _createDraft() async {
+    final result = await showDialog<ActivityEvent>(
+      context: context,
+      builder: (context) => const _CreateActivityDraftDialog(),
+    );
+    if (result == null) return;
+    try {
+      await _repository.saveDraft(result);
+      await _loadDrafts();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('活动草稿已保存在本机，尚未发布或提交审核。')),
+      );
+      setState(() => _tab = 2);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('保存失败：$error')),
+      );
+    }
+  }
+
+  Future<void> _deleteDraft(ActivityEvent event) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除活动草稿？'),
+        content: Text('将删除「${event.title}」的本机草稿。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _repository.deleteDraft(event.id);
+    await _loadDrafts();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final filteredDrafts = _drafts.where((event) {
+      final matchesQuery = query.isEmpty ||
+          event.title.toLowerCase().contains(query) ||
+          event.city.toLowerCase().contains(query) ||
+          event.organizerName.toLowerCase().contains(query);
+      final matchesCategory = _category == '全部' || event.category == _category;
+      final matchesRegion = _region == '全部中国境内' || event.region == _region;
+      return matchesQuery && matchesCategory && matchesRegion;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('活动中心', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: _createDraft,
+              icon: const Icon(Icons.add),
+              label: const Text('创建活动'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '发现兽聚、音乐演出、创作者交流与线下活动。',
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('发现'), icon: Icon(Icons.explore_outlined)),
+            ButtonSegment(value: 1, label: Text('日历'), icon: Icon(Icons.calendar_month_outlined)),
+            ButtonSegment(value: 2, label: Text('我的活动'), icon: Icon(Icons.event_note_outlined)),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (value) => setState(() => _tab = value.first),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: '搜索活动、城市或主办方',
+            suffixIcon: IconButton(
+              tooltip: '清除搜索',
+              onPressed: () {
+                _searchController.clear();
+                setState(() {});
+              },
+              icon: const Icon(Icons.close),
+            ),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 12),
+        const Text('活动类型', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        _chipRow(_categories, _category, (value) => setState(() => _category = value)),
+        const SizedBox(height: 10),
+        const Text('活动地区', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        _chipRow(_regions, _region, (value) => setState(() => _region = value)),
+        const SizedBox(height: 14),
+        if (_loadError != null)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.warning_amber_outlined),
+              title: const Text('本地草稿读取异常'),
+              subtitle: Text(_loadError!),
+              trailing: IconButton(onPressed: _loadDrafts, icon: const Icon(Icons.refresh)),
+            ),
+          ),
+        if (_tab == 0) _buildDiscovery(),
+        if (_tab == 1) _buildCalendar(filteredDrafts),
+        if (_tab == 2) _buildMyActivities(filteredDrafts),
+      ],
+    );
+  }
+
+  Widget _chipRow(List<String> values, String selected, ValueChanged<String> onSelected) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final value in values)
+            Padding(
+              padding: const EdgeInsets.only(right: 7),
+              child: ChoiceChip(
+                label: Text(value),
+                selected: selected == value,
+                onSelected: (_) => onSelected(value),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiscovery() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _ActivitySectionTitle(title: '正在发生', subtitle: '实时活动将在服务接入并通过审核后展示'),
+        const SizedBox(height: 8),
+        const _EmptyActivityState(
+          icon: Icons.explore_outlined,
+          title: '活动发现正在准备中',
+          message: '目前还没有接入经过核实的线上活动数据。我们不会用虚构活动填充列表。',
+        ),
+        const SizedBox(height: 16),
+        const _ActivitySectionTitle(title: '活动类型', subtitle: '从兽聚到音乐现场，活动中心不止日历'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in const [
+              ('兽聚', Icons.pets_outlined),
+              ('音乐演出', Icons.mic_none_rounded),
+              ('音乐节', Icons.festival_outlined),
+              ('创作者交流', Icons.groups_2_outlined),
+              ('展会', Icons.storefront_outlined),
+            ])
+              ActionChip(
+                avatar: Icon(item.$2, size: 18),
+                label: Text(item.$1),
+                onPressed: () => setState(() {
+                  _category = item.$1;
+                  _tab = 1;
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCalendar(List<ActivityEvent> drafts) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _ActivitySectionTitle(title: '活动日历', subtitle: '正式活动与本机草稿分开展示'),
+        const SizedBox(height: 8),
+        const _EmptyActivityState(
+          icon: Icons.calendar_today_outlined,
+          title: '暂无已核实的公开活动',
+          message: '公开活动数据将在活动服务接入后显示。你的本机草稿不会被误认为已发布活动。',
+        ),
+        if (drafts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('本机草稿', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          for (final event in drafts) _ActivityDraftCard(event: event, onDelete: () => _deleteDraft(event)),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMyActivities(List<ActivityEvent> drafts) {
+    if (_loading) return const Center(child: Padding(
+      padding: EdgeInsets.all(28), child: CircularProgressIndicator(),
+    ));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _ActivitySectionTitle(title: '我的活动', subtitle: '管理你在本机创建的活动草稿'),
+        const SizedBox(height: 8),
+        if (drafts.isEmpty)
+          const _EmptyActivityState(
+            icon: Icons.event_note_outlined,
+            title: '还没有活动草稿',
+            message: '可以先创建活动草稿，完善时间、地点和介绍。服务器接入前，草稿只保存在当前设备。',
+          )
+        else
+          for (final event in drafts) _ActivityDraftCard(event: event, onDelete: () => _deleteDraft(event)),
+      ],
+    );
+  }
+}
+
+class _CreateActivityDraftDialog extends StatefulWidget {
+  const _CreateActivityDraftDialog();
+
+  @override
+  State<_CreateActivityDraftDialog> createState() => _CreateActivityDraftDialogState();
+}
+
+class _CreateActivityDraftDialogState extends State<_CreateActivityDraftDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _city = TextEditingController();
+  final _venue = TextEditingController();
+  final _organizer = TextEditingController();
+  final _description = TextEditingController();
+  String _category = '兽聚';
+  String _region = '中国大陆';
+  DateTime _start = DateTime.now().add(const Duration(days: 14));
+  DateTime _end = DateTime.now().add(const Duration(days: 14, hours: 6));
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _city.dispose();
+    _venue.dispose();
+    _organizer.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chooseDate(bool isStart) async {
+    final initial = isStart ? _start : _end;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (date == null || !mounted) return;
+    setState(() {
+      final value = DateTime(date.year, date.month, date.day, initial.hour, initial.minute);
+      if (isStart) {
+        _start = value;
+        if (_end.isBefore(_start)) _end = _start.add(const Duration(hours: 2));
+      } else {
+        _end = value;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('创建活动草稿'),
+      content: SizedBox(
+        width: 480,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _title,
+                  decoration: const InputDecoration(labelText: '活动名称 *'),
+                  validator: (value) => value == null || value.trim().isEmpty ? '请填写活动名称' : null,
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: const InputDecoration(labelText: '活动类型'),
+                  items: const ['兽聚', '音乐演出', '音乐节', '创作者交流', '展会', '线下聚会']
+                      .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                  onChanged: (value) => setState(() => _category = value ?? _category),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _region,
+                  decoration: const InputDecoration(labelText: '活动地区'),
+                  items: const ['中国大陆', '香港特别行政区', '澳门特别行政区', '台湾地区']
+                      .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                  onChanged: (value) => setState(() => _region = value ?? _region),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _city,
+                  decoration: const InputDecoration(labelText: '城市 *'),
+                  validator: (value) => value == null || value.trim().isEmpty ? '请填写城市' : null,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(controller: _venue, decoration: const InputDecoration(labelText: '详细地点')),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _organizer,
+                  decoration: const InputDecoration(labelText: '主办方名称 *'),
+                  validator: (value) => value == null || value.trim().isEmpty ? '请填写主办方名称' : null,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () => _chooseDate(true),
+                      icon: const Icon(Icons.event),
+                      label: Text('开始：${_dateText(_start)}'),
+                    )),
+                    const SizedBox(width: 8),
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () => _chooseDate(false),
+                      icon: const Icon(Icons.event_available),
+                      label: Text('结束：${_dateText(_end)}'),
+                    )),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _description,
+                  minLines: 3,
+                  maxLines: 5,
+                  decoration: const InputDecoration(labelText: '活动介绍'),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '当前仅保存本机草稿，不代表主办方已认证，也不会公开发布或接受报名。',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+        FilledButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            if (_end.isBefore(_start)) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('结束时间不能早于开始时间')));
+              return;
+            }
+            Navigator.pop(context, ActivityEvent(
+              id: DateTime.now().microsecondsSinceEpoch.toString(),
+              title: _title.text.trim(),
+              category: _category,
+              region: _region,
+              city: _city.text.trim(),
+              venue: _venue.text.trim(),
+              startAt: _start,
+              endAt: _end,
+              organizerName: _organizer.text.trim(),
+              description: _description.text.trim(),
+            ));
+          },
+          child: const Text('保存草稿'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActivitySectionTitle extends StatelessWidget {
+  const _ActivitySectionTitle({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    ],
+  );
+}
+
+class _EmptyActivityState extends StatelessWidget {
+  const _EmptyActivityState({required this.icon, required this.title, required this.message});
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 30, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 5),
+              Text(message, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ],
+          )),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ActivityDraftCard extends StatelessWidget {
+  const _ActivityDraftCard({required this.event, required this.onDelete});
+  final ActivityEvent event;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const CircleAvatar(child: Icon(Icons.edit_calendar_outlined)),
+      title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        '${event.category} · ${event.city} · ${_dateText(event.startAt)}\n主办方：${event.organizerName} · 仅本机草稿',
+      ),
+      isThreeLine: true,
+      trailing: IconButton(
+        tooltip: '删除草稿',
+        onPressed: onDelete,
+        icon: const Icon(Icons.delete_outline),
+      ),
+    ),
+  );
+}
+
+String _dateText(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

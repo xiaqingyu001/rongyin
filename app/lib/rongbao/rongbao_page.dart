@@ -128,8 +128,16 @@ class _RongbaoVoiceSettingsPageState
   }
 
   Future<void> _selectVoice(RongbaoVoiceProfile voice) async {
-    setState(() => _voiceId = voice.id);
-    await _settings.saveVoiceId(voice.id);
+    try {
+      await _settings.saveVoiceId(voice.id);
+      if (mounted) setState(() => _voiceId = voice.id);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存音色偏好失败：$error')),
+        );
+      }
+    }
   }
 
   @override

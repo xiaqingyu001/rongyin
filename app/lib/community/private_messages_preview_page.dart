@@ -179,6 +179,7 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
   @override
   Widget build(BuildContext context) {
     final conversation = widget.conversation;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -208,12 +209,15 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
         children: [
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF4F8),
+            color: isDark ? const Color(0xFF302631) : const Color(0xFFFFF4F8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: const Text(
+            child: Text(
               '演示消息只在当前页面内存中显示，不会发送或保存到服务器。',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Color(0xFF896477)),
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? const Color(0xFFE8D7E2) : const Color(0xFF896477),
+              ),
             ),
           ),
           Expanded(
@@ -229,17 +233,21 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: message.isMine
-                          ? const Color(0xFFECE5FF)
-                          : const Color(0xFFFFF0F5),
+                      color: isDark
+                          ? (message.isMine
+                              ? const Color(0xFF503448)
+                              : const Color(0xFF292632))
+                          : (message.isMine
+                              ? const Color(0xFFECE5FF)
+                              : const Color(0xFFFFF0F5)),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Text(
                       message.text,
                       style: TextStyle(
-                        color: message.isMine
-                            ? const Color(0xFF30234D)
-                            : const Color(0xFF352735),
+                        color: isDark
+                            ? const Color(0xFFFFF1F6)
+                            : const Color(0xFF302638),
                         height: 1.4,
                       ),
                     ),
@@ -260,10 +268,16 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
                       controller: _controller,
                       minLines: 1,
                       maxLines: 4,
+                      style: TextStyle(
+                        color: isDark ? const Color(0xFFF5F0F7) : const Color(0xFF302638),
+                      ),
                       decoration: InputDecoration(
                         hintText: '输入一条演示消息…',
+                        hintStyle: TextStyle(
+                          color: isDark ? const Color(0xFFB9AFBF) : const Color(0xFF82788C),
+                        ),
                         filled: true,
-                        fillColor: const Color(0xFFF7F4FC),
+                        fillColor: isDark ? const Color(0xFF24212B) : const Color(0xFFF7F4FC),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide.none,

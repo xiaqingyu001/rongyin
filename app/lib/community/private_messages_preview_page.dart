@@ -234,7 +234,15 @@ class _PreviewChatPageState extends State<_PreviewChatPage> {
                           : const Color(0xFFFFF0F5),
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Text(message.text),
+                    child: Text(
+                      message.text,
+                      style: TextStyle(
+                        color: message.isMine
+                            ? const Color(0xFF30234D)
+                            : const Color(0xFF352735),
+                        height: 1.4,
+                      ),
+                    ),
                   ),
                 );
               },

@@ -6,11 +6,15 @@
 
 ## 正式应用与技术架构
 
-- 正式客户端源码：`app/`（Flutter，面向 Android、iOS 与 Web）
-- 音频与原生能力：`native/`（C/C++）
+绒音从产品规划上就是 Android、iOS、HarmonyOS NEXT、Web 四端并行项目。Web 是额外的浏览器入口，不是其他客户端的母版。
+
+- Android / iOS / Web 主工程：`app/`（Flutter）
+- HarmonyOS NEXT 原生工程：当前保留在 `test/harmonyos-beta` 分支，使用 ArkTS / ArkUI；尚待与主分支同步
+- 音频与可移植原生能力：`native/`（C/C++）
 - 服务端：`backend/`
 - 网页正式构建产物：`app/build/web`
 - GitHub Pages：仅允许由 `.github/workflows/deploy-pages.yml` 通过 GitHub Actions 构建并发布
+- 四端职责、共享边界与验收标准：见 [四端架构基线](docs/FOUR_PLATFORM_ARCHITECTURE.md)
 
 **不要在仓库根目录添加或恢复独立 HTML/CSS/JavaScript 网页入口。** 仓库根目录不是 Pages 发布目录；网页端必须从 Flutter 主工程构建。GitHub 仓库 Settings → Pages → Build and deployment → Source 应设置为 **GitHub Actions**。
 

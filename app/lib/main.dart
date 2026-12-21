@@ -401,22 +401,21 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '活动中心', '创作工作站', '绒宝', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '活动中心', '绒宝', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(settings: widget.settings),
     CommunityPage(settings: widget.settings),
     const ActivityCenterPage(),
-    CreatorWorkbenchPage(settings: widget.settings),
     const RongbaoPage(),
     MyPage(onOpenAccount: _openAccountPage),
   ];
 
   void _onDestinationSelected(int index) {
     if (index < 0 || index >= pages.length) return;
-    if (index == 5 && selectedIndex != 5) _returnIndex = selectedIndex;
+    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
-      _showAccountPage = index == 5;
+      _showAccountPage = index == 4;
     });
     if (_pageController.hasClients) {
       _pageController.animateToPage(
@@ -429,7 +428,7 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onPageChanged(int index) {
     if (!mounted) return;
-    if (index == 5 && selectedIndex != 5) _returnIndex = selectedIndex;
+    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
     setState(() {
       selectedIndex = index;
       _showAccountPage = index == 5;
@@ -437,7 +436,7 @@ class _RongYinShellState extends State<RongYinShell> {
   }
 
   void _closeAccountPage() {
-    final target = _returnIndex.clamp(0, 4);
+    final target = _returnIndex.clamp(0, 3);
     setState(() {
       _showAccountPage = false;
       selectedIndex = target;
@@ -491,7 +490,6 @@ class _RongYinShellState extends State<RongYinShell> {
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
               NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
-              NavigationDestination(icon: Icon(Icons.graphic_eq), label: '创作'),
               NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '绒宝'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ];
@@ -501,6 +499,13 @@ class _RongYinShellState extends State<RongYinShell> {
                 title: Text(titles[selectedIndex]),
                 backgroundColor: Colors.transparent,
                 actions: [
+                  IconButton(
+                    tooltip: '创作工作站',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => CreatorWorkbenchPage(settings: widget.settings)),
+                    ),
+                    icon: const Icon(Icons.graphic_eq),
+                  ),
                   IconButton(
                     tooltip: '视频转歌曲',
                     onPressed: () => Navigator.of(context).push(

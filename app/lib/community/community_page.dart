@@ -50,16 +50,24 @@ class _CommunityPageState extends State<CommunityPage> {
 
   Future<void> _savePosts() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    final saved = await prefs.setString(
       _storageKey,
       jsonEncode(_posts.map((post) => post.toJson()).toList()),
     );
+    if (!saved) throw StateError('系统未确认社区动态保存成功。');
   }
 
   List<_CommunityPost> get _visiblePosts {
-    final posts = [..._posts];
-    posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (_selectedTab == 1) return [];
+
+    final posts = [..._posts];
+    posts.sort((a, b) {
+      if (_selectedTab == 0) {
+        final byLikes = b.likes.compareTo(a.likes);
+        if (byLikes != 0) return byLikes;
+      }
+      return b.createdAt.compareTo(a.createdAt);
+    });
     return posts;
   }
 
@@ -89,11 +97,24 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   Future<void> _toggleLike(_CommunityPost post) async {
+    final previousLiked = post.liked;
+    final previousLikes = post.likes;
     setState(() {
-      post.liked = !post.liked;
-      post.likes = (post.likes + (post.liked ? 1 : -1)).clamp(0, 999999).toInt();
+      post.liked = !previousLiked;
+      post.likes = (previousLikes + (post.liked ? 1 : -1)).clamp(0, 999999).toInt();
     });
-    await _savePosts();
+    try {
+      await _savePosts();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        post.liked = previousLiked;
+        post.likes = previousLikes;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('点赞状态保存失败，已恢复原状态：$error')),
+      );
+    }
   }
 
   Future<void> _openPostDetail(_CommunityPost post) async {
@@ -104,8 +125,19 @@ class _CommunityPageState extends State<CommunityPage> {
           settings: widget.settings,
           onSave: _savePosts,
           onDelete: () async {
-            setState(() => _posts.removeWhere((item) => item.id == post.id));
-            await _savePosts();
+            final index = _posts.indexWhere((item) => item.id == post.id);
+            if (index < 0) return;
+            setState(() => _posts.removeAt(index));
+            try {
+              await _savePosts();
+            } catch (error) {
+              if (!mounted) return;
+              setState(() => _posts.insert(index.clamp(0, _posts.length).toInt(), post));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
+              );
+              rethrow;
+            }
           },
         ),
       ),
@@ -139,9 +171,19 @@ class _CommunityPageState extends State<CommunityPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    setState(() => _posts.removeWhere((item) => item.id == post.id));
-    await _savePosts();
+    if (confirmed != true || !mounted) return;
+    final index = _posts.indexWhere((item) => item.id == post.id);
+    if (index < 0) return;
+    setState(() => _posts.removeAt(index));
+    try {
+      await _savePosts();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _posts.insert(index.clamp(0, _posts.length).toInt(), post));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('动态删除失败，已恢复原内容：$error')),
+      );
+    }
   }
 
   void _showLocalOnly(String feature) {
@@ -181,13 +223,6 @@ class _CommunityPageState extends State<CommunityPage> {
               ),
             ),
             IconButton(
-              tooltip: '好友',
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => PrivateMessagesPreviewPage(settings: widget.settings)),
-              ),
-              icon: const Icon(Icons.group_outlined),
-            ),
-            IconButton(
               tooltip: '草稿箱与投稿记录',
               onPressed: _openSubmissionCenter,
               icon: const Icon(Icons.inventory_2_outlined),
@@ -200,6 +235,60 @@ class _CommunityPageState extends State<CommunityPage> {
           ],
         ),
         const SizedBox(height: 14),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => PrivateMessagesPreviewPage(settings: widget.settings),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(
+                      Icons.forum_rounded,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '私信与好友',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '查看会话、联系社区小伙伴',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                    color: theme.colorScheme.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -208,7 +297,6 @@ class _CommunityPageState extends State<CommunityPage> {
             label: const Text('发布帖子'),
           ),
         ),
-        const SizedBox(height: 12),
         const SizedBox(height: 12),
         Card(
           color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.48),
@@ -383,11 +471,24 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
   Future<void> _publishComment() async {
     final value = _commentController.text.trim();
     if (value.isEmpty) return;
-    setState(() {
-      widget.post.comments.add(value);
+    final insertedIndex = widget.post.comments.length;
+    setState(() => widget.post.comments.add(value));
+    try {
+      await widget.onSave();
+      if (!mounted) return;
       _commentController.clear();
-    });
-    await widget.onSave();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (insertedIndex < widget.post.comments.length &&
+            widget.post.comments[insertedIndex] == value) {
+          widget.post.comments.removeAt(insertedIndex);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('评论保存失败，请重试：$error')),
+      );
+    }
   }
 
   Future<void> _deleteComment(int index) async {
@@ -408,8 +509,20 @@ class _CommunityPostDetailPageState extends State<_CommunityPostDetailPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final removed = widget.post.comments[index];
     setState(() => widget.post.comments.removeAt(index));
-    await widget.onSave();
+    try {
+      await widget.onSave();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => widget.post.comments.insert(
+        index.clamp(0, widget.post.comments.length).toInt(),
+        removed,
+      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('评论删除失败，已恢复原内容：$error')),
+      );
+    }
   }
 
   Future<void> _deletePost() async {

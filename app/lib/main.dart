@@ -1,20 +1,19 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'activity/activity_center_page.dart';
 import 'auth/admin_auth_service.dart';
 import 'auth/login_page.dart';
 import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
 import 'community/community_submission_page.dart';
 import 'creator/creator_workbench_page.dart';
-import 'activity/activity_center_page.dart';
-import 'profile/my_page.dart';
-import 'music/video_audio_import_page.dart';
 import 'music/music_home_page.dart';
+import 'music/video_audio_import_page.dart';
+import 'profile/my_page.dart';
 import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
 import 'visual/visual_settings_controller.dart';
@@ -57,9 +56,16 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 
   Future<void> _prepareApp() async {
-    // Load persisted visual preferences without an artificial startup delay.
-    // The splash remains visible only while real initialization is pending.
-    await settings.load();
+    // The web app opens directly without a branded splash animation.
+    // Keep the existing short branded opening only on native platforms.
+    if (kIsWeb) {
+      await settings.load();
+      return;
+    }
+    await Future.wait<void>([
+      settings.load(),
+      Future<void>.delayed(const Duration(milliseconds: 1400)),
+    ]);
   }
 
   @override
@@ -89,6 +95,12 @@ class _RongYinAppState extends State<RongYinApp> {
             future: _boot,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
+                if (kIsWeb) {
+                  return ColoredBox(
+                    color: settings.surfaceColor,
+                    child: const SizedBox.expand(),
+                  );
+                }
                 return const RongYinSplashPage();
               }
               // The app opens in guest experience mode. Admin authentication
@@ -189,12 +201,9 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       ),
     ),
     dividerTheme: DividerThemeData(color: outline, thickness: 1),
-    textTheme: Typography.material2021(
-      platform: TargetPlatform.android,
-    ).black.apply(
-      bodyColor: foreground,
-      displayColor: foreground,
-    ),
+    // Keep Flutter's platform-native typography and system font fallback.
+    // Do not bundle or force a font family: Android, iOS and Web should use
+    // the fonts available on the user's own platform.
   );
 }
 
@@ -207,96 +216,15 @@ class RongYinSplashPage extends StatefulWidget {
 
 class _RongYinSplashPageState extends State<RongYinSplashPage>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _motion = AnimationController(
+  late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 22),
-  )..repeat();
+    duration: const Duration(milliseconds: 900),
+  )..forward();
 
   @override
   void dispose() {
-    _motion.dispose();
+    _entrance.dispose();
     super.dispose();
-  }
-
-  Widget _orbit({required double widthFactor, required double heightFactor, required double topFactor, required bool reverse}) {
-    final size = MediaQuery.sizeOf(context);
-    return Positioned(
-      top: size.height * topFactor,
-      left: size.width * (1 - widthFactor) / 2,
-      width: size.width * widthFactor,
-      height: size.height * heightFactor,
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) => Transform.rotate(
-          angle: (reverse ? -1 : 1) * _motion.value * math.pi * 2,
-          child: child,
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0x99C7B5FF), width: 1.2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x668F79FF), blurRadius: 13, spreadRadius: 1),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _floatingNote(Alignment alignment, double phase, double size) {
-    return Align(
-      alignment: alignment,
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) {
-          final wave = math.sin((_motion.value * math.pi * 2) + phase);
-          return Transform.translate(
-            offset: Offset(0, wave * 12),
-            child: Transform.rotate(
-              angle: wave * 0.12,
-              child: Opacity(
-                opacity: 0.68 + ((wave + 1) * 0.16),
-                child: child,
-              ),
-            ),
-          );
-        },
-        child: Icon(
-          Icons.music_note_rounded,
-          size: size,
-          color: const Color(0xFFE4D5FF),
-          shadows: const [Shadow(color: Color(0xFF9C7BFF), blurRadius: 15)],
-        ),
-      ),
-    );
-  }
-
-  Widget _twinkle(Alignment alignment, double phase) {
-    return Align(
-      alignment: alignment,
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) {
-          final glow = (math.sin((_motion.value * math.pi * 2) + phase) + 1) / 2;
-          return Opacity(
-            opacity: 0.2 + glow * 0.8,
-            child: Transform.scale(scale: 0.7 + glow * 0.65, child: child),
-          );
-        },
-        child: Container(
-          width: 5,
-          height: 5,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(color: Color(0xFFD4B8FF), blurRadius: 10, spreadRadius: 2),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -304,30 +232,24 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
     return Scaffold(
       backgroundColor: const Color(0xFF080B2B),
       body: SizedBox.expand(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
+        child: FadeTransition(
+          opacity: CurvedAnimation(
+            parent: _entrance,
+            curve: Curves.easeOutCubic,
+          ),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 1.045, end: 1.0).animate(
+              CurvedAnimation(
+                parent: _entrance,
+                curve: Curves.easeOutCubic,
+              ),
+            ),
+            child: Image.asset(
               'assets/branding/Image_1796301832534_707.jpg',
               fit: BoxFit.cover,
               alignment: Alignment.center,
             ),
-            IgnorePointer(
-              child: Stack(
-                children: [
-                  _orbit(widthFactor: 0.72, heightFactor: 0.20, topFactor: 0.13, reverse: false),
-                  _orbit(widthFactor: 0.62, heightFactor: 0.16, topFactor: 0.16, reverse: true),
-                  _floatingNote(const Alignment(-0.78, 0.08), 0, 27),
-                  _floatingNote(const Alignment(0.78, -0.04), 2.1, 24),
-                  _floatingNote(const Alignment(0.63, 0.53), 4.0, 20),
-                  _twinkle(const Alignment(-0.78, -0.72), 0.5),
-                  _twinkle(const Alignment(0.76, -0.40), 2.4),
-                  _twinkle(const Alignment(-0.60, 0.54), 4.1),
-                  _twinkle(const Alignment(0.82, 0.78), 1.7),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -364,12 +286,14 @@ class RongYinMark extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.pets_rounded, size: size * 0.57, color: Colors.white),
-          Positioned(
-            right: size * 0.10,
-            bottom: size * 0.08,
-            child: Icon(Icons.music_note_rounded,
-                size: size * 0.31, color: const Color(0xFFC8D9FF)),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.29),
+            child: Image.asset(
+              'assets/branding/Image_1796301832534_707.jpg',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+            ),
           ),
         ],
       ),
@@ -392,7 +316,6 @@ class RongYinShell extends StatefulWidget {
 class _RongYinShellState extends State<RongYinShell> {
   int selectedIndex = 0;
   bool _showAccountPage = false;
-  int _returnIndex = 0;
   late final PageController _pageController = PageController(initialPage: selectedIndex);
 
   @override
@@ -401,22 +324,21 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '活动中心', '绒宝', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '绒宝', '活动中心', '我的'];
   List<Widget> get pages => <Widget>[
-    MusicHomePage(settings: widget.settings),
+    MusicHomePage(
+      settings: widget.settings,
+      onRequestCommunity: () => _onDestinationSelected(1),
+    ),
     CommunityPage(settings: widget.settings),
-    const ActivityCenterPage(),
     const RongbaoPage(),
+    const ActivityCenterPage(),
     MyPage(onOpenAccount: _openAccountPage),
   ];
 
   void _onDestinationSelected(int index) {
     if (index < 0 || index >= pages.length) return;
-    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
-    setState(() {
-      selectedIndex = index;
-      _showAccountPage = index == 4;
-    });
+    setState(() => selectedIndex = index);
     if (_pageController.hasClients) {
       _pageController.animateToPage(
         index,
@@ -428,26 +350,7 @@ class _RongYinShellState extends State<RongYinShell> {
 
   void _onPageChanged(int index) {
     if (!mounted) return;
-    if (index == 4 && selectedIndex != 4) _returnIndex = selectedIndex;
-    setState(() {
-      selectedIndex = index;
-      _showAccountPage = index == 5;
-    });
-  }
-
-  void _closeAccountPage() {
-    final target = _returnIndex.clamp(0, 3);
-    setState(() {
-      _showAccountPage = false;
-      selectedIndex = target;
-    });
-    if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        target,
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-      );
-    }
+    setState(() => selectedIndex = index);
   }
 
   Future<void> _openCommunityComposePage() async {
@@ -459,6 +362,14 @@ class _RongYinShellState extends State<RongYinShell> {
         const SnackBar(content: Text('已加入待联网提交队列；当前尚未上传服务器，也未公开展示。')),
       );
     }
+  }
+
+  void _openAccountPage() {
+    setState(() => _showAccountPage = true);
+  }
+
+  void _closeAccountPage() {
+    setState(() => _showAccountPage = false);
   }
 
   void _openVisualSettings() {
@@ -489,8 +400,8 @@ class _RongYinShellState extends State<RongYinShell> {
             final destinations = const [
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
-              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: '日历'),
               NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '绒宝'),
+              NavigationDestination(icon: Icon(Icons.event_available_outlined), label: '活动'),
               NavigationDestination(icon: Icon(Icons.person_outline), label: '我的'),
             ];
             return Scaffold(
@@ -502,14 +413,18 @@ class _RongYinShellState extends State<RongYinShell> {
                   IconButton(
                     tooltip: '创作工作站',
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => CreatorWorkbenchPage(settings: widget.settings)),
+                      MaterialPageRoute<void>(
+                        builder: (_) => CreatorWorkbenchPage(settings: widget.settings),
+                      ),
                     ),
                     icon: const Icon(Icons.graphic_eq),
                   ),
                   IconButton(
                     tooltip: '视频转歌曲',
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const VideoAudioImportPage()),
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VideoAudioImportPage(),
+                      ),
                     ),
                     icon: const Icon(Icons.video_file_outlined),
                   ),
@@ -556,21 +471,11 @@ class _RongYinShellState extends State<RongYinShell> {
               ),
               bottomNavigationBar: useNavigationRail
                   ? null
-                  : NavigationBar(
+                  : _DraggableNavigationBar(
                       selectedIndex: selectedIndex,
-                      onDestinationSelected: (index) {
-                        if (selectedIndex == 1 && index == 1) {
-                          _openCommunityComposePage();
-                        } else {
-                          _onDestinationSelected(index);
-                        }
-                      },
-                      destinations: [
-                        for (var i = 0; i < destinations.length; i++)
-                          selectedIndex == 1 && i == 1
-                              ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
-                              : destinations[i],
-                      ],
+                      destinations: destinations,
+                      onDestinationSelected: _onDestinationSelected,
+                      onCompose: _openCommunityComposePage,
                     ),
             );
           },
@@ -583,6 +488,207 @@ class _RongYinShellState extends State<RongYinShell> {
             ),
           ),
       ],
+      ),
+    );
+  }
+}
+
+class _DraggableNavigationBar extends StatefulWidget {
+  const _DraggableNavigationBar({
+    required this.selectedIndex,
+    required this.destinations,
+    required this.onDestinationSelected,
+    required this.onCompose,
+  });
+
+  final int selectedIndex;
+  final List<NavigationDestination> destinations;
+  final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onCompose;
+
+  @override
+  State<_DraggableNavigationBar> createState() => _DraggableNavigationBarState();
+}
+
+class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
+  int? _dragTarget;
+  bool _dragging = false;
+  double _barWidth = 0;
+
+  int? _indexAt(Offset position) {
+    if (_barWidth <= 0 || position.dx < 0 || position.dx >= _barWidth ||
+        position.dy < 0 || position.dy > 82) {
+      return null;
+    }
+    final index = (position.dx / (_barWidth / widget.destinations.length)).floor();
+    return index.clamp(0, widget.destinations.length - 1).toInt();
+  }
+
+  void _startDrag(LongPressStartDetails details) {
+    setState(() {
+      _dragging = true;
+      _dragTarget = _indexAt(details.localPosition);
+    });
+  }
+
+  void _moveDrag(LongPressMoveUpdateDetails details) {
+    final next = _indexAt(details.localPosition);
+    if (next != _dragTarget) {
+      setState(() => _dragTarget = next);
+    }
+  }
+
+  void _endDrag(LongPressEndDetails details) {
+    final target = _indexAt(details.localPosition);
+    setState(() {
+      _dragging = false;
+      _dragTarget = null;
+    });
+    if (target != null) widget.onDestinationSelected(target);
+  }
+
+  void _cancelDrag() {
+    if (!_dragging) return;
+    setState(() {
+      _dragging = false;
+      _dragTarget = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _barWidth = constraints.maxWidth;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPressStart: _startDrag,
+            onLongPressMoveUpdate: _moveDrag,
+            onLongPressEnd: _endDrag,
+            onLongPressCancel: _cancelDrag,
+            child: Container(
+              height: 82,
+              padding: const EdgeInsets.fromLTRB(5, 7, 5, 5),
+              decoration: BoxDecoration(
+                color: scheme.surface.withValues(alpha: 0.96),
+                border: Border(
+                  top: BorderSide(
+                    color: scheme.outline.withValues(alpha: 0.22),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  for (var index = 0; index < widget.destinations.length; index++)
+                    Expanded(
+                      child: _NavigationDragItem(
+                        destination: widget.selectedIndex == 1 && index == 1
+                            ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
+                            : widget.destinations[index],
+                        selected: widget.selectedIndex == index,
+                        highlighted: _dragging && _dragTarget == index,
+                        glow: _dragging && _dragTarget == index,
+                        onTap: () {
+                          if (widget.selectedIndex == 1 && index == 1) {
+                            widget.onCompose();
+                          } else {
+                            widget.onDestinationSelected(index);
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NavigationDragItem extends StatelessWidget {
+  const _NavigationDragItem({
+    required this.destination,
+    required this.selected,
+    required this.highlighted,
+    required this.glow,
+    required this.onTap,
+  });
+
+  final NavigationDestination destination;
+  final bool selected;
+  final bool highlighted;
+  final bool glow;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = selected || highlighted;
+    final accent = scheme.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 190),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: active ? accent.withValues(alpha: glow ? 0.19 : 0.11) : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: glow ? accent.withValues(alpha: 0.8) : Colors.transparent,
+              width: 1,
+            ),
+            boxShadow: glow
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.42),
+                      blurRadius: 17,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: AnimatedScale(
+            scale: glow ? 1.10 : 1,
+            duration: const Duration(milliseconds: 190),
+            curve: Curves.easeOutBack,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme(
+                  data: IconThemeData(
+                    size: 23,
+                    color: active ? accent : scheme.onSurfaceVariant,
+                  ),
+                  child: destination.icon,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? accent : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

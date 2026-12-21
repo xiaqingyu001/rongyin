@@ -9,7 +9,9 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
+import 'music_playlist_events.dart';
 import 'music_submission_page.dart';
+import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
 
@@ -46,9 +48,10 @@ class MusicTrack {
 }
 
 class MusicHomePage extends StatefulWidget {
-  const MusicHomePage({this.settings, super.key});
+  const MusicHomePage({this.settings, this.onRequestCommunity, super.key});
 
   final VisualSettingsController? settings;
+  final VoidCallback? onRequestCommunity;
 
   @override
   State<MusicHomePage> createState() => _MusicHomePageState();
@@ -86,14 +89,19 @@ class _MusicHomePageState extends State<MusicHomePage> {
   bool _loaded = false;
   bool _importing = false;
   String _status = '';
-  String _filter = '全部';
+  final String _filter = '全部';
   String? _playingId;
   String? _error;
   String _query = '';
+  String _homeSection = '推荐';
+  int _sectionIndex = 1;
+  bool _handoffPending = false;
+  late final PageController _sectionController = PageController(initialPage: 1);
 
   @override
   void initState() {
     super.initState();
+    MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
@@ -101,6 +109,27 @@ class _MusicHomePageState extends State<MusicHomePage> {
       }
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _refreshPlaylistsFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_playlistsKey);
+      final decoded = raw == null ? <dynamic>[] : jsonDecode(raw);
+      if (decoded is! List) return;
+      final playlists = decoded
+          .map(_sanitizePlaylist)
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() {
+        _playlists
+          ..clear()
+          ..addAll(playlists);
+      });
+    } catch (error) {
+      debugPrint('Refreshing playlists failed: $error');
+    }
   }
 
   Future<void> _loadLibrary() async {
@@ -171,28 +200,54 @@ class _MusicHomePageState extends State<MusicHomePage> {
     };
   }
 
-  Future<void> _saveLibrary() async {
-    final prefs = await SharedPreferences.getInstance();
-    final results = await Future.wait([
-      prefs.setString(
-        _tracksKey,
-        jsonEncode(_tracks.map((track) => track.toJson()).toList()),
-      ),
-      prefs.setStringList(_favoritesKey, _favorites.toList()),
-      prefs.setString(_playlistsKey, jsonEncode(_playlists)),
-      prefs.setStringList(_historyKey, _history.take(100).toList()),
-    ]);
-    if (results.any((saved) => !saved)) {
-      throw StateError('SharedPreferences rejected music library persistence');
+  Future<void> _persistenceQueue = Future<void>.value();
+
+  Future<void> _enqueuePersistence(Future<void> Function() operation) async {
+    final previous = _persistenceQueue;
+    final turn = Completer<void>();
+    _persistenceQueue = turn.future;
+    try {
+      await previous;
+      await operation();
+    } finally {
+      // Complete successfully even when this write fails, so later writes
+      // are not permanently blocked by an earlier persistence error.
+      turn.complete();
     }
   }
 
+  Future<void> _saveLibrary() async {
+    // Capture one consistent in-memory snapshot before waiting in the queue.
+    final tracksJson =
+        jsonEncode(_tracks.map((track) => track.toJson()).toList());
+    final favorites = _favorites.toList();
+    final playlistsJson = jsonEncode(_playlists);
+    final history = _history.take(100).toList();
+
+    await _enqueuePersistence(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final results = await Future.wait([
+        prefs.setString(_tracksKey, tracksJson),
+        prefs.setStringList(_favoritesKey, favorites),
+        prefs.setString(_playlistsKey, playlistsJson),
+        prefs.setStringList(_historyKey, history),
+      ]);
+      if (results.any((saved) => !saved)) {
+        throw StateError('SharedPreferences rejected music library persistence');
+      }
+    });
+  }
+
   Future<void> _savePlaylists(List<Map<String, dynamic>> playlists) async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(_playlistsKey, jsonEncode(playlists));
-    if (!saved) {
-      throw StateError('SharedPreferences rejected playlist persistence');
-    }
+    final playlistsJson = jsonEncode(playlists);
+    await _enqueuePersistence(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(_playlistsKey, playlistsJson);
+      if (!saved) {
+        throw StateError('SharedPreferences rejected playlist persistence');
+      }
+    });
+    MusicPlaylistEvents.notifyChanged();
   }
 
   Future<void> _importMusic() async {
@@ -337,13 +392,13 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _playNext() async {
-    if (_tracks.isEmpty) return;
+    if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
     await _play(_tracks[(index + 1) % _tracks.length]);
   }
 
   Future<void> _playPrevious() async {
-    if (_tracks.isEmpty) return;
+    if (_playingId == null || _tracks.isEmpty) return;
     final index = _tracks.indexWhere((track) => track.id == _playingId);
     await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
   }
@@ -459,8 +514,14 @@ class _MusicHomePageState extends State<MusicHomePage> {
   void _onSearchChanged(String value) {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 120), () {
-      if (mounted) setState(() => _query = value);
+      if (mounted) setState(() => _query = value.trim());
     });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _query = '');
   }
 
   void _showPlaylistMessage(String message) {
@@ -468,68 +529,6 @@ class _MusicHomePageState extends State<MusicHomePage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _openPlaylist(String playlistId) async {
-    final matches = _playlists.where((item) => item['id'] == playlistId);
-    if (matches.isEmpty) return;
-    final playlist = matches.first;
-    final trackIds = List<String>.from(
-      playlist['trackIds'] as List? ?? const [],
-    );
-    final playlistTracks = trackIds
-        .map((id) {
-          for (final track in _tracks) {
-            if (track.id == id) return track;
-          }
-          return null;
-        })
-        .whereType<MusicTrack>()
-        .toList();
-
-    await _showMusicDialog<void>(
-      builder: (dialogContext) => AlertDialog(
-        title: Text(playlist['name'] as String? ?? '未命名歌单'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: playlistTracks.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 18),
-                  child: Text('这个歌单还没有歌曲。'),
-                )
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 360),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: playlistTracks.length,
-                    itemBuilder: (context, index) {
-                      final track = playlistTracks[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.music_note),
-                        title: Text(
-                          track.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(_formatSize(track.size)),
-                        onTap: () {
-                          Navigator.pop(dialogContext);
-                          _play(track);
-                        },
-                      );
-                    },
-                  ),
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _createPlaylist() async {
@@ -636,48 +635,6 @@ class _MusicHomePageState extends State<MusicHomePage> {
     _showPlaylistMessage('已添加到歌单。');
   }
 
-  Future<void> _deletePlaylist(String playlistId) async {
-    final playlistIndex = _playlists.indexWhere(
-      (item) => item['id'] == playlistId,
-    );
-    if (playlistIndex < 0) return;
-    final playlist = Map<String, dynamic>.from(_playlists[playlistIndex]);
-    final confirmed = await _showMusicDialog<bool>(
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('删除歌单？'),
-        content: Text('确定删除“${playlist['name']}”吗？歌曲文件不会被删除。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    final updatedPlaylists = [..._playlists]..removeWhere(
-        (item) => item['id'] == playlistId);
-    try {
-      await _savePlaylists(updatedPlaylists);
-    } catch (error, stackTrace) {
-      debugPrint('Playlist deletion persistence failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (mounted) _showPlaylistMessage('删除失败，原歌单已保留。');
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _playlists
-        ..clear()
-        ..addAll(updatedPlaylists);
-    });
-  }
-
   List<MusicTrack> get _visibleTracks {
     Iterable<MusicTrack> list = _tracks;
     if (_filter == '收藏') {
@@ -695,13 +652,6 @@ class _MusicHomePageState extends State<MusicHomePage> {
     return list.toList();
   }
 
-  String _formatTime(Duration? duration) {
-    if (duration == null) return '0:00';
-    final minutes = duration.inMinutes;
-    final seconds = duration.inSeconds % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
-  }
-
   String _formatSize(int bytes) {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
@@ -709,268 +659,352 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   @override
   void dispose() {
+    MusicPlaylistEvents.revision.removeListener(_refreshPlaylistsFromStorage);
     _searchDebounce?.cancel();
     _searchController.dispose();
+    _sectionController.dispose();
     unawaited(_playerStateSubscription?.cancel());
     unawaited(_player.dispose());
     super.dispose();
   }
 
+  static const _homeSections = ['雷达', '推荐', '发现', '排行榜', '创作'];
+
+  void _selectHomeSection(String section) {
+    final index = _homeSections.indexOf(section);
+    if (index < 0) return;
+    _handoffPending = false;
+    setState(() {
+      _sectionIndex = index;
+      _homeSection = section;
+    });
+    if (_sectionController.hasClients) {
+      _sectionController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _onHomeSectionChanged(int index) {
+    if (index < 0 || index >= _homeSections.length) return;
+    _handoffPending = false;
+    if (!mounted) return;
+    setState(() {
+      _sectionIndex = index;
+      _homeSection = _homeSections[index];
+    });
+  }
+
+  bool _handleSectionOverscroll(OverscrollNotification notification) {
+    if (_sectionIndex == _homeSections.length - 1 &&
+        notification.metrics.axis == Axis.horizontal &&
+        notification.overscroll > 0 &&
+        !_handoffPending) {
+      _handoffPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onRequestCommunity?.call();
+      });
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tracks = _visibleTracks;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+    return Column(
       children: [
-        const Text('让音乐，自由生长。',
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 5),
-        const Text('在星空下，收藏每一段旋律。'),
-        const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.queue_music_rounded)),
-            title: const Text('音乐创作与投稿', style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('管理音乐草稿、音频文件与投稿审核状态'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => const MusicSubmissionPage(),
-            )),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: _buildMusicSearch(),
+        ),
+        const SizedBox(height: 8),
+        _buildHomeTabs(),
+        Expanded(
+          child: NotificationListener<OverscrollNotification>(
+            onNotification: _handleSectionOverscroll,
+            child: PageView(
+              controller: _sectionController,
+              onPageChanged: _onHomeSectionChanged,
+              children: [
+                _buildRadarSection(),
+                _buildRecommendationSection(tracks),
+                _buildDiscoverySection(tracks),
+                _buildLeaderboardSection(),
+                _buildCreationSection(),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(15),
+        if (_status.isNotEmpty || _error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.library_music_outlined),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text('本地音乐库',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                    Text('${_tracks.length} 首'),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('导入的音频会复制到绒音自己的应用目录，删除绒音副本不会影响手机原文件。',
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _importing ? null : _importMusic,
-                    icon: _importing
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.add),
-                    label: Text(_importing ? '正在导入……' : '导入手机音乐'),
-                  ),
-                ),
-                if (_status.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(_status, style: const TextStyle(fontSize: 12)),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_error!, style: TextStyle(
-                      color: Theme.of(context).colorScheme.error, fontSize: 12)),
-                ],
+                if (_status.isNotEmpty)
+                  Text(_status, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+                if (_error != null)
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _searchController,
-          onChanged: _onSearchChanged,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: '搜索歌曲名称',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: '全部', label: Text('全部')),
-            ButtonSegment(value: '收藏', label: Text('收藏')),
-            ButtonSegment(value: '最近', label: Text('最近播放')),
-          ],
-          selected: {_filter},
-          onSelectionChanged: (value) => setState(() => _filter = value.first),
-        ),
-        const SizedBox(height: 8),
-        if (!_loaded)
-          const Center(child: Padding(
-            padding: EdgeInsets.all(24),
-            child: CircularProgressIndicator(),
-          ))
-        else if (tracks.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: Text('还没有歌曲，导入几首开始吧。')),
-            ),
-          )
-        else
-          Card(
-            child: Column(
-              children: [
-                for (final track in tracks)
-                  ListTile(
-                    leading: CircleAvatar(
-                      child: Icon(_playingId == track.id
-                          ? Icons.equalizer
-                          : Icons.music_note),
-                    ),
-                    title: Text(track.name, maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    subtitle: Text(_formatSize(track.size)),
-                    onTap: () => _play(track),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (value) {
-                        if (value == 'play') _play(track);
-                        if (value == 'favorite') _toggleFavorite(track);
-                        if (value == 'playlist') _addToPlaylist(track);
-                        if (value == 'delete') _deleteTrack(track);
-                      },
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(value: 'play', child: Text('播放')),
-                        PopupMenuItem(
-                          value: 'favorite',
-                          child: Text(_favorites.contains(track.id) ? '取消收藏' : '收藏'),
-                        ),
-                        const PopupMenuItem(
-                            value: 'playlist', child: Text('添加到歌单')),
-                        const PopupMenuItem(value: 'delete', child: Text('删除本地副本')),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            const Expanded(
-                child: Text('我的歌单',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-            TextButton.icon(
-              onPressed: _createPlaylist,
-              icon: const Icon(Icons.add),
-              label: const Text('新建'),
-            ),
-          ],
-        ),
-        if (_playlists.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('创建歌单，整理喜欢的音乐。'),
-            ),
-          )
-        else
-          for (var i = 0; i < _playlists.length; i++)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.queue_music),
-                title: Text(_playlists[i]['name'] as String),
-                subtitle: Text('${(_playlists[i]['trackIds'] as List? ?? const []).length} 首歌曲'),
-                onTap: () => _openPlaylist(_playlists[i]['id'] as String),
-                trailing: IconButton(
-                  tooltip: '删除歌单',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deletePlaylist(_playlists[i]['id'] as String),
-                ),
-              ),
-            ),
-        const SizedBox(height: 16),
-        _buildPlayerCard(context),
+        if (_playingId != null || _tracks.isNotEmpty) _buildMiniPlayer(),
       ],
     );
   }
 
-  Widget _buildPlayerCard(BuildContext context) {
-    MusicTrack? current;
-    for (final track in _tracks) {
-      if (track.id == _playingId) { current = track; break; }
-    }
-    return Card(
+  Widget _sectionList(String key, List<Widget> children) => ListView(
+    key: PageStorageKey<String>('music-section-$key'),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+    children: children,
+  );
+
+  Widget _buildRadarSection() => _sectionList('radar', [
+    _buildSectionHeader('音乐雷达', '探索附近'),
+    Card(
       child: Padding(
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('正在播放',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            Text(current?.name ?? '尚未播放',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            StreamBuilder<Duration>(
-              stream: _player.positionStream,
-              builder: (context, snapshot) {
-                final position = snapshot.data ?? Duration.zero;
-                final duration = _player.duration ?? Duration.zero;
-                final max = duration.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
-                final value = position.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
-                return Column(
-                  children: [
-                    Slider(
-                      min: 0,
-                      max: max,
-                      value: value,
-                      onChanged: duration == Duration.zero
-                          ? null
-                          : (v) => _player.seek(Duration(milliseconds: v.round())),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(_formatTime(position),
-                            style: const TextStyle(fontSize: 11)),
-                        Text(_formatTime(duration),
-                            style: const TextStyle(fontSize: 11)),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                    onPressed: _playPrevious,
-                    icon: const Icon(Icons.skip_previous)),
-                StreamBuilder<PlayerState>(
-                  stream: _player.playerStateStream,
-                  builder: (context, snapshot) {
-                    final playing = snapshot.data?.playing ?? false;
-                    return IconButton.filled(
-                      onPressed: _togglePlayback,
-                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                    );
-                  },
-                ),
-                IconButton(
-                    onPressed: _playNext,
-                    icon: const Icon(Icons.skip_next)),
-              ],
-            ),
+            const Icon(Icons.radar_rounded, size: 36),
+            const SizedBox(height: 12),
+            const Text('发现此刻值得听见的声音', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text('音乐雷达将逐步整合你的音乐兴趣、创作者动态与新作品。', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
         ),
       ),
-    );
-  }
-}
+    ),
+    const SizedBox(height: 16),
+    _buildEmptyHint('个性化雷达服务尚未接入，当前不会展示虚构的实时数据。', Icons.radar_outlined),
+  ]);
 
+  Widget _buildRecommendationSection(List<MusicTrack> tracks) => _sectionList('recommend', [
+    _buildHeroCard(),
+    const SizedBox(height: 20),
+    _buildQuickEntries(),
+    const SizedBox(height: 22),
+    _buildSectionHeader('为你发现', '更多'),
+    _buildDiscoveryCards(),
+    const SizedBox(height: 22),
+    _buildSectionHeader('最近播放', '全部'),
+    if (_history.isEmpty) _buildEmptyHint('播放过的音乐会出现在这里', Icons.history)
+    else ..._history.take(4).map((id) {
+      final matches = _tracks.where((track) => track.id == id);
+      return matches.isEmpty ? const SizedBox.shrink() : _buildTrackTile(matches.first);
+    }),
+    const SizedBox(height: 22),
+    _buildSectionHeader('我的音乐', '管理'),
+    _buildLibrarySummary(tracks),
+  ]);
+
+  Widget _buildDiscoverySection(List<MusicTrack> tracks) => _sectionList('discover', [
+    _buildSectionHeader('探索音乐', '按类型发现'),
+    _buildDiscoveryCards(expanded: true),
+    const SizedBox(height: 20),
+    _buildSectionHeader('原创音乐', '创作者中心'),
+    _buildCreatorEntry(),
+    const SizedBox(height: 20),
+    _buildSectionHeader('本地音乐', '我的音乐'),
+    _buildLibrarySummary(tracks),
+  ]);
+
+  Widget _buildLeaderboardSection() => _sectionList('leaderboard', [
+    _buildSectionHeader('音乐排行榜', '持续更新'),
+    _buildEmptyHint('排行榜数据服务尚未接入，接入后将在这里展示真实榜单。', Icons.leaderboard_outlined),
+  ]);
+
+  Widget _buildCreationSection() => CreatorWorkbenchPage(
+    settings: widget.settings,
+    key: const PageStorageKey<String>('music-creator-workbench'),
+  );
+
+  Widget _buildMusicSearch() => TextField(
+    controller: _searchController,
+    onChanged: _onSearchChanged,
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      hintText: '搜索本地歌曲名称',
+      prefixIcon: const Icon(Icons.search_rounded),
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_query.isNotEmpty || _searchController.text.isNotEmpty)
+            IconButton(
+              tooltip: '清除搜索',
+              onPressed: _clearSearch,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          IconButton(
+            tooltip: '导入本地音乐',
+            onPressed: _importing ? null : _importMusic,
+            icon: _importing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_circle_outline),
+          ),
+        ],
+      ),
+      filled: true,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
+
+  Widget _buildHomeTabs() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Row(children: [
+      for (final label in _homeSections)
+        Padding(
+          padding: const EdgeInsets.only(right: 22),
+          child: InkWell(
+            onTap: () => _selectHomeSection(label),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(children: [
+                Text(label, style: TextStyle(fontSize: 16, fontWeight: _homeSection == label ? FontWeight.w800 : FontWeight.w500, color: _homeSection == label ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 5),
+                AnimatedContainer(duration: const Duration(milliseconds: 180), width: _homeSection == label ? 20 : 0, height: 3, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(3))),
+              ]),
+            ),
+          ),
+        ),
+    ]),
+  );
+
+  Widget _buildHeroCard() => Container(
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF243D68), Color(0xFF51416F), Color(0xFF292B49)])),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [Icon(Icons.auto_awesome_rounded, color: Color(0xFFD9E5FF), size: 18), SizedBox(width: 7), Text('RONGYIN MUSIC', style: TextStyle(color: Color(0xFFD9E5FF), fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w700))]),
+      const SizedBox(height: 17),
+      const Text('让每一种声音\n都能被听见。', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.28, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 9),
+      Text('发现音乐，也发现创作它的人。', style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 13)),
+      const SizedBox(height: 17),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _heroAction('探索音乐', Icons.explore_outlined, () => _selectHomeSection('发现')),
+        _heroAction('开始创作', Icons.graphic_eq_rounded, () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))),
+      ]),
+    ]),
+  );
+
+  Widget _heroAction(String label, IconData icon, VoidCallback onTap) => OutlinedButton.icon(
+    onPressed: onTap, icon: Icon(icon, size: 17), label: Text(label),
+    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .42)), backgroundColor: Colors.white.withValues(alpha: .10)),
+  );
+
+  Widget _buildQuickEntries() {
+    final entries = <({String label, IconData icon, VoidCallback action})>[
+      (label: '每日推荐', icon: Icons.today_outlined, action: () => _showPlaylistMessage('个性化推荐服务接入后开放。')),
+      (label: '私人漫游', icon: Icons.headphones_rounded, action: () => _showPlaylistMessage('个性化漫游服务接入后开放。')),
+      (label: '排行榜', icon: Icons.leaderboard_outlined, action: () => _selectHomeSection('排行榜')),
+      (label: '新歌原创', icon: Icons.mic_none_rounded, action: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))),
+    ];
+    return Row(children: [
+      for (final entry in entries)
+        Expanded(child: InkWell(onTap: entry.action, borderRadius: BorderRadius.circular(14), child: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Column(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .65), borderRadius: BorderRadius.circular(16)), child: Icon(entry.icon, color: Theme.of(context).colorScheme.primary)),
+          const SizedBox(height: 7),
+          Text(entry.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        ])))),
+    ]);
+  }
+
+  Widget _buildDiscoveryCards({bool expanded = false}) {
+    final items = <({String title, String subtitle, IconData icon, List<Color> colors})>[
+      (title: '流行现场', subtitle: '熟悉旋律与新鲜表达', icon: Icons.graphic_eq, colors: [Color(0xFF425E91), Color(0xFF7186B8)]),
+      (title: '独立与原创', subtitle: '听见创作者自己的声音', icon: Icons.mic_external_on_outlined, colors: [Color(0xFF694F83), Color(0xFF9B78A9)]),
+      (title: '电子与节奏', subtitle: '让律动带你进入状态', icon: Icons.equalizer_rounded, colors: [Color(0xFF315F68), Color(0xFF5A9A9A)]),
+      (title: '轻音乐', subtitle: '给日常留一点空白', icon: Icons.nights_stay_outlined, colors: [Color(0xFF465477), Color(0xFF8B8BB8)]),
+    ];
+    return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: items.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: expanded ? 1.65 : 1.8), itemBuilder: (context, index) {
+      final item = items[index];
+      return Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: item.colors)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Icon(item.icon, color: Colors.white, size: 23),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 10)),
+        ]),
+      ]));
+    });
+  }
+
+  Widget _buildSectionHeader(String title, String action) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
+    Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+    TextButton(onPressed: action == '新建歌单' ? _createPlaylist : action == '创作者中心' ? () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage())) : action == '管理' ? () => _showPlaylistMessage('歌单已移至“我的”页面。') : null, child: Text(action)),
+  ]));
+
+  Widget _buildEmptyHint(String message, IconData icon) => Container(padding: const EdgeInsets.symmetric(vertical: 23, horizontal: 16), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(16)), child: Column(children: [
+    Icon(icon, size: 27, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    const SizedBox(height: 8),
+    Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+  ]));
+
+  Widget _buildCreatorEntry() => Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.auto_awesome)), title: const Text('让原创作品被更多人听见'), subtitle: const Text('管理作品、编辑信息并提交审核'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))));
+
+  Widget _buildLibrarySummary(List<MusicTrack> tracks) => Card(child: Padding(padding: const EdgeInsets.all(13), child: Column(children: [
+    Row(children: [
+      const CircleAvatar(child: Icon(Icons.library_music_outlined)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('本地音乐库', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('${_tracks.length} 首歌曲 · ${_favorites.length} 首收藏', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ])),
+      IconButton(onPressed: _importing ? null : _importMusic, icon: const Icon(Icons.add_circle_outline), tooltip: '导入音乐'),
+    ]),
+    if (!_loaded) const Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator())
+    else if (tracks.isEmpty) _buildEmptyHint('导入手机中的音频，建立自己的音乐库。', Icons.library_music_outlined)
+    else ...tracks.take(5).map(_buildTrackTile),
+  ])));
+
+  Widget _buildTrackTile(MusicTrack track) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Container(width: 43, height: 43, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(11)), child: Icon(_playingId == track.id ? Icons.equalizer_rounded : Icons.music_note_rounded, color: Theme.of(context).colorScheme.primary)),
+    title: Text(track.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text(_playingId == track.id ? '正在播放' : _formatSize(track.size), style: const TextStyle(fontSize: 11)),
+    onTap: () => _play(track),
+    trailing: PopupMenuButton<String>(onSelected: (value) {
+      if (value == 'play') _play(track);
+      if (value == 'favorite') _toggleFavorite(track);
+      if (value == 'playlist') _addToPlaylist(track);
+      if (value == 'delete') _deleteTrack(track);
+    }, itemBuilder: (context) => [
+      const PopupMenuItem(value: 'play', child: Text('播放')),
+      PopupMenuItem(value: 'favorite', child: Text(_favorites.contains(track.id) ? '取消收藏' : '收藏')),
+      const PopupMenuItem(value: 'playlist', child: Text('添加到歌单')),
+      const PopupMenuItem(value: 'delete', child: Text('删除本地副本')),
+    ]),
+  );
+
+  Widget _buildMiniPlayer() {
+    MusicTrack? current;
+    for (final track in _tracks) { if (track.id == _playingId) { current = track; break; } }
+    return Material(elevation: 8, color: Theme.of(context).colorScheme.surface, child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(13, 8, 13, 7), child: Row(children: [
+      Container(width: 42, height: 42, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.music_note_rounded, color: Theme.of(context).colorScheme.primary)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(current?.name ?? '选择一首音乐开始播放', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        Text(current == null ? '绒音音乐播放器' : '本地音乐 · ${_formatSize(current.size)}', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ])),
+      IconButton(onPressed: _playingId == null ? null : _playPrevious, icon: const Icon(Icons.skip_previous_rounded)),
+      StreamBuilder<PlayerState>(stream: _player.playerStateStream, builder: (context, snapshot) => IconButton.filledTonal(onPressed: _togglePlayback, icon: Icon((snapshot.data?.playing ?? false) ? Icons.pause_rounded : Icons.play_arrow_rounded))),
+      IconButton(onPressed: _playingId == null ? null : _playNext, icon: const Icon(Icons.skip_next_rounded)),
+    ]))));
+  }
+
+}
 
 class _CreatePlaylistDialog extends StatefulWidget {
   const _CreatePlaylistDialog();

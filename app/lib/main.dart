@@ -11,6 +11,9 @@ import 'auth/user_auth_page.dart';
 import 'community/community_page.dart';
 import 'community/community_submission_page.dart';
 import 'creator/creator_workbench_page.dart';
+import 'activity/activity_center_page.dart';
+import 'profile/my_page.dart';
+import 'music/video_audio_import_page.dart';
 import 'music/music_home_page.dart';
 import 'rongbao/rongbao_page.dart';
 import 'visual/rongyin_background.dart';
@@ -398,18 +401,14 @@ class _RongYinShellState extends State<RongYinShell> {
     super.dispose();
   }
 
-  static const titles = ['绒音', 'Furry 社区', '活动日历', '创作工作站', '绒宝', '我的'];
+  static const titles = ['绒音', 'Furry 社区', '活动中心', '创作工作站', '绒宝', '我的'];
   List<Widget> get pages => <Widget>[
     MusicHomePage(settings: widget.settings),
     CommunityPage(settings: widget.settings),
-    const ActivityCalendarPage(),
+    const ActivityCenterPage(),
     CreatorWorkbenchPage(settings: widget.settings),
     const RongbaoPage(),
-    const FeaturePage(
-      icon: Icons.account_circle_outlined,
-      title: '我的',
-      description: '账号、等级、成就、认证与个人资料将在这里逐步迁移。',
-    ),
+    MyPage(onOpenAccount: _openAccountPage),
   ];
 
   void _onDestinationSelected(int index) {
@@ -502,6 +501,13 @@ class _RongYinShellState extends State<RongYinShell> {
                 title: Text(titles[selectedIndex]),
                 backgroundColor: Colors.transparent,
                 actions: [
+                  IconButton(
+                    tooltip: '视频转歌曲',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const VideoAudioImportPage()),
+                    ),
+                    icon: const Icon(Icons.video_file_outlined),
+                  ),
                   IconButton(
                     tooltip: '外观与效果',
                     onPressed: _openVisualSettings,

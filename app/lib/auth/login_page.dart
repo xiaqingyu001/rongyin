@@ -89,7 +89,15 @@ class _LoginPageState extends State<LoginPage> {
                               color: colors.primaryContainer,
                               borderRadius: BorderRadius.circular(24),
                             ),
-                            child: Icon(Icons.pets, size: 42, color: colors.onPrimaryContainer),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: Image.asset(
+                                'assets/branding/Image_1796301832534_707.jpg',
+                                width: 76,
+                                height: 76,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 18),
                           Text('欢迎回到绒音',

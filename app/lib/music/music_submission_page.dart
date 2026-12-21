@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
@@ -560,21 +562,89 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
     await _reload();
   }
 
-  Future<void> _previewAudio(LocalMusicSubmission item) async {
-    if (item.audioLocation.isEmpty) return;
-    if (_previewingId == item.id) {
+  AudioSource _buildSubmissionAudioSource({
+    required String location,
+    required String id,
+    required String title,
+  }) {
+    final tag = MediaItem(id: id, album: '绒音音乐投稿', title: title);
+    return kIsWeb
+        ? AudioSource.uri(Uri.parse(location), tag: tag)
+        : AudioSource.file(location, tag: tag);
+  }
+
+  Future<void> _setPreviewAudioSession(bool active) async {
+    try {
+      final session = await AudioSession.instance;
+      if (active) {
+        await session.configure(const AudioSessionConfiguration.music());
+      }
+      await session.setActive(active);
+    } catch (_) {
+      // Audio focus cleanup is best-effort; the player reports playback errors.
+    }
+  }
+
+  Future<void> _previewEditorAudio() async {
+    final location = _audioLocation;
+    if (location == null || location.isEmpty) return;
+    if (_previewingId == 'editor-audio') {
       await _previewPlayer.stop();
+      await _setPreviewAudioSession(false);
       if (mounted) setState(() => _previewingId = null);
       return;
     }
     try {
       await _previewPlayer.stop();
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      final active = await session.setActive(true);
+      if (!active) throw StateError('系统未授予音频播放焦点。');
+      if (!mounted) return;
+      setState(() => _previewingId = 'editor-audio');
+      await _previewPlayer.setAudioSource(_buildSubmissionAudioSource(
+        location: location,
+        id: _audioStorageId ?? 'editor-audio',
+        title: _audioName ?? '投稿音频试听',
+      ));
+      await _previewPlayer.setVolume(1);
+      await _previewPlayer.seek(Duration.zero);
+      await _previewPlayer.play();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('音频试听失败：$error')),
+        );
+      }
+    } finally {
+      await _setPreviewAudioSession(false);
+      if (mounted && _previewingId == 'editor-audio') {
+        setState(() => _previewingId = null);
+      }
+    }
+  }
+
+  Future<void> _previewAudio(LocalMusicSubmission item) async {
+    if (item.audioLocation.isEmpty) return;
+    if (_previewingId == item.id) {
+      await _previewPlayer.stop();
+      await _setPreviewAudioSession(false);
+      if (mounted) setState(() => _previewingId = null);
+      return;
+    }
+    try {
+      await _previewPlayer.stop();
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+      final active = await session.setActive(true);
+      if (!active) throw StateError('系统未授予音频播放焦点。');
       if (!mounted) return;
       setState(() => _previewingId = item.id);
-      final source = kIsWeb
-          ? AudioSource.uri(Uri.parse(item.audioLocation))
-          : AudioSource.file(item.audioLocation);
-      await _previewPlayer.setAudioSource(source);
+      await _previewPlayer.setAudioSource(_buildSubmissionAudioSource(
+        location: item.audioLocation,
+        id: item.id,
+        title: item.title.isEmpty ? item.audioName : item.title,
+      ));
       await _previewPlayer.setVolume(1);
       await _previewPlayer.seek(Duration.zero);
       await _previewPlayer.play();
@@ -585,6 +655,7 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
         );
       }
     } finally {
+      await _setPreviewAudioSession(false);
       if (mounted && _previewingId == item.id) {
         setState(() => _previewingId = null);
       }
@@ -664,10 +735,22 @@ class _MusicSubmissionPageState extends State<MusicSubmissionPage> {
                       leading: const Icon(Icons.audio_file_outlined),
                       title: Text(_audioName!, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('音频 · ${_sizeLabel(_audioSize)}'),
-                      trailing: IconButton(
-                        tooltip: '移除音频',
-                        onPressed: () => _removeAttachment('audio'),
-                        icon: const Icon(Icons.close),
+                      trailing: Wrap(
+                        spacing: 0,
+                        children: [
+                          IconButton(
+                            tooltip: _previewingId == 'editor-audio' ? '停止试听' : '试听已选音频',
+                            onPressed: _previewEditorAudio,
+                            icon: Icon(_previewingId == 'editor-audio'
+                                ? Icons.stop_circle_outlined
+                                : Icons.play_circle_outline),
+                          ),
+                          IconButton(
+                            tooltip: '移除音频',
+                            onPressed: () => _removeAttachment('audio'),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
                       ),
                     ),
                   if (_coverName != null)

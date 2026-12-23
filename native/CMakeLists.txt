@@ -5,7 +5,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(rongyin_audio_engine\n    src/rongyin_audio_engine.cpp\n    src/rongyin_playlist.cpp\n)
+add_library(rongyin_audio_engine
+    src/rongyin_audio_engine.cpp
+    src/rongyin_playlist.cpp
+)
 target_include_directories(rongyin_audio_engine PUBLIC include)
 
 add_executable(rongyin_audio_engine_smoke tests/audio_engine_smoke.cpp)

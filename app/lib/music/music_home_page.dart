@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
 import 'music_playlist_events.dart';
+import 'music_queue.dart';
 import 'music_submission_page.dart';
 import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
@@ -82,6 +83,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   final List<MusicTrack> _tracks = [];
+  final MusicQueue _queue = MusicQueue();
   final Set<String> _favorites = {};
   final List<Map<String, dynamic>> _playlists = [];
   final List<String> _history = [];
@@ -104,8 +106,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
     MusicPlaylistEvents.revision.addListener(_refreshPlaylistsFromStorage);
     unawaited(_loadLibrary());
     _playerStateSubscription = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed && _tracks.length > 1) {
-        _playNext();
+      if (state.processingState == ProcessingState.completed && _tracks.isNotEmpty) {
+        _playNext(trackCompleted: true);
       }
       if (mounted) setState(() {});
     });
@@ -168,6 +170,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       _history
         ..clear()
         ..addAll(rawHistory);
+      _queue.replace(_tracks.map((track) => track.id), preserveCurrent: false);
     } catch (error) {
       _error = '本地音乐库读取失败：$error';
     }
@@ -297,6 +300,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       }
       try {
         await _saveLibrary();
+        _queue.replace(_tracks.map((track) => track.id));
       } catch (_) {
         _tracks.removeWhere(
           (track) => importedTracks.any((added) => added.id == track.id),
@@ -326,6 +330,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _play(MusicTrack track) async {
+    _queue.select(track.id);
     if (mounted) {
       setState(() {
         _error = null;
@@ -391,16 +396,21 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
   }
 
-  Future<void> _playNext() async {
-    if (_playingId == null || _tracks.isEmpty) return;
-    final index = _tracks.indexWhere((track) => track.id == _playingId);
-    await _play(_tracks[(index + 1) % _tracks.length]);
+  Future<void> _playNext({bool trackCompleted = false}) async {
+    final nextId = _queue.next(trackCompleted: trackCompleted);
+    if (nextId == null) {
+      if (trackCompleted && mounted) setState(() => _playingId = null);
+      return;
+    }
+    final track = _tracks.where((item) => item.id == nextId).firstOrNull;
+    if (track != null) await _play(track);
   }
 
   Future<void> _playPrevious() async {
-    if (_playingId == null || _tracks.isEmpty) return;
-    final index = _tracks.indexWhere((track) => track.id == _playingId);
-    await _play(_tracks[(index <= 0 ? _tracks.length : index) - 1]);
+    final previousId = _queue.previous();
+    if (previousId == null) return;
+    final track = _tracks.where((item) => item.id == previousId).firstOrNull;
+    if (track != null) await _play(track);
   }
 
   Future<void> _toggleFavorite(MusicTrack track) async {
@@ -466,6 +476,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }).toList();
 
     _tracks.removeWhere((item) => item.id == track.id);
+    _queue.remove(track.id);
     _favorites.remove(track.id);
     _history.removeWhere((id) => id == track.id);
     for (final playlist in _playlists) {
@@ -480,6 +491,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       _tracks
         ..clear()
         ..addAll(previousTracks);
+      _queue.replace(_tracks.map((item) => item.id));
       _favorites
         ..clear()
         ..addAll(previousFavorites);

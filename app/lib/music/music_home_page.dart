@@ -402,15 +402,23 @@ class _MusicHomePageState extends State<MusicHomePage> {
       if (trackCompleted && mounted) setState(() => _playingId = null);
       return;
     }
-    final track = _tracks.where((item) => item.id == nextId).firstOrNull;
-    if (track != null) await _play(track);
+    for (final track in _tracks) {
+      if (track.id == nextId) {
+        await _play(track);
+        return;
+      }
+    }
   }
 
   Future<void> _playPrevious() async {
     final previousId = _queue.previous();
     if (previousId == null) return;
-    final track = _tracks.where((item) => item.id == previousId).firstOrNull;
-    if (track != null) await _play(track);
+    for (final track in _tracks) {
+      if (track.id == previousId) {
+        await _play(track);
+        return;
+      }
+    }
   }
 
   Future<void> _toggleFavorite(MusicTrack track) async {

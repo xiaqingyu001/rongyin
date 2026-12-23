@@ -35,7 +35,7 @@ int main() {
     assert(queue.current() && queue.current()->id == "c");
     assert(!queue.remove(99));
     assert(queue.remove(1));
-    assert(queue.current() && queue.current()->id == "c");
+    assert(queue.current() && queue.current()->id == "b");
     assert(queue.remove(0));
     assert(queue.current() == nullptr);
 

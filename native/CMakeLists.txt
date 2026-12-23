@@ -13,3 +13,7 @@ target_link_libraries(rongyin_audio_engine_smoke PRIVATE rongyin_audio_engine)
 
 enable_testing()
 add_test(NAME audio_engine_smoke COMMAND rongyin_audio_engine_smoke)
+
+add_executable(rongyin_playlist_test tests/playlist_test.cpp)
+target_link_libraries(rongyin_playlist_test PRIVATE rongyin_audio_engine)
+add_test(NAME playlist_test COMMAND rongyin_playlist_test)

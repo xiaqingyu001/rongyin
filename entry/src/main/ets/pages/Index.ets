@@ -4,7 +4,6 @@ import { RongYinAudioService } from '../service/RongYinAudioService';
 @Entry
 @Component
 struct Index {
-  @State private activeTab: string = '音乐';
   @State private currentTrack: string = '尚未选择歌曲';
   @State private playbackMessage: string = '选择本地音频开始测试';
   @State private isPlaying: boolean = false;
@@ -13,6 +12,7 @@ struct Index {
   @State private repeatMode: 'off' | 'all' | 'one' = 'off';
   private audioService: RongYinAudioService | undefined;
   @State private isLightTheme: boolean = false;
+  @State private showCreatorNotice: boolean = false;
 
   private pageBackground(): string {
     return this.isLightTheme ? '#F5F6FA' : '#171923';
@@ -117,6 +117,11 @@ struct Index {
         Text('HarmonyOS 原生测试版')
           .fontSize(11)
           .fontColor(this.isLightTheme ? '#6654B8' : '#B9A2FF')
+        Button('创作工作站')
+          .fontSize(11)
+          .onClick(() => {
+            this.showCreatorNotice = !this.showCreatorNotice;
+          })
         Button(this.isLightTheme ? '深色' : '浅色')
           .fontSize(11)
           .onClick(() => {
@@ -125,6 +130,23 @@ struct Index {
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 18, bottom: 12 })
+
+      if (this.showCreatorNotice) {
+        Row() {
+          Text('创作工作站入口已预留，完整制作工具将在后续 Beat 测试版本接入。')
+            .fontSize(12)
+            .fontColor(this.primaryText())
+            .layoutWeight(1)
+          Button('关闭')
+            .fontSize(11)
+            .onClick(() => {
+              this.showCreatorNotice = false;
+            })
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, top: 8, bottom: 8 })
+        .backgroundColor(this.panelBackground())
+      }
 
       Tabs({ barPosition: BarPosition.End }) {
         TabContent() {
@@ -231,21 +253,21 @@ struct Index {
 
         TabContent() {
           Column() {
-            this.pageTitle('活动日历', '活动数据接入后展示真实活动，不使用虚构数据。')
+            this.pageTitle('活动中心', '活动数据接入后展示真实活动，不使用虚构数据。')
           }
           .width('100%')
           .height('100%')
           .backgroundColor(this.pageBackground())
-        }.tabBar('活动')
+        }.tabBar('活动中心')
 
         TabContent() {
           Column() {
-            this.pageTitle('创作工作站', '后续接入可移植 C++ 音频核心与创作工具。')
+            this.pageTitle('绒宝', '绒宝基础对话与账号上下文将在后续 Beat 测试版本接入。')
           }
           .width('100%')
           .height('100%')
           .backgroundColor(this.pageBackground())
-        }.tabBar('创作')
+        }.tabBar('绒宝')
 
         TabContent() {
           Column() {

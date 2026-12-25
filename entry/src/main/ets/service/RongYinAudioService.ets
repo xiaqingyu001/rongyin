@@ -74,6 +74,12 @@ export class RongYinAudioService {
 
   private queueUris: string[] = [];
   private queueIndex: number = -1;
+  private repeatMode: 'off' | 'all' | 'one' = 'off';
+
+  setRepeatMode(mode: 'off' | 'all' | 'one'): void {
+    this.repeatMode = mode;
+    this.notify('循环模式：' + (mode === 'off' ? '关闭' : mode === 'all' ? '列表循环' : '单曲循环'));
+  }
 
   async chooseAndPlay(): Promise<void> {
     try {
@@ -161,7 +167,13 @@ export class RongYinAudioService {
     });
     player.on('stateChange', (state: string) => {
       if (state === 'completed') {
-        if (this.queueIndex + 1 < this.queueUris.length) {
+        if (this.repeatMode === 'one') {
+          void this.loadQueueTrack(this.queueIndex).catch((error: BusinessError) => {
+            this.playing = false;
+            void this.cancelBackgroundTask();
+            this.notify('单曲循环失败：' + (error.message || '未知错误'));
+          });
+        } else if (this.queueIndex + 1 < this.queueUris.length || this.repeatMode === 'all') {
           void this.playNext();
         } else {
           this.playing = false;
@@ -209,7 +221,16 @@ export class RongYinAudioService {
       this.notify('播放队列为空');
       return;
     }
-    const nextIndex = (this.queueIndex + 1) % this.queueUris.length;
+    const nextIndex = this.queueIndex + 1 < this.queueUris.length
+      ? this.queueIndex + 1
+      : this.repeatMode === 'all' ? 0 : -1;
+    if (nextIndex < 0) {
+      this.playing = false;
+      await this.cancelBackgroundTask();
+      await this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
+      this.notify('已到达播放队列末尾');
+      return;
+    }
     try {
       await this.loadQueueTrack(nextIndex);
     } catch (error) {
@@ -222,7 +243,13 @@ export class RongYinAudioService {
       this.notify('播放队列为空');
       return;
     }
-    const previousIndex = this.queueIndex <= 0 ? this.queueUris.length - 1 : this.queueIndex - 1;
+    const previousIndex = this.queueIndex > 0
+      ? this.queueIndex - 1
+      : this.repeatMode === 'all' ? this.queueUris.length - 1 : -1;
+    if (previousIndex < 0) {
+      this.notify('已到达播放队列开头');
+      return;
+    }
     try {
       await this.loadQueueTrack(previousIndex);
     } catch (error) {

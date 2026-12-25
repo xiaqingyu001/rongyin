@@ -53,6 +53,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Cache Gradle dependencies and build outputs
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -93,13 +97,14 @@ jobs:
         working-directory: app
         shell: bash
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             if flutter build apk --debug --build-name=1.26.1219 --build-number=114 --dart-define=RONGYIN_PREVIEW_MODE=true; then
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Gradle dependency download failed; retrying in $((attempt * 30)) seconds..."
-              sleep $((attempt * 30))
+            if [ "$attempt" -lt 5 ]; then
+              delay=$((attempt * 45))
+              echo "Gradle dependency download failed; retrying in ${delay} seconds..."
+              sleep "$delay"
             fi
           done
           exit 1

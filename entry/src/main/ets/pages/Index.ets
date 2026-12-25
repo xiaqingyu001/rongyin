@@ -10,6 +10,7 @@ struct Index {
   @State private isPlaying: boolean = false;
   @State private positionMs: number = 0;
   @State private durationMs: number = 0;
+  @State private repeatMode: 'off' | 'all' | 'one' = 'off';
   private audioService: RongYinAudioService | undefined;
   @State private isLightTheme: boolean = false;
 
@@ -78,6 +79,15 @@ struct Index {
 
   private async playPrevious(): Promise<void> {
     await this.audioService?.playPrevious();
+  }
+
+  private cycleRepeatMode(): void {
+    this.repeatMode = this.repeatMode === 'off' ? 'all' : this.repeatMode === 'all' ? 'one' : 'off';
+    this.audioService?.setRepeatMode(this.repeatMode);
+  }
+
+  private repeatModeLabel(): string {
+    return this.repeatMode === 'off' ? '循环：关闭' : this.repeatMode === 'all' ? '循环：列表' : '循环：单曲';
   }
 
   @Builder
@@ -163,6 +173,13 @@ struct Index {
                 Button('下一首')
                   .enabled(this.currentTrack !== '尚未选择歌曲')
                   .onClick(() => { this.playNext(); })
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+
+              Row() {
+                Button(this.repeatModeLabel())
+                  .onClick(() => { this.cycleRepeatMode(); })
               }
               .width('100%')
               .justifyContent(FlexAlign.Center)

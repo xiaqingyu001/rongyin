@@ -43,7 +43,7 @@ class _Announcement {
 
 // Temporary local fixtures. Replace with the announcement API when the
 // unified backend is ready; these are explicitly labelled as demo content.
-const _demoAnnouncements = <_Announcement>[
+final _demoAnnouncements = <_Announcement>[
   _Announcement(
     id: 'demo-welcome-20261226',
     title: '绒音公告中心（测试演示）',

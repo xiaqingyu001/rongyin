@@ -15,7 +15,7 @@ on:
       - ".github/workflows/harmonyos-hap-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: harmonyos-hap-build-${{ github.ref }}
@@ -69,10 +69,32 @@ jobs:
           find entry/build -type f -name "*.hap" -print
           test -n "$(find entry/build -type f -name "*.hap" -print -quit)"
 
-      - name: Upload first HAP artifact
+      - name: Upload HAP build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rongyin-harmonyos-first-hap-unsigned
+          name: rongyin-harmonyos-beta-hap-unsigned
           path: entry/build/**/*.hap
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish unsigned beta HAP to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          HAP_PATH="$(find entry/build -type f -name "*.hap" -print -quit)"
+          test -n "$HAP_PATH"
+          mkdir -p release-assets
+          cp "$HAP_PATH" "release-assets/rongyin-harmonyos-beta-unsigned-${GITHUB_RUN_NUMBER}.hap"
+          TAG="rongyin-harmonyos-beta-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" \\
+            "release-assets/rongyin-harmonyos-beta-unsigned-${GITHUB_RUN_NUMBER}.hap" \\
+            --repo "$GITHUB_REPOSITORY" \\
+            --target "$GITHUB_SHA" \\
+            --title "绒音鸿蒙 Beat 测试包 #${GITHUB_RUN_NUMBER}" \\
+            --prerelease \\
+            --notes "自动构建的鸿蒙 Debug 未签名 HAP 测试包。目标提交：${GITHUB_SHA}。此包仅供开发验证，未签名，可能无法直接安装；正式测试分发需使用测试人员设备/组织对应的签名配置重新构建。"

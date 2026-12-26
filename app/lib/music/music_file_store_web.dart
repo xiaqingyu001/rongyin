@@ -1,6 +1,8 @@
 import 'dart:html' as html;
 import 'dart:typed_data';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 const _databaseName = 'rongyin_music_library';
 const _objectStoreName = 'audio_files';
 const _locationPrefix = 'rongyin-idb://';
@@ -108,6 +110,8 @@ Future<void> removeAudioFile(String id, String location) async {
   final objectUrl = _objectUrls.remove(safeId);
   if (objectUrl != null) html.Url.revokeObjectUrl(objectUrl);
 
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('music_blob_$safeId');
   if (!location.startsWith(_locationPrefix)) return;
   final database = await _openDatabase();
   try {

@@ -308,8 +308,12 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
     try {
       if (kIsWeb) {
+        final playableLocation = await resolveAudioFile(
+          id: track.id,
+          location: track.location,
+        );
         await _player.setAudioSource(AudioSource.uri(
-          Uri.parse(track.location),
+          Uri.parse(playableLocation),
           tag: MediaItem(id: track.id, title: track.name, album: '绒音本地音乐'),
         ));
       } else {

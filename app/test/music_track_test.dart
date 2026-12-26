@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rongyin_app/music/music_home_page.dart';
+import 'package:rongyin_app/music/music_track.dart';
 
 void main() {
   test('local music track metadata survives JSON round trip', () {

@@ -9,44 +9,13 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'music_file_store.dart';
+import 'music_track.dart';
 import 'music_playlist_events.dart';
 import 'music_queue.dart';
 import 'music_submission_page.dart';
 import '../creator/creator_workbench_page.dart';
 import '../visual/rongyin_modal.dart';
 import '../visual/visual_settings_controller.dart';
-
-class MusicTrack {
-  const MusicTrack({
-    required this.id,
-    required this.name,
-    required this.location,
-    required this.size,
-    required this.importedAt,
-  });
-
-  final String id;
-  final String name;
-  final String location;
-  final int size;
-  final int importedAt;
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'location': location,
-        'size': size,
-        'importedAt': importedAt,
-      };
-
-  factory MusicTrack.fromJson(Map<String, dynamic> json) => MusicTrack(
-        id: json['id'] as String,
-        name: json['name'] as String? ?? '未命名音频',
-        location: json['location'] as String,
-        size: (json['size'] as num?)?.toInt() ?? 0,
-        importedAt: (json['importedAt'] as num?)?.toInt() ?? 0,
-      );
-}
 
 class MusicHomePage extends StatefulWidget {
   const MusicHomePage({this.settings, this.onRequestCommunity, super.key});

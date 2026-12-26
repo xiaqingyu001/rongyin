@@ -60,3 +60,9 @@ Future<void> removeAudioFile(String id, String location) async {
     }
   }
 }
+
+
+Future<String> resolveAudioFile({
+  required String id,
+  required String location,
+}) async => location;

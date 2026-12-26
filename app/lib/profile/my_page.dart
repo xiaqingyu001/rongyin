@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../music/music_playlist_events.dart';
 import '../music/music_submission_page.dart';
+import 'announcement_center_page.dart';
 
 class MyPage extends StatefulWidget {
   const MyPage({this.onOpenAccount, super.key});
@@ -291,6 +292,17 @@ class _MyPageState extends State<MyPage> {
                 ),
               )),
         const SizedBox(height: 20),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.campaign_outlined),
+            title: const Text('公告中心'),
+            subtitle: const Text('版本更新、维护通知、活动与规则公告。'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const AnnouncementCenterPage()),
+            ),
+          ),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.manage_accounts_outlined),

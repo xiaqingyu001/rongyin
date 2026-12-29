@@ -1,3 +1,8 @@
+// This file is selected only for Flutter Web by the conditional export in
+// music_file_store.dart. Keep the legacy web DOM API isolated here until the
+// IndexedDB implementation is migrated to package:web.
+// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
+
 import 'dart:html' as html;
 import 'dart:typed_data';
 

@@ -113,6 +113,7 @@ export class RongYinAudioService {
     const player = await media.createAVPlayer();
     this.player = player;
     player.on('audioInterrupt', async (info: audio.InterruptEvent) => {
+      if (this.player !== player) return;
       if (info.forceType === audio.InterruptForceType.INTERRUPT_FORCE) {
         if (info.hintType === audio.InterruptHint.INTERRUPT_HINT_PAUSE ||
             info.hintType === audio.InterruptHint.INTERRUPT_HINT_STOP) {
@@ -135,6 +136,7 @@ export class RongYinAudioService {
       }
     });
     player.on('timeUpdate', (time: number) => {
+      if (this.player !== player) return;
       this.currentPositionMs = time;
       this.publishProgress();
       const now = Date.now();
@@ -146,6 +148,7 @@ export class RongYinAudioService {
       }
     });
     player.on('durationUpdate', (duration: number) => {
+      if (this.player !== player) return;
       this.durationMs = duration;
       this.publishProgress();
       void this.publishPlaybackState(this.playing
@@ -153,6 +156,7 @@ export class RongYinAudioService {
         : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
     });
     player.on('seekDone', (time: number) => {
+      if (this.player !== player) return;
       this.currentPositionMs = time;
       this.publishProgress();
       void this.publishPlaybackState(this.playing
@@ -160,12 +164,14 @@ export class RongYinAudioService {
         : avSession.PlaybackState.PLAYBACK_STATE_PAUSE);
     });
     player.on('error', (error: BusinessError) => {
+      if (this.player !== player) return;
       this.playing = false;
       void this.cancelBackgroundTask();
       void this.publishPlaybackState(avSession.PlaybackState.PLAYBACK_STATE_STOP);
       this.notify('播放器错误：' + error.message);
     });
     player.on('stateChange', (state: string) => {
+      if (this.player !== player) return;
       if (state === 'completed') {
         if (this.repeatMode === 'one') {
           void this.loadQueueTrack(this.queueIndex).catch((error: BusinessError) => {
@@ -391,18 +397,20 @@ export class RongYinAudioService {
 
   private async releaseCurrentPlayer(): Promise<void> {
     await this.cancelBackgroundTask();
-    if (this.player) {
+    const player = this.player;
+    // Detach first so late events from a releasing player cannot mutate the new track.
+    this.player = undefined;
+    if (player) {
       try {
-        await this.player.stop();
+        await player.stop();
       } catch (_) {
         // The player may already be idle or completed.
       }
       try {
-        await this.player.release();
+        await player.release();
       } catch (_) {
         // Continue closing the retained file descriptor.
       }
-      this.player = undefined;
     }
     if (this.audioFile) {
       try {

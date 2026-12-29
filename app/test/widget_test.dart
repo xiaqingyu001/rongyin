@@ -151,7 +151,7 @@ void main() {
   testWidgets('pure black and pure white themes apply to the full Material surface', (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     var app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.scaffoldBackgroundColor, const Color(0xFF000000));
@@ -160,7 +160,8 @@ void main() {
     await tester.tap(find.byTooltip('外观与效果'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    final themeDropdown = find.byType(DropdownButtonFormField<String>).first;
+    await tester.tap(themeDropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('固定浅色 · 白天花园').last);
     await tester.pumpAndSettle();
@@ -170,7 +171,7 @@ void main() {
     expect(app.theme!.colorScheme.surface, const Color(0xFFFFFFFF));
     expect(app.theme!.cardTheme.color, const Color(0xFFFFFFFF));
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(themeDropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('固定深色 · 星空夜幕').last);
     await tester.pumpAndSettle();
@@ -183,33 +184,33 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp());
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
-    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
 
-    await tester.tap(find.text('我的'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('我的').last);
+    await tester.pumpAndSettle();
+    expect(find.text('我的音乐空间'), findsOneWidget);
+
+    await tester.tap(find.text('账号与个人资料'));
+    await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsOneWidget);
     expect(find.text('登录'), findsWidgets);
     expect(find.text('注册'), findsOneWidget);
 
     await tester.tap(find.byTooltip('关闭账号页面'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('我的音乐空间'), findsOneWidget);
     expect(find.text('绒音账号'), findsNothing);
 
-    await tester.tap(find.text('我的'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('账号与个人资料'));
+    await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsNothing);
-    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('我的音乐空间'), findsOneWidget);
   });
 
   testWidgets('bottom navigation taps and horizontal page swipes stay synchronized',
@@ -221,28 +222,61 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
     expect(find.text('绒音社区'), findsOneWidget);
 
-    await tester.drag(find.byType(PageView), const Offset(-320, 0));
+    final mainPager = find.byType(PageView).first;
+    await tester.drag(mainPager, const Offset(-320, 0));
     await tester.pumpAndSettle();
-    expect(find.text('兽聚活动日历'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, '绒宝'), findsOneWidget);
 
+    await tester.drag(mainPager, const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, '活动中心'), findsOneWidget);
+
+    await tester.tap(find.text('音乐').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('创作').last);
     await tester.pumpAndSettle();
-    expect(find.text('创作工作台'), findsOneWidget);
+    expect(find.text('绒音创作空间'), findsOneWidget);
+  });
+
+  testWidgets('music starts on recommendation and hands off from creator to community',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const RongYinApp(previewMode: true));
+    await tester.pump(const Duration(milliseconds: 1500));
+
+    expect(find.text('雷达'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
+
+    await tester.tap(find.text('创作'));
+    await tester.pumpAndSettle();
+    expect(find.text('绒音创作空间'), findsOneWidget);
+
+    final musicPager = find.byType(PageView).last;
+    await tester.drag(musicPager, const Offset(-320, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Furry 社区'), findsOneWidget);
   });
 
   testWidgets('preview flag never blocks the normal guest experience',
       (tester) async {
     SharedPreferences.setMockInitialValues({'visual.meteor.enabled': false});
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
 
-    expect(find.text('让音乐，自由生长。'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
     expect(find.byTooltip('退出预览模式'), findsNothing);
   });
@@ -256,13 +290,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const RongYinApp(previewMode: true));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 1500));
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
 
     tester.view.physicalSize = const Size(400, 800);
     await tester.pump();
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('我的'), findsOneWidget);
+    expect(find.text('绒宝'), findsOneWidget);
   });
 }

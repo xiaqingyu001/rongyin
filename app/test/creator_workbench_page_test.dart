@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/creator/creator_workbench_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +17,10 @@ void main() {
         home: Scaffold(body: CreatorWorkbenchPage()),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // Open the production tools before clearing the drum pattern.
+    await tester.tap(find.text('制作工具'));
     await tester.pumpAndSettle();
 
     // Clearing the drum pattern is a visible user edit and should autosave.

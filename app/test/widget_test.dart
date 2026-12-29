@@ -7,6 +7,7 @@ import 'package:rongyin_app/visual/visual_settings_controller.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Keep widget smoke tests aligned with the current Android Beat shell lifecycle.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});

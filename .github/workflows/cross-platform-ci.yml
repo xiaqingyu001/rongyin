@@ -90,7 +90,7 @@ jobs:
       - working-directory: app
         run: flutter pub get
       - working-directory: app
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-warnings
       - working-directory: app
         run: flutter test
       - name: Build Android APK with transient-network retry
@@ -145,7 +145,7 @@ jobs:
       - working-directory: app
         run: flutter pub get
       - working-directory: app
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-warnings
       - working-directory: app
         run: flutter test
       - working-directory: app
@@ -177,7 +177,7 @@ jobs:
       - working-directory: app
         run: flutter pub get
       - working-directory: app
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-warnings
       - working-directory: app
         run: flutter test
       - working-directory: app

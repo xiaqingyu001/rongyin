@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../music/music_playlist_events.dart';
 import '../music/music_submission_page.dart';
 import 'announcement_center_page.dart';
+import 'update_log_page.dart';
 
 class MyPage extends StatefulWidget {
   const MyPage({this.onOpenAccount, super.key});
@@ -300,6 +301,17 @@ class _MyPageState extends State<MyPage> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const AnnouncementCenterPage()),
+            ),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.history_rounded),
+            title: const Text('更新日志'),
+            subtitle: const Text('查看绒音近期功能更新与稳定性修复记录。'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const UpdateLogPage()),
             ),
           ),
         ),

@@ -1,0 +1,154 @@
+import 'package:material_ui/material_ui.dart';
+
+class _UpdateEntry {
+  const _UpdateEntry({
+    required this.date,
+    required this.title,
+    required this.summary,
+    required this.details,
+    this.tag = '功能',
+  });
+
+  final String date;
+  final String title;
+  final String summary;
+  final String details;
+  final String tag;
+}
+
+// Verified project changes. Keep this list aligned with shipped/tested changes;
+// do not list planned work as completed.
+const _updateEntries = <_UpdateEntry>[
+  _UpdateEntry(
+    date: '2026-12-29',
+    title: '双端测试稳定性改进',
+    summary: 'Android 测试分支完成自动化测试适配；鸿蒙播放器补充旧实例回调保护。',
+    details: 'Android：修正与当前页面结构不一致的歌单和主界面测试，并完成对应 CI 验证。\n\nHarmonyOS：播放器释放旧实例时先解除当前实例引用，并忽略旧播放器迟到的状态回调，降低播放切换时状态串扰的风险。\n\n说明：自动化构建通过不等于已完成所有设备实测。',
+    tag: '稳定性',
+  ),
+  _UpdateEntry(
+    date: '2026-12-26',
+    title: '公告中心前端加入',
+    summary: '「我的」页面新增公告中心入口，支持分类浏览、详情查看和本地已读状态。',
+    details: '公告中心前端页面已加入测试版本，包含版本更新、维护通知、活动公告、安全与规则分类，并支持置顶展示、详情阅读和本地已读记录。\n\n当前内容为本地演示数据，公告服务器、管理员发布端和跨设备同步尚未接入。',
+    tag: '功能',
+  ),
+];
+
+class UpdateLogPage extends StatelessWidget {
+  const UpdateLogPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('更新日志')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.history_rounded, color: colors.primary, size: 26),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('绒音 · Beat 测试版',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                        SizedBox(height: 5),
+                        Text('记录已完成的功能调整、体验优化和稳定性修复。测试阶段内容会持续补充。'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final entry in _updateEntries)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(entry.date,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 12,
+                            )),
+                        const Spacer(),
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(entry.tag),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(entry.title,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            )),
+                    const SizedBox(height: 6),
+                    Text(entry.summary),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          showDragHandle: true,
+                          builder: (sheetContext) => SafeArea(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(entry.date,
+                                      style: TextStyle(
+                                        color: colors.onSurfaceVariant,
+                                        fontSize: 12,
+                                      )),
+                                  const SizedBox(height: 8),
+                                  Text(entry.title,
+                                      style: Theme.of(sheetContext)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 14),
+                                  SelectableText(entry.details,
+                                      style: Theme.of(sheetContext)
+                                          .textTheme
+                                          .bodyLarge
+                                          ?.copyWith(height: 1.7)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: const Text('查看详情'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            '日志仅记录已合入项目的改动；尚未完成或尚未验证的功能不会标记为已上线。',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}

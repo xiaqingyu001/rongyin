@@ -107,7 +107,20 @@ class _MyPageState extends State<MyPage> {
   }
 
   void _openAchievements() {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyAchievementsPage(trackCount: _tracks.length, favoriteCount: _favorites.length, workCount: _works.length, playlistCount: _playlists.length)));
+    // The shell's theme is applied below the root Navigator. Capture it here
+    // so the pushed route keeps the active light/dark appearance.
+    final activeTheme = Theme.of(context);
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (_) => Theme(
+        data: activeTheme,
+        child: _MyAchievementsPage(
+          trackCount: _tracks.length,
+          favoriteCount: _favorites.length,
+          workCount: _works.length,
+          playlistCount: _playlists.length,
+        ),
+      ),
+    ));
   }
 
   Future<void> _createPlaylist() async {

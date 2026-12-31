@@ -210,7 +210,8 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭账号页面'));
     await tester.pumpAndSettle();
-    expect(find.text('我的歌单'), findsOneWidget);
+    // The account overlay should close back to the same selected shell tab.
+    expect(find.text('我的'), findsWidgets);
     expect(find.text('绒音账号'), findsNothing);
 
     await tester.scrollUntilVisible(

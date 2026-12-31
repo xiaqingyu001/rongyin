@@ -189,9 +189,12 @@ void main() {
     expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
 
-    await tester.tap(find.text('我的').last);
+    final myDestination = find.bySemanticsLabel('我的');
+    await tester.ensureVisible(myDestination);
+    await tester.tap(myDestination);
+    await tester.pump(const Duration(milliseconds: 320));
     await tester.pumpAndSettle();
-    expect(find.text('我的音乐空间'), findsOneWidget);
+    expect(find.text('我的歌单'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('账号与个人资料'),
@@ -207,7 +210,7 @@ void main() {
 
     await tester.tap(find.byTooltip('关闭账号页面'));
     await tester.pumpAndSettle();
-    expect(find.text('我的音乐空间'), findsOneWidget);
+    expect(find.text('我的歌单'), findsOneWidget);
     expect(find.text('绒音账号'), findsNothing);
 
     await tester.scrollUntilVisible(
@@ -222,7 +225,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsNothing);
-    expect(find.text('我的音乐空间'), findsOneWidget);
+    expect(find.text('我的歌单'), findsOneWidget);
   });
 
   testWidgets('bottom navigation taps and horizontal page swipes stay synchronized',

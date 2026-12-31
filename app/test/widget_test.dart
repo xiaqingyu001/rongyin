@@ -189,9 +189,9 @@ void main() {
     expect(find.text('推荐'), findsOneWidget);
     expect(find.text('管理员专属入口'), findsNothing);
 
-    final myDestination = find.bySemanticsLabel('我的');
-    await tester.ensureVisible(myDestination);
-    await tester.tap(myDestination);
+    // The floating navigation item is already on screen; target its visible
+    // label directly instead of calling ensureVisible on a semantics node.
+    await tester.tap(find.text('我的').last);
     await tester.pump(const Duration(milliseconds: 320));
     await tester.pumpAndSettle();
     expect(find.text('我的歌单'), findsOneWidget);

@@ -210,40 +210,60 @@ class _MyPageState extends State<MyPage> {
       children: [
         Card(
           clipBehavior: Clip.antiAlias,
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  colors.primaryContainer.withValues(alpha: 0.88),
-                  colors.surfaceContainerHighest.withValues(alpha: 0.72),
-                ],
-              ),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 27,
-                  backgroundColor: colors.surface.withValues(alpha: 0.72),
-                  child: Icon(Icons.person_outline_rounded, color: colors.primary, size: 29),
+          child: InkWell(
+            onTap: widget.onOpenAccount,
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    colors.primaryContainer.withValues(alpha: 0.88),
+                    colors.surfaceContainerHighest.withValues(alpha: 0.72),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text('我的音乐空间',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Text('个人资料、收藏、作品与成就',
-                        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                      CircleAvatar(
+                        radius: 27,
+                        backgroundColor: colors.surface.withValues(alpha: 0.72),
+                        child: Icon(Icons.person_outline_rounded, color: colors.primary, size: 29),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('我的音乐空间',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 4),
+                            Text('个人资料、收藏、作品与成就',
+                              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
                     ],
                   ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
-              ],
+                  const SizedBox(height: 16),
+                  Divider(height: 1, color: colors.outline.withValues(alpha: 0.22)),
+                  const SizedBox(height: 13),
+                  Row(
+                    children: [
+                      _ProfileMetric(label: '本地歌曲', value: '${_tracks.length}', icon: Icons.music_note_rounded),
+                      _ProfileMetric(label: '歌单', value: '${_playlists.length}', icon: Icons.queue_music_rounded),
+                      _ProfileMetric(label: '收藏', value: '${_favorites.length}', icon: Icons.favorite_rounded),
+                      _ProfileMetric(label: '作品', value: '${_works.length}', icon: Icons.mic_rounded),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -385,6 +405,36 @@ class _MyPageState extends State<MyPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+
+
+class _ProfileMetric extends StatelessWidget {
+  const _ProfileMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(icon, size: 17, color: colors.primary),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant)),
+        ],
+      ),
     );
   }
 }

@@ -193,6 +193,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('我的音乐空间'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('账号与个人资料'),
+      280,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('账号与个人资料'));
     await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsOneWidget);
@@ -204,6 +210,12 @@ void main() {
     expect(find.text('我的音乐空间'), findsOneWidget);
     expect(find.text('绒音账号'), findsNothing);
 
+    await tester.scrollUntilVisible(
+      find.text('账号与个人资料'),
+      280,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('账号与个人资料'));
     await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsOneWidget);
@@ -226,7 +238,7 @@ void main() {
 
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
-    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Furry 社区'), findsOneWidget);
 
     final mainPager = find.byType(PageView).first;
     await tester.drag(mainPager, const Offset(-320, 0));
@@ -266,7 +278,7 @@ void main() {
     await tester.drag(musicPager, const Offset(-320, 0));
     await tester.pumpAndSettle();
 
-    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Furry 社区'), findsOneWidget);
     expect(find.widgetWithText(AppBar, 'Furry 社区'), findsOneWidget);
   });
 

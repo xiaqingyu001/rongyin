@@ -593,9 +593,16 @@ class _MyAchievementsPage extends StatelessWidget {
     ];
     final unlocked = achievements.where((item) => item.unlocked).length;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return Scaffold(
+      backgroundColor: colors.surface,
+      appBar: AppBar(
+        title: const Text('等级与成就'),
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -666,7 +673,8 @@ class _MyAchievementsPage extends StatelessWidget {
                   : const Icon(Icons.lock_outline),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }

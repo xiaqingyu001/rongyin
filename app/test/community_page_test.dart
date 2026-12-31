@@ -25,7 +25,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.text('私信与好友'), findsOneWidget);
     expect(find.textContaining('本地预览阶段'), findsOneWidget);
 
     await tester.tap(find.text('发布帖子'));
@@ -37,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.text('私信与好友'), findsOneWidget);
 
     final submissions = await CommunitySubmissionStore.load();
     expect(submissions, hasLength(1));

@@ -162,7 +162,58 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       color: surface.withValues(alpha: settings.cardOpacity),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: 7),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: outline.withValues(alpha: 0.62), width: 0.8),
+      ),
+      clipBehavior: Clip.antiAlias,
+    ),
+    textTheme: ThemeData(
+      brightness: light ? Brightness.light : Brightness.dark,
+      useMaterial3: true,
+    ).textTheme.copyWith(
+      headlineLarge: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.8),
+      headlineMedium: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.55),
+      headlineSmall: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.35),
+      titleLarge: const TextStyle(fontSize: 19, fontWeight: FontWeight.w750, letterSpacing: -0.2),
+      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w650),
+      bodyLarge: const TextStyle(fontSize: 15, height: 1.45),
+      bodyMedium: const TextStyle(fontSize: 13.5, height: 1.4),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 46),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.05),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        side: BorderSide(color: outline.withValues(alpha: 0.8)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w650),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: surface.withValues(alpha: 0.62),
+      selectedColor: accent.withValues(alpha: light ? 0.14 : 0.24),
+      side: BorderSide(color: outline.withValues(alpha: 0.6)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      labelStyle: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+    ),
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      minVerticalPadding: 8,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: surface.withValues(alpha: settings.cardOpacity),
@@ -406,22 +457,52 @@ class _RongYinShellState extends State<RongYinShell> {
             return Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppBar(
-                title: Text(titles[selectedIndex]),
-                backgroundColor: Colors.transparent,
-                actions: [
-                  IconButton(
-                    tooltip: '视频转歌曲',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const VideoAudioImportPage(),
+                toolbarHeight: 72,
+                titleSpacing: 16,
+                title: Row(
+                  children: [
+                    if (selectedIndex == 0) ...[
+                      const RongYinMark(size: 38),
+                      const SizedBox(width: 11),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            titles[selectedIndex],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.35),
+                          ),
+                          if (selectedIndex == 0)
+                            Text('让热爱持续发声',
+                              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500)),
+                        ],
                       ),
                     ),
-                    icon: const Icon(Icons.video_file_outlined),
+                  ],
+                ),
+                backgroundColor: Colors.transparent,
+                actions: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: _ShellActionButton(
+                      tooltip: '视频转歌曲',
+                      icon: Icons.video_file_outlined,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => const VideoAudioImportPage()),
+                      ),
+                    ),
                   ),
-                  IconButton(
-                    tooltip: '外观与效果',
-                    onPressed: _openVisualSettings,
-                    icon: const Icon(Icons.tune),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _ShellActionButton(
+                      tooltip: '外观与效果',
+                      icon: Icons.tune_rounded,
+                      onPressed: _openVisualSettings,
+                    ),
                   ),
                 ],
               ),
@@ -478,6 +559,33 @@ class _RongYinShellState extends State<RongYinShell> {
             ),
           ),
       ],
+      ),
+    );
+  }
+}
+
+class _ShellActionButton extends StatelessWidget {
+  const _ShellActionButton({required this.tooltip, required this.icon, required this.onPressed});
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: scheme.surface.withValues(alpha: 0.58),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: BorderSide(color: scheme.outline.withValues(alpha: 0.18)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(15),
+          onTap: onPressed,
+          child: SizedBox(width: 42, height: 42, child: Icon(icon, size: 20)),
+        ),
       ),
     );
   }
@@ -551,6 +659,7 @@ class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
     final scheme = theme.colorScheme;
     return SafeArea(
       top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
           _barWidth = constraints.maxWidth;
@@ -560,38 +669,48 @@ class _DraggableNavigationBarState extends State<_DraggableNavigationBar> {
             onLongPressMoveUpdate: _moveDrag,
             onLongPressEnd: _endDrag,
             onLongPressCancel: _cancelDrag,
-            child: Container(
-              height: 82,
-              padding: const EdgeInsets.fromLTRB(5, 7, 5, 5),
-              decoration: BoxDecoration(
-                color: scheme.surface.withValues(alpha: 0.96),
-                border: Border(
-                  top: BorderSide(
-                    color: scheme.outline.withValues(alpha: 0.22),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(27),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Container(
+                  height: 76,
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(27),
+                    border: Border.all(color: scheme.outline.withValues(alpha: 0.22)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.07),
+                        blurRadius: 28,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < widget.destinations.length; index++)
+                        Expanded(
+                          child: _NavigationDragItem(
+                            destination: widget.selectedIndex == 1 && index == 1
+                                ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
+                                : widget.destinations[index],
+                            selected: widget.selectedIndex == index,
+                            highlighted: _dragging && _dragTarget == index,
+                            glow: _dragging && _dragTarget == index,
+                            onTap: () {
+                              if (widget.selectedIndex == 1 && index == 1) {
+                                widget.onCompose();
+                              } else {
+                                widget.onDestinationSelected(index);
+                              }
+                            },
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  for (var index = 0; index < widget.destinations.length; index++)
-                    Expanded(
-                      child: _NavigationDragItem(
-                        destination: widget.selectedIndex == 1 && index == 1
-                            ? const NavigationDestination(icon: Icon(Icons.add_rounded), label: '发布')
-                            : widget.destinations[index],
-                        selected: widget.selectedIndex == index,
-                        highlighted: _dragging && _dragTarget == index,
-                        glow: _dragging && _dragTarget == index,
-                        onTap: () {
-                          if (widget.selectedIndex == 1 && index == 1) {
-                            widget.onCompose();
-                          } else {
-                            widget.onDestinationSelected(index);
-                          }
-                        },
-                      ),
-                    ),
-                ],
               ),
             ),
           );

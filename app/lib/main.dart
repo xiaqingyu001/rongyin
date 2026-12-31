@@ -448,6 +448,9 @@ class _RongYinShellState extends State<RongYinShell> {
             // Use window width rather than device model: foldables and freeform
             // windows can change size while the app remains running.
             final useNavigationRail = constraints.maxWidth >= 840;
+            // A desktop window gets a persistent, labeled workspace sidebar.
+            // Narrow windows and phones keep the compact navigation patterns.
+            final useExtendedSidebar = constraints.maxWidth >= 1200;
             final destinations = const [
               NavigationDestination(icon: Icon(Icons.music_note), label: '音乐'),
               NavigationDestination(icon: Icon(Icons.pets), label: '社区'),
@@ -510,31 +513,119 @@ class _RongYinShellState extends State<RongYinShell> {
               body: Row(
                 children: [
                   if (useNavigationRail) ...[
-                    NavigationRail(
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: _onDestinationSelected,
-                      labelType: NavigationRailLabelType.all,
-                      destinations: [
-                        for (final destination in destinations)
-                          NavigationRailDestination(
-                            icon: destination.icon,
-                            label: Text(destination.label),
+                    if (useExtendedSidebar)
+                      Container(
+                        width: 236,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.58),
+                          border: Border(
+                            right: BorderSide(
+                              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.18),
+                            ),
                           ),
-                      ],
-                    ),
-                    const VerticalDivider(width: 1),
+                        ),
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 22, 18, 18),
+                              child: Row(
+                                children: [
+                                  const RongYinMark(size: 42),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '绒音',
+                                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.4,
+                                              ),
+                                        ),
+                                        Text(
+                                          'RONGYIN DESKTOP',
+                                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                                letterSpacing: 1.1,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Divider(
+                              height: 1,
+                              color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.18),
+                            ),
+                            Expanded(
+                              child: NavigationRail(
+                                extended: true,
+                                minExtendedWidth: 216,
+                                backgroundColor: Colors.transparent,
+                                selectedIndex: selectedIndex,
+                                onDestinationSelected: _onDestinationSelected,
+                                labelType: NavigationRailLabelType.none,
+                                groupAlignment: -0.72,
+                                destinations: [
+                                  for (final destination in destinations)
+                                    NavigationRailDestination(
+                                      icon: destination.icon,
+                                      label: Text(destination.label),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _openCommunityComposePage,
+                                  icon: const Icon(Icons.edit_outlined, size: 18),
+                                  label: const Text('发布动态'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      NavigationRail(
+                        selectedIndex: selectedIndex,
+                        onDestinationSelected: _onDestinationSelected,
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final destination in destinations)
+                            NavigationRailDestination(
+                              icon: destination.icon,
+                              label: Text(destination.label),
+                            ),
+                        ],
+                      ),
+                    if (!useExtendedSidebar) const VerticalDivider(width: 1),
                   ],
                   Expanded(
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1440),
-                        child: PageView(
-                          controller: _pageController,
-                          onPageChanged: _onPageChanged,
-                          children: [
-                            for (final page in pages)
-                              _KeepAlivePage(child: page),
-                          ],
+                        constraints: BoxConstraints(
+                          maxWidth: useExtendedSidebar ? 1600 : 1440,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: useExtendedSidebar ? 28 : 0,
+                            vertical: useExtendedSidebar ? 18 : 0,
+                          ),
+                          child: PageView(
+                            controller: _pageController,
+                            onPageChanged: _onPageChanged,
+                            children: [
+                              for (final page in pages)
+                                _KeepAlivePage(child: page),
+                            ],
+                          ),
                         ),
                       ),
                     ),

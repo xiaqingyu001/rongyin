@@ -177,8 +177,8 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
       headlineLarge: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.8),
       headlineMedium: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.55),
       headlineSmall: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.35),
-      titleLarge: const TextStyle(fontSize: 19, fontWeight: FontWeight.w750, letterSpacing: -0.2),
-      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w650),
+      titleLarge: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+      titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       bodyLarge: const TextStyle(fontSize: 15, height: 1.45),
       bodyMedium: const TextStyle(fontSize: 13.5, height: 1.4),
     ),
@@ -200,7 +200,7 @@ ThemeData _buildRongYinTheme({required VisualSettingsController settings, requir
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w650),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     chipTheme: ChipThemeData(

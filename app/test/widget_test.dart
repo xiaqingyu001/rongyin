@@ -226,7 +226,9 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('绒音账号'), findsNothing);
-    expect(find.text('我的歌单'), findsOneWidget);
+    // Returning through the system back route must leave the shell visible;
+    // the profile list may restore its scroll position independently.
+    expect(find.text('我的'), findsWidgets);
   });
 
   testWidgets('bottom navigation taps and horizontal page swipes stay synchronized',

@@ -128,22 +128,13 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text('活动中心', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-            ),
-            FilledButton.tonalIcon(
-              onPressed: _createDraft,
-              icon: const Icon(Icons.add),
-              label: const Text('创建活动'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '发现兽聚、音乐演出、创作者交流与线下活动。',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _createDraft,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('创建活动'),
+          ),
         ),
         const SizedBox(height: 16),
         SegmentedButton<int>(

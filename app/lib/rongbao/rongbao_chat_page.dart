@@ -142,40 +142,19 @@ class _RongbaoChatPageState extends State<RongbaoChatPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(Icons.auto_awesome, color: colors.onPrimaryContainer),
-              ),
-              const SizedBox(width: 11),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('绒宝', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                    Text('绒音智能助手', style: TextStyle(fontSize: 12)),
-                  ],
-                ),
-              ),
-              IconButton(
+              IconButton.filledTonal(
                 tooltip: '管理长期记忆',
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const RongbaoMemoryPage(),
-                    ),
-                  );
-                },
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const RongbaoMemoryPage()),
+                ),
                 icon: const Icon(Icons.psychology_outlined),
               ),
-              IconButton(
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
                 tooltip: '清空聊天记录',
                 onPressed: _messages.isEmpty ? null : _clearHistory,
                 icon: const Icon(Icons.delete_outline),

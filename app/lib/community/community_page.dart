@@ -205,29 +205,15 @@ class _CommunityPageState extends State<CommunityPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('绒音社区', style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  )),
-                  const SizedBox(height: 3),
-                  Text('分享创作、兽设与生活中的小小灵感。',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
+            IconButton.filledTonal(
               tooltip: '草稿箱与投稿记录',
               onPressed: _openSubmissionCenter,
               icon: const Icon(Icons.inventory_2_outlined),
             ),
-            IconButton(
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
               tooltip: '个人主页',
               onPressed: () => _showLocalOnly('个人主页与兽设展示'),
               icon: const Icon(Icons.account_circle_outlined),

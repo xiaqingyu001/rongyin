@@ -209,13 +209,42 @@ class _MyPageState extends State<MyPage> {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: colors.primaryContainer,
-              child: Icon(Icons.person_outline, color: colors.primary),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  colors.primaryContainer.withValues(alpha: 0.88),
+                  colors.surfaceContainerHighest.withValues(alpha: 0.72),
+                ],
+              ),
             ),
-            title: const Text('我的音乐空间'),
-            subtitle: const Text('个人资料、收藏、作品与成就将逐步汇集于此。'),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 27,
+                  backgroundColor: colors.surface.withValues(alpha: 0.72),
+                  child: Icon(Icons.person_outline_rounded, color: colors.primary, size: 29),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('我的音乐空间',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text('个人资料、收藏、作品与成就',
+                        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),

@@ -125,8 +125,17 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
       return matchesQuery && matchesCategory && matchesRegion;
     }).toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+    return LayoutBuilder(
+      builder: (context, constraints) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              constraints.maxWidth >= 900 ? 28 : 16,
+              8,
+              constraints.maxWidth >= 900 ? 28 : 16,
+              28,
+            ),
       children: [
         Align(
           alignment: Alignment.centerRight,
@@ -184,7 +193,10 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
         if (_tab == 0) _buildDiscovery(),
         if (_tab == 1) _buildCalendar(filteredDrafts),
         if (_tab == 2) _buildMyActivities(filteredDrafts),
-      ],
+          ],
+          ),
+        ),
+      ),
     );
   }
 

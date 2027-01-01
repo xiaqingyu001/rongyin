@@ -523,12 +523,26 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-      children: [
-        const Text('绒音创作空间', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 5),
-        Text('从一个灵感开始，逐步完成你的作品。', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 1100;
+      final contentWidth = wide ? 1420.0 : 900.0;
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: contentWidth),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(wide ? 28 : 16, 22, wide ? 28 : 16, 36),
+            children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('绒音创作空间', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text('从一个灵感开始，逐步完成你的作品。', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ])),
+            if (wide) Icon(Icons.graphic_eq_rounded, size: 34, color: Theme.of(context).colorScheme.primary),
+          ],
+        ),
         const SizedBox(height: 15),
         Container(
           padding: const EdgeInsets.all(17),
@@ -760,7 +774,10 @@ class _CreatorWorkbenchPageState extends State<CreatorWorkbenchPage> {
         if (_rendering) const LinearProgressIndicator(),
         if (_isPlaying) const LinearProgressIndicator(),
         ],
-      ],
-    );
+            ],
+          ),
+        ),
+      );
+    });
   }
 }

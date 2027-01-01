@@ -42,6 +42,18 @@ class _MusicHomePageState extends State<MusicHomePage> {
     );
   }
 
+  void _openMusicSubmission() {
+    final activeTheme = Theme.of(context);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(
+          data: activeTheme,
+          child: const MusicSubmissionPage(),
+        ),
+      ),
+    );
+  }
+
   static const _tracksKey = 'rongyin.music.tracks.v1';
   static const _favoritesKey = 'rongyin.music.favorites.v1';
   static const _playlistsKey = 'rongyin.music.playlists.v1';
@@ -942,7 +954,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       const SizedBox(height: 17),
       Wrap(spacing: 8, runSpacing: 8, children: [
         _heroAction('探索音乐', Icons.explore_outlined, () => _selectHomeSection('发现')),
-        _heroAction('开始创作', Icons.graphic_eq_rounded, () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))),
+        _heroAction('开始创作', Icons.graphic_eq_rounded, () => _openMusicSubmission()),
       ]),
     ]),
   );
@@ -957,7 +969,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
       (label: '每日推荐', icon: Icons.today_outlined, action: () => _showPlaylistMessage('个性化推荐服务接入后开放。')),
       (label: '私人漫游', icon: Icons.headphones_rounded, action: () => _showPlaylistMessage('个性化漫游服务接入后开放。')),
       (label: '排行榜', icon: Icons.leaderboard_outlined, action: () => _selectHomeSection('排行榜')),
-      (label: '新歌原创', icon: Icons.mic_none_rounded, action: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))),
+      (label: '新歌原创', icon: Icons.mic_none_rounded, action: () => _openMusicSubmission()),
     ];
     return Row(children: [
       for (final entry in entries)
@@ -1039,7 +1051,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
 
   Widget _buildSectionHeader(String title, String action) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
     Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-    TextButton(onPressed: action == '新建歌单' ? _createPlaylist : action == '创作者中心' ? () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage())) : action == '管理' ? () => _showPlaylistMessage('歌单已移至“我的”页面。') : null, child: Text(action)),
+    TextButton(onPressed: action == '新建歌单' ? _createPlaylist : action == '创作者中心' ? () => _openMusicSubmission() : action == '管理' ? () => _showPlaylistMessage('歌单已移至“我的”页面。') : null, child: Text(action)),
   ]));
 
   Widget _buildEmptyHint(String message, IconData icon) => Container(padding: const EdgeInsets.symmetric(vertical: 23, horizontal: 16), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(16)), child: Column(children: [
@@ -1048,7 +1060,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
   ]));
 
-  Widget _buildCreatorEntry() => Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.auto_awesome)), title: const Text('让原创作品被更多人听见'), subtitle: const Text('管理作品、编辑信息并提交审核'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const MusicSubmissionPage()))));
+  Widget _buildCreatorEntry() => Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.auto_awesome)), title: const Text('让原创作品被更多人听见'), subtitle: const Text('管理作品、编辑信息并提交审核'), trailing: const Icon(Icons.chevron_right), onTap: () => _openMusicSubmission()));
 
   Widget _buildLibrarySummary(List<MusicTrack> tracks) => Card(child: Padding(padding: const EdgeInsets.all(13), child: Column(children: [
     Row(children: [

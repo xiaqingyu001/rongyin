@@ -201,8 +201,17 @@ class _CommunityPageState extends State<CommunityPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final posts = _visiblePosts;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+    return LayoutBuilder(
+      builder: (context, constraints) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              constraints.maxWidth >= 900 ? 28 : 16,
+              12,
+              constraints.maxWidth >= 900 ? 28 : 16,
+              28,
+            ),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -340,7 +349,10 @@ class _CommunityPageState extends State<CommunityPage> {
             onOpen: () => _openPostDetail(post),
             onDelete: () => _deletePost(post),
           )),
-      ],
+          ],
+          ),
+        ),
+      ),
     );
   }
 }

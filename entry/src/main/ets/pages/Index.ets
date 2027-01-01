@@ -14,6 +14,7 @@ struct Index {
   @State private isLightTheme: boolean = false;
   @State private showCreatorNotice: boolean = false;
   @State private showSplash: boolean = true;
+  @State private splashOpacity: number = 0;
 
   private pageBackground(): string {
     return this.isLightTheme ? '#F5F6FA' : '#171923';
@@ -32,10 +33,13 @@ struct Index {
   }
 
   aboutToAppear(): void {
-    // Keep the portrait brand artwork visible briefly, without cropping it.
+    // Fade the supplied portrait artwork in gently; never scale or crop it.
+    animateTo({ duration: 600, curve: Curve.EaseOut }, () => {
+      this.splashOpacity = 1;
+    });
     setTimeout((): void => {
       this.showSplash = false;
-    }, 1400);
+    }, 1600);
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     // Reuse the ability-lifetime service if this page is recreated.
     this.audioService = RongYinAudioService.getInstance(context);

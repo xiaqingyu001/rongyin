@@ -72,8 +72,14 @@ class VisualSettingsController extends ChangeNotifier with WidgetsBindingObserve
 
   bool get loaded => _loaded;
   Color get primaryColor => Color(_primaryColorValue);
-  Color get surfaceColor => Color(_surfaceColorValue);
-  Color get textColor => Color(_textColorValue);
+  // Day mode is intentionally pure white with a stable dark foreground.
+  // User-customized surface/text colors remain available in dark mode only.
+  Color get surfaceColor => _themeMode == 'light'
+      ? const Color(0xFFFFFFFF)
+      : Color(_surfaceColorValue);
+  Color get textColor => _themeMode == 'light'
+      ? const Color(0xFF171717)
+      : Color(_textColorValue);
   double get cardOpacity => _cardOpacity;
   double get navigationOpacity => _navigationOpacity;
   double get playerOpacity => _playerOpacity;

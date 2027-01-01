@@ -237,17 +237,18 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
             parent: _entrance,
             curve: Curves.easeOutCubic,
           ),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 1.045, end: 1.0).animate(
-              CurvedAnimation(
-                parent: _entrance,
-                curve: Curves.easeOutCubic,
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              // Keep the supplied portrait artwork fully visible on tall and
+              // narrow Android displays. Contain preserves its aspect ratio;
+              // the surrounding brand-colored area absorbs any extra space.
+              child: Image.asset(
+                'assets/branding/file_00000000233082a7ad987bb6db97ae5e.png',
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+                fit: BoxFit.contain,
+                alignment: Alignment.center,
               ),
-            ),
-            child: Image.asset(
-              'assets/branding/Image_1796301832534_707.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
             ),
           ),
         ),

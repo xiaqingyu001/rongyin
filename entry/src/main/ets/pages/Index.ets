@@ -13,6 +13,7 @@ struct Index {
   private audioService: RongYinAudioService | undefined;
   @State private isLightTheme: boolean = false;
   @State private showCreatorNotice: boolean = false;
+  @State private showSplash: boolean = true;
 
   private pageBackground(): string {
     return this.isLightTheme ? '#F5F6FA' : '#171923';
@@ -31,6 +32,10 @@ struct Index {
   }
 
   aboutToAppear(): void {
+    // Keep the portrait brand artwork visible briefly, without cropping it.
+    setTimeout((): void => {
+      this.showSplash = false;
+    }, 1400);
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     // Reuse the ability-lifetime service if this page is recreated.
     this.audioService = RongYinAudioService.getInstance(context);
@@ -107,7 +112,8 @@ struct Index {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       Row() {
         Text('🐾 绒音')
           .fontSize(24)
@@ -286,5 +292,17 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(this.pageBackground())
+
+      if (this.showSplash) {
+        Column() {
+          Image($r('app.media.rongyin_splash'))
+            .width('100%')
+            .height('100%')
+            .objectFit(ImageFit.Contain)
+        }
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#080B2B')
+      }
+    }
   }
-}

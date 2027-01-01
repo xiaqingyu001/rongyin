@@ -709,9 +709,21 @@ class _MusicHomePageState extends State<MusicHomePage> {
     final tracks = _visibleTracks;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: _buildMusicSearch(),
+        LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  constraints.maxWidth >= 900 ? 28 : 16,
+                  10,
+                  constraints.maxWidth >= 900 ? 28 : 16,
+                  0,
+                ),
+                child: _buildMusicSearch(),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         _buildHomeTabs(),
@@ -749,11 +761,24 @@ class _MusicHomePageState extends State<MusicHomePage> {
     );
   }
 
-  Widget _sectionList(String key, List<Widget> children) => ListView(
-    key: PageStorageKey<String>('music-section-$key'),
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-    children: children,
-  );
+  Widget _sectionList(String key, List<Widget> children) =>
+      LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: ListView(
+              key: PageStorageKey<String>('music-section-$key'),
+              padding: EdgeInsets.fromLTRB(
+                constraints.maxWidth >= 900 ? 28 : 16,
+                12,
+                constraints.maxWidth >= 900 ? 28 : 16,
+                28,
+              ),
+              children: children,
+            ),
+          ),
+        ),
+      );
 
   Widget _buildRadarSection() => _sectionList('radar', [
     _buildSectionHeader('音乐雷达', '探索附近'),
@@ -853,27 +878,57 @@ class _MusicHomePageState extends State<MusicHomePage> {
     ),
   );
 
-  Widget _buildHomeTabs() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Row(children: [
-      for (final label in _homeSections)
-        Padding(
-          padding: const EdgeInsets.only(right: 22),
-          child: InkWell(
-            onTap: () => _selectHomeSection(label),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Column(children: [
-                Text(label, style: TextStyle(fontSize: 16, fontWeight: _homeSection == label ? FontWeight.w800 : FontWeight.w500, color: _homeSection == label ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 5),
-                AnimatedContainer(duration: const Duration(milliseconds: 180), width: _homeSection == label ? 20 : 0, height: 3, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(3))),
-              ]),
+  Widget _buildHomeTabs() => LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(
+                horizontal: constraints.maxWidth >= 900 ? 28 : 16,
+              ),
+              child: Row(
+                children: [
+                  for (final label in _homeSections)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Material(
+                        color: _homeSection == label
+                            ? Theme.of(context).colorScheme.primaryContainer
+                            : Theme.of(context).colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _selectHomeSection(label),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 17,
+                              vertical: 9,
+                            ),
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: _homeSection == label
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: _homeSection == label
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
-    ]),
-  );
+      );
 
   Widget _buildHeroCard() => Container(
     padding: const EdgeInsets.all(19),
@@ -921,17 +976,65 @@ class _MusicHomePageState extends State<MusicHomePage> {
       (title: '电子与节奏', subtitle: '让律动带你进入状态', icon: Icons.equalizer_rounded, colors: [Color(0xFF315F68), Color(0xFF5A9A9A)]),
       (title: '轻音乐', subtitle: '给日常留一点空白', icon: Icons.nights_stay_outlined, colors: [Color(0xFF465477), Color(0xFF8B8BB8)]),
     ];
-    return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: items.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: expanded ? 1.65 : 1.8), itemBuilder: (context, index) {
-      final item = items[index];
-      return Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: item.colors)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Icon(item.icon, color: Colors.white, size: 23),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 3),
-          Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: .78), fontSize: 10)),
-        ]),
-      ]));
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 820 ? 4 : 2;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: columns == 4 ? 1.35 : (expanded ? 1.65 : 1.8),
+          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(19),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: item.colors,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(item.icon, color: Colors.white, size: 25),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .78),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildSectionHeader(String title, String action) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [

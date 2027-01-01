@@ -98,29 +98,34 @@ class _MyPageState extends State<MyPage> {
     }
   }
 
+  void _pushThemedPage(Widget page) {
+    final activeTheme = Theme.of(context);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(data: activeTheme, child: page),
+      ),
+    );
+  }
+
   void _openFavorites() {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyFavoritesPage(tracks: _tracks, favoriteIds: _favorites)));
+    _pushThemedPage(
+      _MyFavoritesPage(tracks: _tracks, favoriteIds: _favorites),
+    );
   }
 
   void _openWorks() {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _MyWorksPage(items: _works)));
+    _pushThemedPage(_MyWorksPage(items: _works));
   }
 
   void _openAchievements() {
-    // The shell's theme is applied below the root Navigator. Capture it here
-    // so the pushed route keeps the active light/dark appearance.
-    final activeTheme = Theme.of(context);
-    Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => Theme(
-        data: activeTheme,
-        child: _MyAchievementsPage(
-          trackCount: _tracks.length,
-          favoriteCount: _favorites.length,
-          workCount: _works.length,
-          playlistCount: _playlists.length,
-        ),
+    _pushThemedPage(
+      _MyAchievementsPage(
+        trackCount: _tracks.length,
+        favoriteCount: _favorites.length,
+        workCount: _works.length,
+        playlistCount: _playlists.length,
       ),
-    ));
+    );
   }
 
   Future<void> _createPlaylist() async {
@@ -160,12 +165,10 @@ class _MyPageState extends State<MyPage> {
         .map((id) => _tracks[id])
         .whereType<Map<String, dynamic>>()
         .toList(growable: false);
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => _MyPlaylistDetailPage(
-          name: playlist['name'] as String? ?? '未命名歌单',
-          tracks: tracks,
-        ),
+    _pushThemedPage(
+      _MyPlaylistDetailPage(
+        name: playlist['name'] as String? ?? '未命名歌单',
+        tracks: tracks,
       ),
     );
   }
@@ -361,9 +364,7 @@ class _MyPageState extends State<MyPage> {
             title: const Text('公告中心'),
             subtitle: const Text('版本更新、维护通知、活动与规则公告。'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const AnnouncementCenterPage()),
-            ),
+            onTap: () => _pushThemedPage(const AnnouncementCenterPage()),
           ),
         ),
         Card(
@@ -372,9 +373,7 @@ class _MyPageState extends State<MyPage> {
             title: const Text('更新日志'),
             subtitle: const Text('查看绒音近期功能更新与稳定性修复记录。'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const UpdateLogPage()),
-            ),
+            onTap: () => _pushThemedPage(const UpdateLogPage()),
           ),
         ),
         Card(

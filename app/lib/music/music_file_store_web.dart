@@ -41,7 +41,7 @@ Future<dynamic> _openDatabase() async {
   if (factory == null) {
     throw UnsupportedError('当前浏览器不支持 IndexedDB，无法保存本地音乐。');
   }
-  final request = factory.open(
+  return await factory.open(
     _databaseName,
     version: 1,
     onUpgradeNeeded: (event) {
@@ -52,8 +52,6 @@ Future<dynamic> _openDatabase() async {
       }
     },
   );
-  await request.onSuccess.first;
-  return request.result;
 }
 
 Future<String> saveAudioFile({

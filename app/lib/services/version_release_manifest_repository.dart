@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:http/http.dart' as http;
 
 import 'version_release_manifest.dart';
@@ -47,10 +45,9 @@ class RongYinVersionReleaseManifestRepository {
         .get(endpoint, headers: const {'accept': 'application/json'})
         .timeout(timeout);
 
-    if (response.statusCode != HttpStatus.ok) {
-      throw HttpException(
+    if (response.statusCode != 200) {
+      throw StateError(
         'Release manifest request failed with status ${response.statusCode}.',
-        uri: endpoint,
       );
     }
 

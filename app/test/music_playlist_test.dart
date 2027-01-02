@@ -5,14 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/music/music_home_page.dart';
 import 'package:rongyin_app/profile/my_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rongyin_app/visual/visual_settings_controller.dart';
 
 void main() {
+  late VisualSettingsController settings;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    settings = VisualSettingsController(
+      sensorStreamFactory: () => const Stream.empty(),
+    );
+  });
+
+  tearDown(() {
+    settings.dispose();
   });
 
   Future<void> openMyPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
     await tester.pumpAndSettle();
   }
 

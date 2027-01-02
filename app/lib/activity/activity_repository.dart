@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,10 +9,28 @@ class ActivityRepository {
   ActivityRepository({SharedPreferences? preferences}) : _preferences = preferences;
 
   static const storageKey = 'rongyin.activity.local_drafts.v1';
+
+  // SharedPreferences has no atomic read-modify-write operation. Serialize
+  // mutations across repository instances so quick saves/deletes cannot
+  // overwrite one another with stale snapshots.
+  static Future<void> _writeQueue = Future<void>.value();
+
   SharedPreferences? _preferences;
 
   Future<SharedPreferences> get _store async =>
       _preferences ??= await SharedPreferences.getInstance();
+
+  Future<T> _serializeWrite<T>(Future<T> Function() operation) async {
+    final previous = _writeQueue;
+    final completer = Completer<void>();
+    _writeQueue = completer.future;
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      completer.complete();
+    }
+  }
 
   Future<List<ActivityEvent>> loadDrafts() async {
     final store = await _store;
@@ -40,29 +59,39 @@ class ActivityRepository {
 
   Future<void> saveDraft(ActivityEvent event) async {
     if (event.status != ActivityEventStatus.draft) {
-      throw ArgumentError.value(event.status, 'event.status', 'Only drafts can be stored locally.');
+      throw ArgumentError.value(
+        event.status,
+        'event.status',
+        'Only drafts can be stored locally.',
+      );
     }
-    final drafts = await loadDrafts();
-    final updated = [
-      for (final item in drafts)
-        if (item.id != event.id) item,
-      event,
-    ];
-    final store = await _store;
-    final success = await store.setString(
-      storageKey,
-      jsonEncode(updated.map((item) => item.toJson()).toList()),
-    );
-    if (!success) throw StateError('本地活动草稿保存失败');
+    await _serializeWrite(() async {
+      final drafts = await loadDrafts();
+      final updated = [
+        for (final item in drafts)
+          if (item.id != event.id) item,
+        event,
+      ];
+      final store = await _store;
+      final success = await store.setString(
+        storageKey,
+        jsonEncode(updated.map((item) => item.toJson()).toList()),
+      );
+      if (!success) throw StateError('本地活动草稿保存失败');
+    });
   }
 
   Future<void> deleteDraft(String id) async {
-    final drafts = await loadDrafts();
-    final store = await _store;
-    final success = await store.setString(
-      storageKey,
-      jsonEncode(drafts.where((item) => item.id != id).map((item) => item.toJson()).toList()),
-    );
-    if (!success) throw StateError('本地活动草稿删除失败');
+    await _serializeWrite(() async {
+      final drafts = await loadDrafts();
+      final store = await _store;
+      final success = await store.setString(
+        storageKey,
+        jsonEncode(
+          drafts.where((item) => item.id != id).map((item) => item.toJson()).toList(),
+        ),
+      );
+      if (!success) throw StateError('本地活动草稿删除失败');
+    });
   }
 }

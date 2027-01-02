@@ -180,9 +180,21 @@ ListenTogether 根目录 LICENSE 为 AGPL-3.0。当前审计只核实了根许�
 | P2 | 一起听网络层 | 先盘点后端身份、实时连接和会话授权，再实现同步 |
 | P2 | Android/HarmonyOS 更新分发 | 各自渠道、签名与回滚策略独立验证 |
 
-## 5. 下一步代码任务
+## 5. 第一批代码落地
 
-在绒音整合分支先实现不依赖第三方平台的纯 Dart 领域模型和单元测试：
-1. 版本清单、平台/渠道匹配、版本比较和强制更新判断。
-2. 第三方权益状态枚举、检测时间、到期时间和官方跳转链接模型。
-3. 后续再接远程 API 与各平台 adapter；当前不得把模拟数据显示成真实会员状态或真实更新结果。
+在 `integration/listentogether-reference` 已新增不依赖第三方平台的纯 Dart 领域模型：
+
+- `app/lib/services/version_release_manifest.dart`：版本号数值比较、平台/渠道匹配、最低支持版本与强制更新判断、HTTPS 更新目标校验、JSON 清单解析。
+- `app/lib/services/third_party_entitlement.dart`：active/expired/notSubscribed/unknown/unsupported/authorizationRequired 状态、检测时间、到期时间和官方页面链接模型；无法检测不会被折算为会员失效。
+- `app/test/services/version_release_manifest_test.dart`：覆盖版本比较、更新/强制更新、平台渠道隔离和 URL 校验。
+- `app/test/services/third_party_entitlement_test.dart`：覆盖失效/未开通、未知/不支持、序列化和安全链接校验。
+
+这些是领域模型与单元测试源码，**尚未接入真实远程清单、平台会员 API 或更新下载器**。本轮没有移植 ListenTogether 的第三方源代码。
+
+后续步骤：
+1. 在可运行 Flutter SDK 的 CI 环境执行 `flutter analyze --fatal-warnings` 和 `flutter test`，确认模型和测试通过。
+2. 实现可信版本清单的 HTTPS 拉取、缓存、签名校验和超时回退；按 Android/HarmonyOS/iOS/Web 分平台配置。
+3. 实现 Provider adapter 注册机制，并只为拥有官方许可接口的平台接入账号与权益查询。
+4. 再接入歌单导入与搜索服务，最后评估实时一起听网络层。
+
+当前不得把模拟数据显示成真实会员状态或真实更新结果。

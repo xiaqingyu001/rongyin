@@ -303,12 +303,13 @@ class _MyPageState extends State<MyPage> {
         ),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.groups_2_outlined),
-            title: const Text('绒音官方社群'),
-            subtitle: const Text('QQ 用户群、普通用户频道与认证用户频道'),
+            leading: const Icon(Icons.contact_support_outlined),
+            title: const Text('联系我'),
+            subtitle: const Text('官方 QQ 用户群与腾讯频道'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const OfficialCommunityPage()),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => const OfficialCommunityDialog(),
             ),
           ),
         ),

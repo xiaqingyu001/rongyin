@@ -10,6 +10,6 @@
     "migrate": "node database.mjs"
   },
   "dependencies": {
-    "pg": "8.13.1"
+    "pg": "^8.13.1"
   }
 }

@@ -439,7 +439,7 @@ class _AnnouncementDetailPage extends StatelessWidget {
               ),
               if (announcement.pinned)
                 const Chip(avatar: Icon(Icons.push_pin, size: 16), label: Text('置顶')),
-              const Chip(label: Text('演示内容')),
+              const Chip(label: Text('公告内容')),
             ],
           ),
           const SizedBox(height: 14),
@@ -470,7 +470,7 @@ class _AnnouncementDetailPage extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Text(_usingRemote ? '重要公告确认目前仅记录在本设备，账号级阅读回执尚未开放。' : '本公告为本地演示数据，正式公告以后端发布内容为准。',
+          Text('阅读确认目前保存在本设备，账号级阅读回执尚未开放。',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
         ],
       ),

@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../music/music_playlist_events.dart';
 import '../music/music_submission_page.dart';
-import '../community/official_community_page.dart';
 
 class MyPage extends StatefulWidget {
   const MyPage({this.onOpenAccount, super.key});

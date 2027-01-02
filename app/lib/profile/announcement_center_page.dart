@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum _AnnouncementCategory { update, maintenance, activity, safety }
@@ -43,7 +46,7 @@ class _Announcement {
 
 // Temporary local fixtures. Replace with the announcement API when the
 // unified backend is ready; these are explicitly labelled as demo content.
-final _demoAnnouncements = <_Announcement>[
+final _announcements = <_Announcement>[
   _Announcement(
     id: 'demo-welcome-20261226',
     title: '绒音公告中心（测试演示）',
@@ -84,11 +87,17 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
   Set<String> _readIds = <String>{};
   _AnnouncementCategory? _filter;
   bool _loading = true;
+  bool _usingRemote = false;
+  bool _serverUnavailable = false;
+  List<_Announcement> _announcements = _announcements;
+
+  static const _apiBaseUrl = String.fromEnvironment('RONGYIN_API_BASE_URL');
 
   @override
   void initState() {
     super.initState();
     _loadReadState();
+    _loadRemoteAnnouncements();
   }
 
   Future<void> _loadReadState() async {
@@ -98,6 +107,61 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
       _readIds = (prefs.getStringList(_readKey) ?? const <String>[]).toSet();
       _loading = false;
     });
+  }
+
+
+  Future<void> _loadRemoteAnnouncements() async {
+    final base = _apiBaseUrl.trim();
+    if (base.isEmpty) return;
+    final parsed = Uri.tryParse(base);
+    if (parsed == null || !parsed.hasAuthority ||
+        (parsed.scheme != 'https' &&
+         !(parsed.scheme == 'http' &&
+           (parsed.host == 'localhost' || parsed.host == '127.0.0.1')))) {
+      if (mounted) setState(() => _serverUnavailable = true);
+      return;
+    }
+
+    try {
+      final response = await http.get(
+        parsed.resolve('/api/v1/announcements'),
+        headers: const {'accept': 'application/json'},
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw const FormatException('feed unavailable');
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      final rawItems = payload['items'];
+      if (rawItems is! List) throw const FormatException('invalid feed');
+      final remoteItems = rawItems.map((raw) {
+        final item = raw as Map<String, dynamic>;
+        final level = item['level'];
+        final category = switch (item['category']) {
+          'maintenance' => _AnnouncementCategory.maintenance,
+          'activity' => _AnnouncementCategory.activity,
+          'safety' => _AnnouncementCategory.safety,
+          _ => _AnnouncementCategory.update,
+        };
+        return _Announcement(
+          id: item['id'] as String,
+          title: item['title'] as String,
+          summary: item['summary'] as String,
+          body: item['body'] as String,
+          category: category,
+          publishedAt: DateTime.parse(item['published_at'] as String).toLocal(),
+          pinned: item['pinned'] == true,
+          important: level == 'important' || level == 'critical' ||
+              item['require_manual_read'] == true,
+        );
+      }).toList();
+      if (!mounted) return;
+      setState(() {
+        _announcements = remoteItems;
+        _usingRemote = true;
+        _serverUnavailable = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _serverUnavailable = true);
+    }
   }
 
   Future<void> _markRead(String id) async {
@@ -110,7 +174,7 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
   }
 
   Future<void> _markAllNormalRead() async {
-    final normalUnread = _demoAnnouncements
+    final normalUnread = _announcements
         .where((item) => !item.important && !_readIds.contains(item.id))
         .map((item) => item.id)
         .toSet();
@@ -128,7 +192,7 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
     }
     if (!mounted) return;
     setState(() => _readIds = updated);
-    final protectedCount = _demoAnnouncements
+    final protectedCount = _announcements
         .where((item) => item.important && !_readIds.contains(item.id))
         .length;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -167,17 +231,17 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final items = _demoAnnouncements.where((item) =>
+    final items = _announcements.where((item) =>
       _filter == null || item.category == _filter
     ).toList()
       ..sort((a, b) {
         if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
         return b.publishedAt.compareTo(a.publishedAt);
       });
-    final unreadCount = _demoAnnouncements
+    final unreadCount = _announcements
         .where((item) => !_readIds.contains(item.id))
         .length;
-    final normalUnreadCount = _demoAnnouncements
+    final normalUnreadCount = _announcements
         .where((item) => !item.important && !_readIds.contains(item.id))
         .length;
     final protectedUnreadCount = unreadCount - normalUnreadCount;
@@ -221,10 +285,18 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('公告中心 · 前端测试',
-                          style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text(
+                          _usingRemote ? '公告中心 · 服务器公告' : '公告中心 · 本地演示',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
                         SizedBox(height: 4),
-                        Text('以下为本地演示内容，尚未连接公告服务器。正式公告接入后将在这里同步显示。'),
+                        Text(
+                          _usingRemote
+                              ? '当前展示服务器已发布的公告。个人阅读回执尚未接入账号同步。'
+                              : _serverUnavailable
+                                  ? '公告服务器暂不可用，当前展示本地演示内容；不会将本地状态冒充为服务器同步。'
+                                  : '当前展示本地演示内容。配置公告服务器地址后，将自动获取正式公告。',
+                        ),
                       ],
                     ),
                   ),
@@ -398,7 +470,7 @@ class _AnnouncementDetailPage extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Text('本公告为本地演示数据，服务器公告接入后将以正式发布内容为准。',
+          Text(_usingRemote ? '重要公告确认目前仅记录在本设备，账号级阅读回执尚未开放。' : '本公告为本地演示数据，正式公告以后端发布内容为准。',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
         ],
       ),

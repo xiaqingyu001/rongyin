@@ -33,15 +33,6 @@ void main() {
   }
 
   test('fetches and decodes a matching platform release manifest', () async {
-    final client = MockClient((request) async {
-      expect(request.url.path, '/releases/android-beat.json');
-      expect(request.headers['accept'], 'application/json');
-      return http.Response(
-        manifest.toJson().toString(),
-        200,
-      );
-    });
-
     final jsonClient = MockClient((_) async => http.Response(
           '{"platform":"android","channel":"beat",'
           '"latestVersion":"1.26.1220","latestBuild":115,'

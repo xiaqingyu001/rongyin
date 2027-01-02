@@ -57,6 +57,70 @@ class ActivityRepository {
     }
   }
 
+  /// Returns a portable JSON backup. Exported records remain drafts;
+  /// importing them never publishes an event or submits it for review.
+  Future<String> exportDraftsJson() async {
+    final drafts = await loadDrafts();
+    return const JsonEncoder.withIndent('  ').convert({
+      'schema': 'rongyin.activity-drafts',
+      'schemaVersion': 1,
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'drafts': drafts.map((event) => event.toJson()).toList(),
+    });
+  }
+
+  /// Merges a previously exported backup into local drafts by event ID.
+  /// Returns the number of imported or replaced records.
+  Future<int> importDraftsJson(String source) async {
+    if (source.length > 8 * 1024 * 1024) {
+      throw const FormatException('活动备份文件过大（最大 8 MB）。');
+    }
+
+    final decoded = jsonDecode(source);
+    if (decoded is! Map) {
+      throw const FormatException('活动备份格式不正确。');
+    }
+    if (decoded['schema'] != 'rongyin.activity-drafts' ||
+        decoded['schemaVersion'] != 1 ||
+        decoded['drafts'] is! List) {
+      throw const FormatException('不支持此活动备份版本。');
+    }
+
+    final incoming = <ActivityEvent>[];
+    for (final item in decoded['drafts'] as List) {
+      if (item is! Map) continue;
+      try {
+        final event = ActivityEvent.fromJson(Map<String, Object?>.from(item));
+        if (event.status == ActivityEventStatus.draft &&
+            event.id.trim().isNotEmpty &&
+            event.title.trim().isNotEmpty) {
+          incoming.add(event);
+        }
+      } catch (_) {
+        // Skip an invalid record without discarding valid records.
+      }
+    }
+
+    if (incoming.isEmpty) return 0;
+
+    return _serializeWrite(() async {
+      final existing = await loadDrafts();
+      final merged = <String, ActivityEvent>{
+        for (final event in existing) event.id: event,
+      };
+      for (final event in incoming) {
+        merged[event.id] = event;
+      }
+      final store = await _store;
+      final success = await store.setString(
+        storageKey,
+        jsonEncode(merged.values.map((event) => event.toJson()).toList()),
+      );
+      if (!success) throw StateError('导入活动备份失败，请检查设备存储空间。');
+      return incoming.length;
+    });
+  }
+
   Future<void> saveDraft(ActivityEvent event) async {
     if (event.status != ActivityEventStatus.draft) {
       throw ArgumentError.value(

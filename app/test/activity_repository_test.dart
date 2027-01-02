@@ -102,6 +102,21 @@ void main() {
     expect(restored.coverImageBase64, 'dGVzdC1jb3Zlcg==');
   });
 
+  test('并发保存不同草稿不会互相覆盖', () async {
+    final firstRepository = ActivityRepository();
+    final secondRepository = ActivityRepository();
+    await Future.wait([
+      firstRepository.saveDraft(sample(id: 'event-a', title: '活动 A')),
+      secondRepository.saveDraft(sample(id: 'event-b', title: '活动 B')),
+      ActivityRepository().saveDraft(sample(id: 'event-c', title: '活动 C')),
+    ]);
+    final drafts = await ActivityRepository().loadDrafts();
+    expect(
+      drafts.map((event) => event.id).toSet(),
+      {'event-a', 'event-b', 'event-c'},
+    );
+  });
+
   test('删除草稿后列表为空', () async {
     final repository = ActivityRepository();
     await repository.saveDraft(sample());

@@ -54,7 +54,7 @@ class RongYinVersionReleaseManifest {
     this.storeUri,
     this.publishedAt,
   }) {
-    RongYinVersionNumber.parse(latestVersion);
+    final latest = RongYinVersionNumber.parse(latestVersion);
     if (latestBuild < 0) {
       throw ArgumentError.value(latestBuild, 'latestBuild');
     }
@@ -64,9 +64,12 @@ class RongYinVersionReleaseManifest {
       );
     }
     if (minimumSupportedVersion != null) {
-      RongYinVersionNumber.parse(minimumSupportedVersion!);
+      final minimum = RongYinVersionNumber.parse(minimumSupportedVersion!);
       if (minimumSupportedBuild! < 0) {
         throw ArgumentError.value(minimumSupportedBuild, 'minimumSupportedBuild');
+      }
+      if (_compare(minimum, minimumSupportedBuild!, latest, latestBuild) > 0) {
+        throw ArgumentError('Minimum supported build cannot exceed latest release.');
       }
     }
     _validateHttpsUri(downloadUri, 'downloadUri');
@@ -159,6 +162,13 @@ class RongYinVersionReleaseManifest {
       throw const FormatException('Invalid release manifest fields.');
     }
 
+    final publishedAt = published == null
+        ? null
+        : DateTime.tryParse(published as String);
+    if (published != null && publishedAt == null) {
+      throw const FormatException('publishedAt must be a valid ISO-8601 date.');
+    }
+
     return RongYinVersionReleaseManifest(
       platform: enumValue(RongYinReleasePlatform.values, json['platform'], 'platform'),
       channel: enumValue(RongYinReleaseChannel.values, json['channel'], 'channel'),
@@ -170,7 +180,7 @@ class RongYinVersionReleaseManifest {
       releaseNotes: notes,
       downloadUri: readUri('downloadUrl'),
       storeUri: readUri('storeUrl'),
-      publishedAt: published == null ? null : DateTime.tryParse(published as String),
+      publishedAt: publishedAt,
     );
   }
 

@@ -30,29 +30,82 @@ class LocalCommunitySubmission {
 
 class CommunitySubmissionStore {
   static const _key = 'rongyin.community.submissions.v1';
+  static Future<void> _writeQueue = Future<void>.value();
+
+  static Future<T> _serializeWrite<T>(Future<T> Function() operation) async {
+    final previous = _writeQueue;
+    final completer = Completer<void>();
+    _writeQueue = completer.future;
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      completer.complete();
+    }
+  }
+
   static Future<List<LocalCommunitySubmission>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null) return [];
     try {
-      return (jsonDecode(raw) as List<dynamic>).map((e) => LocalCommunitySubmission.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-    } catch (_) { return []; }
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final items = <LocalCommunitySubmission>[];
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        try {
+          final item = LocalCommunitySubmission.fromJson(
+            Map<String, dynamic>.from(entry),
+          );
+          if (item.id.trim().isNotEmpty && item.content.trim().isNotEmpty) {
+            items.add(item);
+          }
+        } catch (_) {
+          // Ignore a damaged item without losing other local submissions.
+        }
+      }
+      return items;
+    } catch (_) {
+      return [];
+    }
   }
-  static Future<void> save(List<LocalCommunitySubmission> items) async {
+
+  static Future<void> _writeItems(
+    List<LocalCommunitySubmission> items,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode(items.map((e) => e.toJson()).toList()));
+    final saved = await prefs.setString(
+      _key,
+      jsonEncode(items.map((item) => item.toJson()).toList()),
+    );
+    if (!saved) throw StateError('系统未确认社区投稿记录保存成功。');
   }
-  static Future<void> upsert(LocalCommunitySubmission item) async {
+
+  static Future<void> save(List<LocalCommunitySubmission> items) =>
+      _serializeWrite(() => _writeItems(items));
+
+  static Future<void> upsert(LocalCommunitySubmission item) {
+    if (item.id.trim().isEmpty || item.content.trim().isEmpty) {
+      throw ArgumentError('投稿记录必须包含 ID 和正文。');
+    }
+    return _serializeWrite(() async {
+      final items = await load();
+      final index = items.indexWhere((entry) => entry.id == item.id);
+      if (index < 0) {
+        items.insert(0, item);
+      } else {
+        items[index] = item;
+      }
+      await _writeItems(items);
+    });
+  }
+
+  static Future<void> remove(String id) => _serializeWrite(() async {
     final items = await load();
-    final index = items.indexWhere((e) => e.id == item.id);
-    if (index < 0) { items.insert(0, item); } else { items[index] = item; }
-    await save(items);
-  }
-  static Future<void> remove(String id) async {
-    final items = await load();
-    items.removeWhere((e) => e.id == id);
-    await save(items);
-  }
+    items.removeWhere((item) => item.id == id);
+    await _writeItems(items);
+  });
 }
 
 String submissionStatusLabel(LocalSubmissionStatus status) {
@@ -94,31 +147,47 @@ class _CommunityComposePageState extends State<CommunityComposePage> {
     final content = _controller.text.trim();
     if (content.isEmpty || _saving) return;
     setState(() => _saving = true);
-    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
-      id: _submissionId,
-      content: content,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-      status: LocalSubmissionStatus.draft,
-    ));
-    if (!mounted) return;
-    setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已保存到本地草稿箱。')),
-    );
+    try {
+      await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+        id: _submissionId,
+        content: content,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        status: LocalSubmissionStatus.draft,
+      ));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已保存到本地草稿箱。')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('草稿保存失败：$error')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _submit() async {
     final content = _controller.text.trim();
     if (content.isEmpty || _saving) return;
     setState(() => _saving = true);
-    await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
-      id: _submissionId,
-      content: content,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-      status: LocalSubmissionStatus.pendingNetwork,
-    ));
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
+    try {
+      await CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+        id: _submissionId,
+        content: content,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        status: LocalSubmissionStatus.pendingNetwork,
+      ));
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('投稿暂存失败，请重试：$error')),
+      );
+    }
   }
 
   @override

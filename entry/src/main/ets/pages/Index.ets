@@ -263,21 +263,21 @@ struct Index {
 
         TabContent() {
           Column() {
-            this.pageTitle('活动中心', '活动数据接入后展示真实活动，不使用虚构数据。')
-          }
-          .width('100%')
-          .height('100%')
-          .backgroundColor(this.pageBackground())
-        }.tabBar('活动中心')
-
-        TabContent() {
-          Column() {
             this.pageTitle('绒宝', '绒宝基础对话与账号上下文将在后续 Beat 测试版本接入。')
           }
           .width('100%')
           .height('100%')
           .backgroundColor(this.pageBackground())
         }.tabBar('绒宝')
+
+        TabContent() {
+          Column() {
+            this.pageTitle('活动中心', '活动数据接入后展示真实活动，不使用虚构数据。')
+          }
+          .width('100%')
+          .height('100%')
+          .backgroundColor(this.pageBackground())
+        }.tabBar('活动中心')
 
         TabContent() {
           Column() {
@@ -307,6 +307,7 @@ struct Index {
         .width('100%')
         .height('100%')
         .backgroundColor('#080B2B')
+        .opacity(this.splashOpacity)
       }
     }
   }

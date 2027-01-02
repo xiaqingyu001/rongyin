@@ -384,7 +384,7 @@ class _RongYinShellState extends State<RongYinShell> {
     CommunityPage(settings: widget.settings),
     const RongbaoPage(),
     const ActivityCenterPage(),
-    MyPage(onOpenAccount: _openAccountPage),
+    MyPage(settings: widget.settings, onOpenAccount: _openAccountPage),
   ];
 
   void _onDestinationSelected(int index) {

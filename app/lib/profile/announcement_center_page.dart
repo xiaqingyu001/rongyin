@@ -46,7 +46,7 @@ class _Announcement {
 
 // Temporary local fixtures. Replace with the announcement API when the
 // unified backend is ready; these are explicitly labelled as demo content.
-final _announcements = <_Announcement>[
+final _demoAnnouncements = <_Announcement>[
   _Announcement(
     id: 'demo-welcome-20261226',
     title: '绒音公告中心（测试演示）',
@@ -89,7 +89,7 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
   bool _loading = true;
   bool _usingRemote = false;
   bool _serverUnavailable = false;
-  List<_Announcement> _announcements = _announcements;
+  List<_Announcement> _announcements = _demoAnnouncements;
 
   static const _apiBaseUrl = String.fromEnvironment('RONGYIN_API_BASE_URL');
 

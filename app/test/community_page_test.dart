@@ -79,7 +79,8 @@ void main() {
     await tester.tap(find.text('提交帖子'));
     await tester.pumpAndSettle();
 
-    expect(find.text('绒音社区'), findsOneWidget);
+    expect(find.byType(CommunityPage), findsOneWidget);
+    expect(find.text('发布帖子'), findsNothing);
 
     final submissions = await CommunitySubmissionStore.load();
     expect(submissions, hasLength(1));

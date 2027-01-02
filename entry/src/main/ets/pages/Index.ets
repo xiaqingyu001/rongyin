@@ -284,8 +284,34 @@ struct Index {
         }.tabBar('活动中心')
 
         TabContent() {
-          Column() {
-            this.pageTitle('我的', '账号、认证、等级、成就与本地数据保护待实现。')
+          Scroll() {
+            Column({ space: 12 }) {
+              this.pageTitle('我的', '账号、认证、等级、成就与本地数据保护待实现。')
+              Column({ space: 8 }) {
+                Text('绒音官方社群')
+                  .fontSize(20)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.primaryText())
+                Text('普通用户 QQ 群：476411229')
+                  .fontSize(15)
+                  .fontColor(this.primaryText())
+                Text('普通用户腾讯频道：pd46635899')
+                  .fontSize(15)
+                  .fontColor(this.primaryText())
+                Text('认证用户腾讯频道：pd45588483')
+                  .fontSize(15)
+                  .fontColor(this.primaryText())
+                Text('认证用户频道仅面向已完成绒音认证的用户。可在 QQ 内搜索对应群号或频道号加入。')
+                  .fontSize(12)
+                  .fontColor(this.secondaryText())
+              }
+              .width('100%')
+              .padding(18)
+              .backgroundColor(this.panelBackground())
+              .borderRadius(18)
+              .margin({ left: 20, right: 20 })
+            }
+            .width('100%')
           }
           .width('100%')
           .height('100%')

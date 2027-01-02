@@ -14,7 +14,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     settings = VisualSettingsController(
-      sensorStreamFactory: () => Stream<AccelerometerEvent>.empty(),
+      sensorStreamFactory: () => Stream.empty(),
     );
   });
 

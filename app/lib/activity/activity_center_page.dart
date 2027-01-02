@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_event.dart';
@@ -310,6 +311,54 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
     );
   }
 
+  Future<void> _exportActivityDrafts() async {
+    try {
+      final backup = await _repository.exportDraftsJson();
+      await Clipboard.setData(ClipboardData(text: backup));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('活动草稿备份 JSON 已复制。请粘贴到安全位置保存。')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导出备份失败：$error')),
+      );
+    }
+  }
+
+  Future<void> _importActivityDrafts() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final bytes = result.files.single.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        throw const FormatException('无法读取备份文件内容。');
+      }
+      final imported = await _repository.importDraftsJson(utf8.decode(bytes));
+      await _loadDrafts();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(imported == 0 ? '备份中没有可导入的有效草稿。' : '已导入 $imported 条活动草稿。')),
+      );
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('备份文件无法识别：${error.message}')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导入备份失败：$error')),
+      );
+    }
+  }
+
   Widget _buildMyActivities(List<ActivityEvent> drafts) {
     if (_loading) {
       return const Center(
@@ -326,6 +375,23 @@ class _ActivityCenterPageState extends State<ActivityCenterPage> {
         const _ActivitySectionTitle(
           title: '我的活动',
           subtitle: '管理你在本机创建的活动草稿，按活动开始时间排列',
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _exportActivityDrafts,
+              icon: const Icon(Icons.content_copy_outlined),
+              label: const Text('复制备份 JSON'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _importActivityDrafts,
+              icon: const Icon(Icons.file_open_outlined),
+              label: const Text('导入备份文件'),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         if (sorted.isEmpty)

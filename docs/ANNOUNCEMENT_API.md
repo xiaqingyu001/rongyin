@@ -127,3 +127,21 @@ flutter build apk --dart-define=RONGYIN_API_BASE_URL=https://api.example.com
 6. 用户 A 无法读取或确认用户 B 的私有违规通知。
 7. 重复批量已读和重复单条确认均幂等。
 8. 服务端离线或返回错误时，客户端不显示成功状态。
+
+
+## 已落地的首阶段接口
+
+当前 `backend/auth-server.mjs` 已实现：
+
+- `GET /api/v1/announcements`：读取已发布且未过期的公告。
+- `POST /api/v1/admin/announcements`：管理员 bearer token 发布公告。
+- 重要 / 重大公告由服务端自动设置 `require_manual_read=true`。
+- 公告数据写入 `RONGYIN_DATA_FILE` 指定的 JSON 文件，默认 `./data/rongyin.json`，并采用临时文件原子替换。
+
+Flutter 公告中心已支持通过 `RONGYIN_API_BASE_URL` 获取服务器公告；构建时使用：
+
+```sh
+flutter build apk --dart-define=RONGYIN_API_BASE_URL=https://你的API域名
+```
+
+当前公开 Feed 返回 `read_receipts_available=false`。因此客户端会明确提示阅读状态仅保存在本设备，不会假称已完成跨设备同步。普通用户账号认证、个人消息、服务端批量已读和重要公告用户级确认仍待接入真实用户身份与数据库。

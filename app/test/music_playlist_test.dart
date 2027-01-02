@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,14 +6,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rongyin_app/music/music_home_page.dart';
 import 'package:rongyin_app/profile/my_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rongyin_app/visual/visual_settings_controller.dart';
 
 void main() {
+  late VisualSettingsController settings;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    settings = VisualSettingsController(
+      sensorStreamFactory: () => Stream.empty(),
+    );
+  });
+
+  tearDown(() {
+    settings.dispose();
   });
 
   Future<void> openMyPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
     await tester.pumpAndSettle();
   }
 
@@ -80,7 +91,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
     await tester.pumpAndSettle();
 
     expect(find.text('重启恢复测试'), findsOneWidget);

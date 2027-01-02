@@ -84,12 +84,6 @@ class _ExternalMusicSourcesPageState extends State<ExternalMusicSourcesPage> {
     return null;
   }
 
-  Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    final ok = await prefs.setString(_storageKey, jsonEncode(_items));
-    if (!ok) throw StateError('本地存储未接受数据');
-  }
-
   Future<void> _addLink() async {
     final input = _controller.text.trim();
     final uri = Uri.tryParse(input);

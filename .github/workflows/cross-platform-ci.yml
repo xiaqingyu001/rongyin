@@ -24,6 +24,38 @@ jobs:
           node-version: 22
       - run: node --test backend/auth.test.mjs
 
+  backend-postgres-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rongyin
+          POSTGRES_PASSWORD: rongyin-ci-only
+          POSTGRES_DB: rongyin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rongyin -d rongyin_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rongyin:rongyin-ci-only@localhost:5432/rongyin_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply PostgreSQL core migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_initial_core.sql
+      - name: Verify migration is safely repeatable
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_initial_core.sql
+      - name: Verify expected core tables
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('users', 'user_sessions', 'community_posts', 'announcements', 'music_provider_accounts', 'imported_playlists', 'together_sessions', 'moderation_reports', 'audit_events')" | grep -qx 9
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM schema_migrations WHERE version = '001_initial_core'" | grep -qx 1
+
   web-static-check:
     runs-on: ubuntu-latest
     steps:

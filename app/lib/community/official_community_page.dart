@@ -128,3 +128,75 @@ class OfficialCommunityPage extends StatelessWidget {
     );
   }
 }
+
+
+class OfficialCommunityDialog extends StatelessWidget {
+  const OfficialCommunityDialog({super.key});
+
+  static const _entries = <({String title, String audience, String value})>[
+    (title: 'QQ 用户群：476411229', audience: '普通用户交流', value: '476411229'),
+    (title: '腾讯频道：pd46635899', audience: '普通用户频道', value: 'pd46635899'),
+    (title: '腾讯频道：pd45588483', audience: '认证用户专属频道', value: 'pd45588483'),
+  ];
+
+  Future<void> _select(BuildContext context, String value, String title) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$title已复制，请在 QQ 中搜索对应号码。')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return AlertDialog(
+      title: const Text('联系我'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('点击蓝色号码即可复制，然后在 QQ 中搜索加入。'),
+          const SizedBox(height: 12),
+          for (final entry in _entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.audience,
+                      style: Theme.of(context).textTheme.labelMedium),
+                  InkWell(
+                    onTap: () => _select(context, entry.value, entry.title),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Text(
+                        entry.title,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            '认证用户频道仅供已完成绒音认证的用户使用。',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
+    );
+  }
+}

@@ -14,7 +14,7 @@ struct Index {
   @State private isLightTheme: boolean = false;
   @State private showCreatorNotice: boolean = false;
   @State private showSplash: boolean = true;
-  @State private splashOpacity: number = 0;
+  @State private splashOpacity: number = 1;
 
   private pageBackground(): string {
     return this.isLightTheme ? '#F5F6FA' : '#171923';
@@ -33,13 +33,17 @@ struct Index {
   }
 
   aboutToAppear(): void {
-    // Fade the supplied portrait artwork in gently; never scale or crop it.
-    animateTo({ duration: 600, curve: Curve.EaseOut }, () => {
-      this.splashOpacity = 1;
-    });
+    // The native start window already supplies the matching brand background.
+    // Show the full portrait artwork as soon as ArkUI is ready, then fade it
+    // away gently instead of fading up from an empty screen.
+    setTimeout((): void => {
+      animateTo({ duration: 360, curve: Curve.EaseInOut }, () => {
+        this.splashOpacity = 0;
+      });
+    }, 1250);
     setTimeout((): void => {
       this.showSplash = false;
-    }, 1600);
+    }, 1630);
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     // Reuse the ability-lifetime service if this page is recreated.
     this.audioService = RongYinAudioService.getInstance(context);

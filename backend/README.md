@@ -61,7 +61,18 @@ The migration targets PostgreSQL 13+ and uses `gen_random_uuid()`. Review and ba
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_initial_core.sql
 ```
 
-This SQL file is a schema foundation only. The current Node.js service does **not** yet connect to PostgreSQL, execute migrations automatically, or use these tables. Do not treat database-backed registration, community sync, announcements, playlist imports, or networked together-listening as implemented until their API handlers, authorization checks, integration tests, and deployment are complete.
+The Node.js backend now includes a PostgreSQL connection-pool adapter and a migration runner in `database.mjs`. It requires the `pg` dependency declared in `backend/package.json`, reads `DATABASE_URL` only on the server, uses bounded pool settings, checks readiness with `SELECT 1`, and serializes migration execution with a PostgreSQL advisory lock.
+
+Install and run the migration explicitly after provisioning and backing up the target database:
+
+```sh
+npm --prefix backend install --no-audit --no-fund
+DATABASE_URL='postgresql://…' npm --prefix backend run migrate
+```
+
+Set `DATABASE_SSL=require` when the database endpoint requires TLS with certificate verification. Do not disable certificate verification to work around an invalid deployment certificate. The migration runner is intentionally an explicit deployment command; it does not run automatically during API startup.
+
+The current administrator auth server and Rongbao service are **not yet wired to this pool**, and the schema is not yet used by public user, community, announcement, playlist-import, or together-listening handlers. Do not treat those features as database-backed or production-ready until their API handlers, authorization checks, integration tests, and deployment are complete.
 
 ### Data protection boundaries
 

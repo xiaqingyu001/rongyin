@@ -22,7 +22,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test backend/auth.test.mjs
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
 
   backend-postgres-migration:
     runs-on: ubuntu-latest
@@ -47,10 +52,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Apply PostgreSQL core migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_initial_core.sql
-      - name: Verify migration is safely repeatable
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/001_initial_core.sql
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
+      - name: Apply PostgreSQL core migration through the Node.js runner
+        run: npm --prefix backend run migrate
+      - name: Verify migration is safely repeatable through the Node.js runner
+        run: npm --prefix backend run migrate
       - name: Verify expected core tables
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('users', 'user_sessions', 'community_posts', 'announcements', 'music_provider_accounts', 'imported_playlists', 'together_sessions', 'moderation_reports', 'audit_events')" | grep -qx 9

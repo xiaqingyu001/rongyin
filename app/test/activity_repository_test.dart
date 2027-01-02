@@ -117,6 +117,58 @@ void main() {
     );
   });
 
+  test('活动草稿备份可导出并导入', () async {
+    final sourceRepository = ActivityRepository();
+    await sourceRepository.saveDraft(sample(id: 'backup-1', title: '备份活动'));
+    final backup = await sourceRepository.exportDraftsJson();
+
+    SharedPreferences.setMockInitialValues({});
+    final restoredRepository = ActivityRepository();
+    expect(await restoredRepository.importDraftsJson(backup), 1);
+    final restored = await restoredRepository.loadDrafts();
+    expect(restored, hasLength(1));
+    expect(restored.single.id, 'backup-1');
+    expect(restored.single.title, '备份活动');
+    expect(restored.single.status, ActivityEventStatus.draft);
+  });
+
+  test('导入备份按 ID 合并并更新同 ID 草稿', () async {
+    final repository = ActivityRepository();
+    await repository.saveDraft(sample(id: 'same-id', title: '旧内容'));
+    final backup = jsonEncode({
+      'schema': 'rongyin.activity-drafts',
+      'schemaVersion': 1,
+      'drafts': [sample(id: 'same-id', title: '新内容').toJson()],
+    });
+
+    expect(await repository.importDraftsJson(backup), 1);
+    final drafts = await repository.loadDrafts();
+    expect(drafts, hasLength(1));
+    expect(drafts.single.title, '新内容');
+  });
+
+  test('拒绝不支持的活动备份格式', () async {
+    expect(
+      () => ActivityRepository().importDraftsJson('{"schema":"unknown"}'),
+      throwsFormatException,
+    );
+  });
+
+  test('导入时跳过损坏记录和非草稿状态', () async {
+    final backup = jsonEncode({
+      'schema': 'rongyin.activity-drafts',
+      'schemaVersion': 1,
+      'drafts': [
+        sample(id: 'valid', title: '有效草稿').toJson(),
+        {'id': 'broken'},
+        {...sample(id: 'published').toJson(), 'status': 'published'},
+      ],
+    });
+    final repository = ActivityRepository();
+    expect(await repository.importDraftsJson(backup), 1);
+    expect((await repository.loadDrafts()).map((event) => event.id), ['valid']);
+  });
+
   test('删除草稿后列表为空', () async {
     final repository = ActivityRepository();
     await repository.saveDraft(sample());

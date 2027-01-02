@@ -21,13 +21,8 @@ import 'visual/visual_settings_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.rongyin.audio',
-      androidNotificationChannelName: '绒音音乐播放',
-      androidNotificationOngoing: true,
-    );
-  }
+  // Render the branded launch screen immediately. Native audio-service
+  // initialization runs from the app boot future, not before the first frame.
   runApp(const RongYinApp());
 }
 
@@ -56,16 +51,19 @@ class _RongYinAppState extends State<RongYinApp> {
   }
 
   Future<void> _prepareApp() async {
-    // The web app opens directly without a branded splash animation.
-    // Keep the existing short branded opening only on native platforms.
-    if (kIsWeb) {
-      await settings.load();
-      return;
+    // Show the branded Flutter splash immediately while local initialization
+    // runs. Never hold the native launch window on plugin setup.
+    final tasks = <Future<void>>[settings.load()];
+    if (!kIsWeb) {
+      tasks.add(
+        JustAudioBackground.init(
+          androidNotificationChannelId: 'com.rongyin.audio',
+          androidNotificationChannelName: '绒音音乐播放',
+          androidNotificationOngoing: true,
+        ),
+      );
     }
-    await Future.wait<void>([
-      settings.load(),
-      Future<void>.delayed(const Duration(milliseconds: 1400)),
-    ]);
+    await Future.wait<void>(tasks);
   }
 
   @override
@@ -218,7 +216,8 @@ class _RongYinSplashPageState extends State<RongYinSplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 260),
+    value: 0.88,
   )..forward();
 
   @override

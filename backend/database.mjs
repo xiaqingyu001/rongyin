@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 const MIGRATION_PATH = new URL('./migrations/001_initial_core.sql', import.meta.url);
 const MIGRATION_LOCK_ID = '721947203';
@@ -80,7 +81,7 @@ export async function createConfiguredDatabase(options = {}) {
   return createPostgresPool({ ...options, Pool });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const { createConfiguredDatabase: createDb, applyCoreMigration: migrate, checkDatabaseReady: ready, closeDatabase: close } = await import('./database.mjs');
   const pool = await createDb();
   try {

@@ -6,11 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../music/music_playlist_events.dart';
 import '../music/music_submission_page.dart';
 import 'announcement_center_page.dart';
+import 'app_settings_page.dart';
+import 'external_music_sources_page.dart';
+import '../visual/visual_settings_controller.dart';
 import 'update_log_page.dart';
 
 class MyPage extends StatefulWidget {
-  const MyPage({this.onOpenAccount, super.key});
+  const MyPage({required this.settings, this.onOpenAccount, super.key});
 
+  final VisualSettingsController settings;
   final VoidCallback? onOpenAccount;
 
   @override
@@ -358,6 +362,24 @@ class _MyPageState extends State<MyPage> {
                 ),
               )),
         const SizedBox(height: 20),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('外部音乐平台'),
+            subtitle: const Text('管理原平台歌单链接；账号授权与同步功能逐步接入。'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _pushThemedPage(const ExternalMusicSourcesPage()),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('设置与隐私'),
+            subtitle: const Text('应用设置、隐私政策、用户协议与第三方服务说明。'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _pushThemedPage(AppSettingsPage(visualSettings: widget.settings)),
+          ),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.campaign_outlined),

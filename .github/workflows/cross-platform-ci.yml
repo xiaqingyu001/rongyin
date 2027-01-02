@@ -122,11 +122,11 @@ jobs:
           done
           exit 1
       - name: Rename APK for delivery
-        run: cp app/build/app/outputs/flutter-apk/app-debug.apk app/build/app/outputs/flutter-apk/app_rongyin_v${APP_VERSION}.${APP_BUILD}.apk
+        run: cp app/build/app/outputs/flutter-apk/app-debug.apk app/build/app/outputs/flutter-apk/app_rongyin_v${{ env.APP_VERSION }}.${{ env.APP_BUILD }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: rongyin-android-v${APP_VERSION}.${APP_BUILD}
-          path: app/build/app/outputs/flutter-apk/app_rongyin_v${APP_VERSION}.${APP_BUILD}.apk
+          name: rongyin-android-v${{ env.APP_VERSION }}.${{ env.APP_BUILD }}
+          path: app/build/app/outputs/flutter-apk/app_rongyin_v${{ env.APP_VERSION }}.${{ env.APP_BUILD }}.apk
           if-no-files-found: error
       - name: Build separate Android ARM32 APK
         working-directory: app
@@ -141,7 +141,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-debug.apk build/abi-apks/app-rongyin-arm64-v${APP_VERSION}.${APP_BUILD}-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: rongyin-android-abi-apks-v${APP_VERSION}.${APP_BUILD}
+          name: rongyin-android-abi-apks-v${{ env.APP_VERSION }}.${{ env.APP_BUILD }}
           path: app/build/abi-apks/*.apk
           if-no-files-found: error
 

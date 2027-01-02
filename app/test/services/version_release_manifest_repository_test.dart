@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,14 +23,17 @@ void main() {
   }
 
   test('fetches and decodes a matching platform release manifest', () async {
-    final jsonClient = MockClient((_) async => http.Response(
-          '{"platform":"android","channel":"beat",'
-          '"latestVersion":"1.26.1220","latestBuild":115,'
-          '"minimumSupportedVersion":"1.26.1219",'
-          '"minimumSupportedBuild":114,"urgency":"recommended",'
-          '"releaseNotes":"测试更新",'
-          '"downloadUrl":"https://downloads.example.invalid/rongyin.apk"}',
+    final jsonClient = MockClient((_) async => http.Response.bytes(
+          utf8.encode(
+            '{"platform":"android","channel":"beat",'
+            '"latestVersion":"1.26.1220","latestBuild":115,'
+            '"minimumSupportedVersion":"1.26.1219",'
+            '"minimumSupportedBuild":114,"urgency":"recommended",'
+            '"releaseNotes":"测试更新",'
+            '"downloadUrl":"https://downloads.example.invalid/rongyin.apk"}',
+          ),
           200,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
         ));
     final repo = repository(jsonClient);
     addTearDown(repo.close);

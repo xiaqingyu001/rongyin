@@ -13,6 +13,51 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('concurrent community submissions are all preserved', () async {
+    await Future.wait([
+      CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+        id: 'post-a',
+        content: '动态 A',
+        updatedAt: 1,
+        status: LocalSubmissionStatus.draft,
+      )),
+      CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+        id: 'post-b',
+        content: '动态 B',
+        updatedAt: 2,
+        status: LocalSubmissionStatus.pendingNetwork,
+      )),
+      CommunitySubmissionStore.upsert(LocalCommunitySubmission(
+        id: 'post-c',
+        content: '动态 C',
+        updatedAt: 3,
+        status: LocalSubmissionStatus.draft,
+      )),
+    ]);
+
+    final items = await CommunitySubmissionStore.load();
+    expect(items.map((item) => item.id).toSet(), {'post-a', 'post-b', 'post-c'});
+  });
+
+  test('upserting an existing community submission does not duplicate it', () async {
+    await CommunitySubmissionStore.upsert(const LocalCommunitySubmission(
+      id: 'same-post',
+      content: '旧内容',
+      updatedAt: 1,
+      status: LocalSubmissionStatus.draft,
+    ));
+    await CommunitySubmissionStore.upsert(const LocalCommunitySubmission(
+      id: 'same-post',
+      content: '新内容',
+      updatedAt: 2,
+      status: LocalSubmissionStatus.draft,
+    ));
+
+    final items = await CommunitySubmissionStore.load();
+    expect(items, hasLength(1));
+    expect(items.single.content, '新内容');
+  });
+
   testWidgets('community supports local text posts and clearly labels local-only data',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1400);

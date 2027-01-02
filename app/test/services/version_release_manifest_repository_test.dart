@@ -71,7 +71,7 @@ void main() {
     final repo = repository(client);
     addTearDown(repo.close);
 
-    expect(repo.fetch, throwsA(isA<Exception>()));
+    expect(repo.fetch, throwsStateError);
   });
 
   test('rejects responses over the configured size limit', () async {

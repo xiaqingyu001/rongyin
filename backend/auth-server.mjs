@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import http from 'node:http';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 
 const LOGIN_PATH = '/api/v1/auth/admin/login';
 const SESSION_PATH = '/api/v1/auth/session';
@@ -47,6 +49,7 @@ export function createAuthServer({
   adminKey = process.env.RONGYIN_ADMIN_KEY,
   allowedOrigin = process.env.RONGYIN_ALLOWED_ORIGIN,
   now = () => Date.now(),
+  dataFile = process.env.RONGYIN_DATA_FILE ?? './data/rongyin.json',
 } = {}) {
   if (typeof adminKey !== 'string' || adminKey.length < 32) {
     throw new Error('RONGYIN_ADMIN_KEY must be configured with at least 32 characters.');
@@ -55,6 +58,46 @@ export function createAuthServer({
   const expectedDigest = digest(adminKey);
   const sessions = new Map();
   const attempts = new Map();
+  const resolvedDataFile = resolve(dataFile);
+  let dataQueue = Promise.resolve();
+
+  async function readStore() {
+    try {
+      const parsed = JSON.parse(await readFile(resolvedDataFile, 'utf8'));
+      return {
+        announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
+      };
+    } catch (error) {
+      if (error.code === 'ENOENT') return { announcements: [] };
+      throw error;
+    }
+  }
+
+  async function updateStore(mutator) {
+    const operation = dataQueue.then(async () => {
+      const store = await readStore();
+      const result = await mutator(store);
+      await mkdir(dirname(resolvedDataFile), { recursive: true });
+      const temporary = `${resolvedDataFile}.tmp`;
+      await writeFile(temporary, JSON.stringify(store, null, 2), { mode: 0o600 });
+      await rename(temporary, resolvedDataFile);
+      return result;
+    });
+    dataQueue = operation.catch(() => {});
+    return operation;
+  }
+
+  function readBearer(request) {
+    const authorization = request.headers.authorization ?? '';
+    const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+    const key = token ? digest(token).toString('hex') : '';
+    const session = sessions.get(key);
+    if (!session || session.expiresAt <= now()) {
+      sessions.delete(key);
+      return null;
+    }
+    return session;
+  }
 
   const server = http.createServer(async (request, response) => {
     const origin = request.headers.origin;
@@ -115,6 +158,77 @@ export function createAuthServer({
         expires_in: Math.floor(SESSION_TTL_MS / 1000),
         role: 'admin',
       }, corsHeaders);
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/v1/announcements') {
+      try {
+        const store = await readStore();
+        const currentTime = now();
+        const items = store.announcements
+          .filter((item) => item.status === 'published' &&
+            (!item.expires_at || Date.parse(item.expires_at) > currentTime))
+          .sort((a, b) => Number(b.pinned) - Number(a.pinned) ||
+            Date.parse(b.published_at) - Date.parse(a.published_at))
+          .map(({ id, revision, title, summary, body, category, level,
+            require_manual_read, pinned, published_at, expires_at }) => ({
+            id, revision, title, summary, body, category, level,
+            require_manual_read, pinned, published_at, expires_at,
+          }));
+        return sendJson(response, 200, {
+          items,
+          next_cursor: null,
+          unread_count: null,
+          protected_unread_count: null,
+          read_receipts_available: false,
+        }, corsHeaders);
+      } catch {
+        return sendJson(response, 503, { error: 'announcement_store_unavailable' }, corsHeaders);
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/v1/admin/announcements') {
+      const session = readBearer(request);
+      if (!session || session.role !== 'admin') {
+        return sendJson(response, 401, { error: 'unauthorized' }, corsHeaders);
+      }
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        return sendJson(response, error.statusCode ?? 400, { error: 'invalid_request' }, corsHeaders);
+      }
+      const title = typeof body.title === 'string' ? body.title.trim() : '';
+      const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
+      const content = typeof body.body === 'string' ? body.body.trim() : '';
+      const category = ['update', 'maintenance', 'activity', 'safety'].includes(body.category)
+        ? body.category : null;
+      const level = ['normal', 'important', 'critical'].includes(body.level)
+        ? body.level : null;
+      if (!title || title.length > 120 || !summary || summary.length > 300 ||
+          !content || content.length > 20000 || !category || !level) {
+        return sendJson(response, 400, { error: 'invalid_announcement' }, corsHeaders);
+      }
+      const requireManualRead = level !== 'normal' || body.require_manual_read === true;
+      const announcement = {
+        id: randomBytes(16).toString('hex'),
+        revision: 1,
+        title,
+        summary,
+        body: content,
+        category,
+        level,
+        require_manual_read: requireManualRead,
+        pinned: body.pinned === true,
+        status: 'published',
+        published_at: new Date(now()).toISOString(),
+        expires_at: typeof body.expires_at === 'string' ? body.expires_at : null,
+      };
+      try {
+        await updateStore((store) => store.announcements.push(announcement));
+        return sendJson(response, 201, { announcement }, corsHeaders);
+      } catch {
+        return sendJson(response, 503, { error: 'announcement_store_unavailable' }, corsHeaders);
+      }
     }
 
     if ((request.method === 'GET' && url.pathname === SESSION_PATH) ||

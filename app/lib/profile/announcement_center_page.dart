@@ -109,14 +109,59 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
     setState(() => _readIds = updated);
   }
 
-  Future<void> _openAnnouncement(_Announcement item) async {
-    await _markRead(item.id);
+  Future<void> _markAllNormalRead() async {
+    final normalUnread = _demoAnnouncements
+        .where((item) => !item.important && !_readIds.contains(item.id))
+        .map((item) => item.id)
+        .toSet();
+    if (normalUnread.isEmpty) return;
+
+    final updated = {..._readIds, ...normalUnread};
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setStringList(_readKey, updated.toList());
+    if (!saved) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已读状态保存失败，请稍后重试。')),
+      );
+      return;
+    }
     if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
+    setState(() => _readIds = updated);
+    final protectedCount = _demoAnnouncements
+        .where((item) => item.important && !_readIds.contains(item.id))
+        .length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          protectedCount > 0
+              ? '普通公告已全部标记为已读，仍有 $protectedCount 条重要公告待确认。'
+              : '普通公告已全部标记为已读。',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAnnouncement(_Announcement item) async {
+    if (!item.important) {
+      await _markRead(item.id);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => _AnnouncementDetailPage(announcement: item),
+        ),
+      );
+      return;
+    }
+
+    final acknowledged = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => _AnnouncementDetailPage(announcement: item),
       ),
     );
+    if (acknowledged == true && mounted) {
+      await _markRead(item.id);
+    }
   }
 
   @override
@@ -132,17 +177,31 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
     final unreadCount = _demoAnnouncements
         .where((item) => !_readIds.contains(item.id))
         .length;
+    final normalUnreadCount = _demoAnnouncements
+        .where((item) => !item.important && !_readIds.contains(item.id))
+        .length;
+    final protectedUnreadCount = unreadCount - normalUnreadCount;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('公告中心'),
         actions: [
+          if (normalUnreadCount > 0)
+            TextButton.icon(
+              onPressed: _loading ? null : _markAllNormalRead,
+              icon: const Icon(Icons.done_all, size: 18),
+              label: const Text('一键已读'),
+            ),
           if (unreadCount > 0)
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
-                child: Text('未读 $unreadCount',
-                  style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600)),
+                child: Text(
+                  protectedUnreadCount > 0
+                      ? '未读 $unreadCount · 重要 $protectedUnreadCount'
+                      : '未读 $unreadCount',
+                  style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
         ],
@@ -240,6 +299,23 @@ class _AnnouncementCenterPageState extends State<AnnouncementCenterPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(item.summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        if (item.important) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(Icons.priority_high, size: 14, color: colors.error),
+                              const SizedBox(width: 3),
+                              Text(
+                                '重要公告 · 需单独确认',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.error,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 7),
                         Text('${item.category.label} · ${_formatDate(item.publishedAt)} · ${_readIds.contains(item.id) ? '已读' : '未读'}',
                           style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
@@ -307,6 +383,21 @@ class _AnnouncementDetailPage extends StatelessWidget {
           SelectableText(announcement.body,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.75)),
           const SizedBox(height: 28),
+          if (announcement.important) ...[
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).pop(true),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('我已阅读并确认'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '重要公告不会被一键已读覆盖，需在阅读详情后单独确认。',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+          ],
+          const SizedBox(height: 12),
           Text('本公告为本地演示数据，服务器公告接入后将以正式发布内容为准。',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
         ],

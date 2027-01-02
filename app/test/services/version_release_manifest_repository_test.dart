@@ -5,18 +5,6 @@ import 'package:rongyin_app/services/version_release_manifest.dart';
 import 'package:rongyin_app/services/version_release_manifest_repository.dart';
 
 void main() {
-  final manifest = RongYinVersionReleaseManifest(
-    platform: RongYinReleasePlatform.android,
-    channel: RongYinReleaseChannel.beat,
-    latestVersion: '1.26.1220',
-    latestBuild: 115,
-    minimumSupportedVersion: '1.26.1219',
-    minimumSupportedBuild: 114,
-    urgency: RongYinUpdateUrgency.recommended,
-    releaseNotes: '测试更新',
-    downloadUri: Uri.parse('https://downloads.example.invalid/rongyin.apk'),
-  );
-
   RongYinVersionReleaseManifestRepository repository(
     http.Client client, {
     RongYinReleasePlatform platform = RongYinReleasePlatform.android,

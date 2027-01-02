@@ -90,6 +90,40 @@ void main() {
       );
     });
 
+
+    test('rejects a minimum supported build newer than the latest release', () {
+      expect(
+        () => RongYinVersionReleaseManifest(
+          platform: RongYinReleasePlatform.android,
+          channel: RongYinReleaseChannel.beat,
+          latestVersion: '1.0.0',
+          latestBuild: 10,
+          minimumSupportedVersion: '1.0.0',
+          minimumSupportedBuild: 11,
+          urgency: RongYinUpdateUrgency.normal,
+          releaseNotes: '',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects an invalid publishedAt timestamp', () {
+      expect(
+        () => RongYinVersionReleaseManifest.decode('''
+{
+  "platform": "android",
+  "channel": "beat",
+  "latestVersion": "1.0.0",
+  "latestBuild": 1,
+  "urgency": "normal",
+  "releaseNotes": "",
+  "publishedAt": "not-a-date"
+}
+'''),
+        throwsFormatException,
+      );
+    });
+
     test('round-trips a release manifest', () {
       final decoded = RongYinVersionReleaseManifest.fromJson(manifest.toJson());
       expect(decoded.latestVersion, manifest.latestVersion);

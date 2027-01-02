@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -48,13 +49,23 @@ class _CommunityPageState extends State<CommunityPage> {
     if (mounted) setState(() => _loading = false);
   }
 
+  static Future<void> _postWriteQueue = Future<void>.value();
+
   Future<void> _savePosts() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setString(
-      _storageKey,
-      jsonEncode(_posts.map((post) => post.toJson()).toList()),
-    );
-    if (!saved) throw StateError('系统未确认社区动态保存成功。');
+    final previous = _postWriteQueue;
+    final completer = Completer<void>();
+    _postWriteQueue = completer.future;
+    await previous;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Build the snapshot only after entering the queue so a later operation
+      // cannot persist an older in-memory snapshot over a newer interaction.
+      final snapshot = jsonEncode(_posts.map((post) => post.toJson()).toList());
+      final saved = await prefs.setString(_storageKey, snapshot);
+      if (!saved) throw StateError('系统未确认社区动态保存成功。');
+    } finally {
+      completer.complete();
+    }
   }
 
   List<_CommunityPost> get _visiblePosts {

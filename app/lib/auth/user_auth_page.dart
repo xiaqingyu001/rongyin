@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'user_auth_service.dart';
 import 'user_profile.dart';
+import '../profile/app_legal_page.dart';
 
 /// Public user account entry. This remains separate from administrator login.
 class UserAuthPage extends StatefulWidget {
@@ -61,6 +62,18 @@ class _UserAuthPageState extends State<UserAuthPage> {
       _message = null;
     });
     _formKey.currentState?.reset();
+  }
+
+  void _openLegal(LegalDocument document) {
+    final theme = Theme.of(context);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Theme(
+          data: theme,
+          child: AppLegalPage(document: document),
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -185,7 +198,23 @@ class _UserAuthPageState extends State<UserAuthPage> {
                   color: colors.onSurfaceVariant,
                 ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            runSpacing: 0,
+            children: [
+              TextButton(
+                onPressed: () => _openLegal(LegalDocument.privacy),
+                child: const Text('隐私政策'),
+              ),
+              TextButton(
+                onPressed: () => _openLegal(LegalDocument.terms),
+                child: const Text('用户服务协议'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: false, label: Text('登录')),

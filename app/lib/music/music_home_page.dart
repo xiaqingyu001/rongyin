@@ -723,20 +723,22 @@ class _MusicHomePageState extends State<MusicHomePage> {
         const SizedBox(height: 8),
         _buildHomeTabs(),
         Expanded(
-          child: NotificationListener<OverscrollNotification>(
-            onNotification: _handleSectionOverscroll,
-            child: PageView(
-              controller: _sectionController,
-              onPageChanged: _onHomeSectionChanged,
-              children: [
-                _buildRadarSection(),
-                _buildRecommendationSection(tracks),
-                _buildDiscoverySection(tracks),
-                _buildLeaderboardSection(),
-                _buildCreationSection(),
-              ],
-            ),
-          ),
+          child: _query.isNotEmpty
+              ? _buildSearchResults(tracks)
+              : NotificationListener<OverscrollNotification>(
+                  onNotification: _handleSectionOverscroll,
+                  child: PageView(
+                    controller: _sectionController,
+                    onPageChanged: _onHomeSectionChanged,
+                    children: [
+                      _buildRadarSection(),
+                      _buildRecommendationSection(tracks),
+                      _buildDiscoverySection(tracks),
+                      _buildLeaderboardSection(),
+                      _buildCreationSection(),
+                    ],
+                  ),
+                ),
         ),
         if (_status.isNotEmpty || _error != null)
           Padding(
@@ -821,6 +823,76 @@ class _MusicHomePageState extends State<MusicHomePage> {
   Widget _buildCreationSection() => CreatorWorkbenchPage(
     settings: widget.settings,
     key: const PageStorageKey<String>('music-creator-workbench'),
+  );
+
+  Widget _buildSearchResults(List<MusicTrack> tracks) => ListView(
+    key: const PageStorageKey<String>('music-search-results'),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+    children: [
+      Row(
+        children: [
+          const Expanded(
+            child: Text(
+              '搜索结果',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            _loaded ? '${tracks.length} 首' : '正在读取音乐库',
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      if (!_loaded)
+        const Padding(
+          padding: EdgeInsets.all(28),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (tracks.isEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                size: 34,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                '没有找到匹配的本地歌曲',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '当前搜索范围是本机已导入的音乐。可以检查歌曲名称，或导入新的音频文件。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _importing ? null : _importMusic,
+                icon: const Icon(Icons.library_add_rounded),
+                label: const Text('导入本地音乐'),
+              ),
+            ],
+          ),
+        )
+      else ...[
+        for (final track in tracks) _buildTrackTile(track),
+      ],
+    ],
   );
 
   Widget _buildMusicSearch() => TextField(

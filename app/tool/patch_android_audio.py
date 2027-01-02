@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import re
+import shutil
 
 
 def configure_android_audio(root: Path) -> None:
@@ -91,6 +92,54 @@ def configure_android_audio(root: Path) -> None:
         raise SystemExit("MediaButtonReceiver registration verification failed")
 
 
+def configure_android_splash(root: Path) -> None:
+    """Install a branded native launch background before Flutter renders."""
+    resources = root / "android" / "app" / "src" / "main" / "res"
+    artwork = root / "assets" / "branding" / "file_00000000233082a7ad987bb6db97ae5e.png"
+    if not artwork.is_file():
+        raise SystemExit(f"Expected RongYin splash artwork at {artwork}")
+
+    drawable_nodpi = resources / "drawable-nodpi"
+    drawable_nodpi.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(artwork, drawable_nodpi / "rongyin_splash.png")
+
+    drawable = resources / "drawable"
+    drawable.mkdir(parents=True, exist_ok=True)
+    (drawable / "launch_background.xml").write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="#080B2B" />
+    <item>
+        <bitmap android:src="@drawable/rongyin_splash" android:gravity="center" />
+    </item>
+</layer-list>
+""",
+        encoding="utf-8",
+    )
+
+    # Android 12+ uses the system splash API. Match its background to the
+    # branded Flutter splash so the hand-off never flashes a white window.
+    values_v31 = resources / "values-v31"
+    values_v31.mkdir(parents=True, exist_ok=True)
+    (values_v31 / "styles.xml").write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#080B2B</item>
+        <item name="android:windowSplashScreenBackground">#080B2B</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">#080B2B</item>
+    </style>
+</resources>
+""",
+        encoding="utf-8",
+    )
+
+
+
 if __name__ == "__main__":
-    configure_android_audio(Path(__file__).resolve().parents[1])
-    print("Verified MainActivity inheritance, AudioService, media receiver and permissions.")
+    root = Path(__file__).resolve().parents[1]
+    configure_android_audio(root)
+    configure_android_splash(root)
+    print("Verified Android audio integration and branded native splash resources.")

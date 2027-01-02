@@ -14,7 +14,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     settings = VisualSettingsController(
-      sensorStreamFactory: () => const Stream.empty(),
+      sensorStreamFactory: () => Stream<AccelerometerEvent>.empty(),
     );
   });
 
@@ -23,7 +23,7 @@ void main() {
   });
 
   Future<void> openMyPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
     await tester.pumpAndSettle();
   }
 
@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MyPage())));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MyPage(settings: settings))));
     await tester.pumpAndSettle();
 
     expect(find.text('重启恢复测试'), findsOneWidget);

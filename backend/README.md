@@ -49,3 +49,19 @@ Failed logins are rate-limited (5 attempts per source IP per 15 minutes). Tokens
 - No public registration, user role, or password recovery route exists.
 - Configure a long random key out-of-band. Never send it in chat or commit it to the repository.
 - Before public launch, add persistent session storage, audit logging, backup/recovery, stronger proxy-aware rate limiting, and a reviewed deployment configuration.
+
+
+## Announcement publishing API (initial server phase)
+
+The same service now supports a durable announcement feed and administrator-only publishing.
+
+Set `RONGYIN_DATA_FILE` to a writable persistent path on the server. The default is `./data/rongyin.json`. Ensure the directory is on a persistent volume and included in a secure backup plan; do not place it in a public static directory.
+
+Endpoints:
+
+- `GET /api/v1/announcements` — returns published, non-expired announcements. This feed is public content and contains no user-specific read state.
+- `POST /api/v1/admin/announcements` — requires an administrator bearer token from `POST /api/v1/auth/admin/login`. Body fields: `title`, `summary`, `body`, `category` (`update`, `maintenance`, `activity`, `safety`), `level` (`normal`, `important`, `critical`), optional `pinned`, optional ISO `expires_at`.
+
+Any announcement with `level=important` or `level=critical` is automatically marked `require_manual_read=true`; clients must never include it in bulk-read operations.
+
+This is an initial single-process JSON-file store, not a multi-instance production database. Use one server instance with a persistent private volume until a transactional database migration is deployed. The public feed explicitly reports `read_receipts_available=false`: per-user acknowledgements and personal violation notices remain unavailable until ordinary-user authentication and per-user database records are implemented. Do not claim cross-device read synchronization yet.
